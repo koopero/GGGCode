@@ -39,6 +39,7 @@ namespace ggg {
     bool refInSub = false;
     bool refHasSub = false;
     bool refOffset = false;   // $x@[...]: yield coordinate offsets, not values
+    int refDepth = 0;         // '[' nesting inside refSub ($r[$i[0]])
     String refSub;
 
     Index index = 0;
@@ -135,6 +136,7 @@ namespace ggg {
       state.refInSub = false;
       state.refHasSub = false;
       state.refOffset = false;
+      state.refDepth = 0;
       state.refSub.clear();
       state.pendingNegative = false;
     }
@@ -380,6 +382,7 @@ namespace ggg {
         state.refInSub = false;
         state.refHasSub = false;
         state.refOffset = false;
+        state.refDepth = 0;
       } else if ( isNumberStart( _char ) ) {
         startNumber();
         bufferAppend( _char );
@@ -524,12 +527,16 @@ namespace ggg {
     // Mirrors Solve.solveReference in TS.
     void parseRegister( Char _char ) {
       if ( state.refInSub ) {
-        if ( _char == GGG::SubscriptEnd ) {
+        // Capture up to the ']' that matches the opening '[': a nested
+        // reference's own subscript ($r[$i[0]]) is part of the text.
+        if ( _char == GGG::SubscriptEnd && state.refDepth == 0 ) {
           state.refInSub = false;
           finishReference();
-        } else {
-          state.refSub += _char;
+          return;
         }
+        if ( _char == GGG::Subscript ) state.refDepth++;
+        else if ( _char == GGG::SubscriptEnd ) state.refDepth--;
+        state.refSub += _char;
         return;
       }
       bool isNameChar =
@@ -568,6 +575,7 @@ namespace ggg {
       state.refInSub = false;
       state.refHasSub = false;
       state.refOffset = false;
+      state.refDepth = 0;
     }
 
     // Resolve a register by name, falling back to an index lookup for a numeric
@@ -583,33 +591,97 @@ namespace ggg {
       return reg;
     }
 
-    void resolveReference( const String & name ) {
+    // Hand fn every value a reference yields, as Solve.solveReference does in
+    // the TS reference: a bare $name reads the whole register, $name[sub] the
+    // value of every cell sub names, and $name@[sub] those cells' flat offsets.
+    // An unknown register yields nothing.
+    template <class F>
+    void forEachReferenceValue( const String & name, bool hasSub, bool offset, const String & sub, F fn ) {
       MatrixBaseT<T> * reg = resolveRegisterByName( name );
-      if ( !reg ) return;                    // unknown register -> no values
-      Index n = reg->sizeScalar();
-      for ( Index i = 0; i < n; i++ ) {
-        dataAppend( reg->readScalarFloat( i, 0 ) );
+      if ( !reg ) return;
+      if ( !hasSub ) {
+        Index n = reg->sizeScalar();
+        for ( Index i = 0; i < n; i++ ) fn( reg->readScalarFloat( i, 0 ) );
+        return;
+      }
+      forEachSubscriptCell( reg, sub, [&]( Number at ) {
+        if ( offset ) {
+          fn( at );
+          return;
+        }
+        // Skips an unusable / out-of-range read (mirrors Solve.isUsable). The
+        // guard is written as !( at >= 0 ) so it rejects a NaN index -- which
+        // compares false against everything -- without naming NaN.
+        if ( !( at >= 0 ) ) return;
+        Number val;
+        if ( reg->readScalarChecked( (Index) at, val ) ) fn( val );
+      } );
+    }
+
+    void resolveReference( const String & name ) {
+      forEachReferenceValue( name, false, false, String(), [&]( Number v ) { dataAppend( v ); } );
+    }
+
+    // One subscript axis as every plain axis it stands for. Any component of an
+    // axis may be a reference ($m[0|$x], $r[$i[0]:2]); one yielding several values
+    // gives one axis per value, and one yielding none gives no axis at all.
+    using AxisAlternatives = std::vector<RangeAxisT<T>>;
+    // A comma-separated subscript segment: its axes, split at '|'.
+    using SubscriptSegment = std::vector<AxisAlternatives>;
+
+    // Fill the axis's fields from FieldStart on with each combination of the
+    // values written into them, the earliest field varying slowest (as
+    // Solve.expandAxisReferences does). source[f] is the written component that
+    // filled field f, or -1.
+    void expandAxisFields( RangeAxisT<T> axis, int field, const int *source,
+                           const std::vector<std::vector<Number>> & slots, AxisAlternatives & out ) {
+      if ( field == AxisFieldCount ) {
+        out.push_back( axis );
+        return;
+      }
+      if ( source[field] < 0 ) {
+        expandAxisFields( axis, field + 1, source, slots, out );
+        return;
+      }
+      for ( Number v : slots[ source[field] ] ) {
+        switch ( field ) {
+          case FieldStart:      axis.start = v; break;
+          case FieldEnd:        axis.end = v; break;
+          case FieldStep:       axis.step = v; break;
+          case FieldCount:      axis.count = v; break;
+          case FieldMultiplier: axis.multiplier = v; break;
+        }
+        expandAxisFields( axis, field + 1, source, slots, out );
       }
     }
 
-    // Read one register scalar by index, appending it as a value. Skips
-    // unusable / out-of-range reads (mirrors Solve.isUsable in the TS
-    // reference). The guard is written as !( idxF >= 0 ) so it rejects a NaN
-    // index -- which compares false against everything -- without naming NaN.
-    void readReferenceIndex( MatrixBaseT<T> * reg, Number idxF ) {
-      if ( !( idxF >= 0 ) ) return;
-      Number val;
-      if ( reg->readScalarChecked( (Index) idxF, val ) ) dataAppend( val );
+    // An axis from its written components (slots: each the values one component
+    // stands for -- a number itself, a reference everything it yields) and the
+    // symbols between them. The symbols alone decide which field each component
+    // fills, so the shape is built once and the values are put in after.
+    AxisAlternatives expandAxis( const std::vector<std::vector<Number>> & slots, const std::vector<Char> & symbols ) {
+      int source[ AxisFieldCount ];
+      const RangeAxisT<T> shape = buildAxes<T>( std::vector<Number>( slots.size(), 0 ), symbols, source )[0];
+      AxisAlternatives out;
+      expandAxisFields( shape, FieldStart, source, slots, out );
+      return out;
+    }
+
+    static bool isReferenceNameChar( char c ) {
+      return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) ||
+             ( c >= '0' && c <= '9' ) || c == '_';
     }
 
     // A subscript as its comma-separated segments, each a list of axes split at
     // '|'. Each axis is built on its own so a blank end or start next to a '|'
-    // ("0:|1", ":|1", "1|:") stays on its own axis. Shared by the plain
-    // ($x[...]) and offset ($x@[...]) resolvers.
-    std::vector<std::vector<RangeAxisT<T>>> parseSubscriptSegments( const String & sub ) {
-      std::vector<std::vector<RangeAxisT<T>>> segs;
-      std::vector<RangeAxisT<T>> axes;
-      std::vector<Number> numbers;
+    // ("0:|1", ":|1", "1|:") stays on its own axis. A $name, $name[...] or
+    // $name@[...] inside is resolved here, nested subscripts included, and fills
+    // a component like a number does. Shared by the plain ($x[...]) and offset
+    // ($x@[...]) resolvers.
+    std::vector<SubscriptSegment> parseSubscriptSegments( const String & sub ) {
+      std::vector<SubscriptSegment> segs;
+      SubscriptSegment axes;
+      std::vector<std::vector<Number>> slots;
       std::vector<Char> symbols;
       String num;
       bool seen = false;               // anything written in this segment yet
@@ -620,13 +692,13 @@ namespace ggg {
         const char *begin = num.c_str();
         char *end = nullptr;
         const Number v = NumberOps<Number>::parse( begin, &end );
-        if ( end != begin ) numbers.push_back( v );
+        if ( end != begin ) slots.push_back( std::vector<Number>{ v } );
         num.clear();
       };
       auto flushAxis = [&]() {
         flushNumber();
-        axes.push_back( buildAxes<T>( numbers, symbols )[0] );
-        numbers.clear();
+        axes.push_back( expandAxis( slots, symbols ) );
+        slots.clear();
         symbols.clear();
       };
       auto flushSegment = [&]() {
@@ -636,12 +708,43 @@ namespace ggg {
           segs.push_back( axes );
         }
         axes.clear();
-        numbers.clear();
+        slots.clear();
         symbols.clear();
         seen = false;
       };
-      for ( char c : sub ) {
-        if ( ( c >= '0' && c <= '9' ) || c == '.' || c == '+' || c == '-' ) {
+      const size_t n = sub.size();
+      for ( size_t i = 0; i < n; i++ ) {
+        const char c = sub[i];
+        if ( c == GGG::Reference ) {
+          flushNumber();
+          String name, inner;
+          bool offset = false, hasSub = false;
+          size_t j = i + 1;
+          while ( j < n && isReferenceNameChar( sub[j] ) ) name += sub[j++];
+          if ( j < n && sub[j] == GGG::At ) {
+            offset = true;
+            j++;
+          }
+          if ( j < n && sub[j] == GGG::Subscript ) {
+            // Take the nested subscript up to the ']' that matches its '['.
+            hasSub = true;
+            int depth = 0;
+            for ( j++; j < n; j++ ) {
+              if ( sub[j] == GGG::SubscriptEnd && depth == 0 ) {
+                j++;
+                break;
+              }
+              if ( sub[j] == GGG::Subscript ) depth++;
+              else if ( sub[j] == GGG::SubscriptEnd ) depth--;
+              inner += sub[j];
+            }
+          }
+          std::vector<Number> values;
+          forEachReferenceValue( name, hasSub, offset, inner, [&]( Number v ) { values.push_back( v ); } );
+          slots.push_back( values );
+          seen = true;
+          i = j - 1;
+        } else if ( ( c >= '0' && c <= '9' ) || c == '.' || c == '+' || c == '-' ) {
           num += c;
           seen = true;
         } else if ( c == GGG::Comma ) {
@@ -661,6 +764,23 @@ namespace ggg {
       return segs;
     }
 
+    // Walk a multi-axis coordinate from its last axis down to axis 0, each axis
+    // through every plain axis it stands for, handing fn each flat offset.
+    // Mirrors Solve.coordinateOffsets.
+    template <class F>
+    void forEachCoordinate( const SubscriptSegment & axes, const std::vector<Number> & dims,
+                            const std::vector<Number> & strides, size_t k, Number offset, F & fn ) {
+      Number v;
+      for ( auto & axis : axes[k] ) {
+        CompoundExpansionT<T> expansion( AxisAlternatives{ axis }, std::vector<Number>{ dims[k] },
+                                         std::vector<Number>{ strides[k] } );
+        while ( expansion.next( v ) ) {
+          if ( k == 0 ) fn( offset + v );
+          else forEachCoordinate( axes, dims, strides, k - 1, offset + v, fn );
+        }
+      }
+    }
+
     // The cells a subscript names, as flat offsets, each handed to fn. A
     // one-axis segment is a flat index (an open range runs to the end of the
     // register); a multi-axis segment (a|b) is a coordinate, each axis against
@@ -670,7 +790,6 @@ namespace ggg {
     void forEachSubscriptCell( MatrixBaseT<T> * reg, const String & sub, F fn ) {
       const Number size = (Number) reg->sizeScalar();
       for ( auto & axes : parseSubscriptSegments( sub ) ) {
-        Number v;
         if ( axes.size() > 1 ) {
           // Axes beyond the register's rank have dimension 1; axis 0 has stride 1.
           std::vector<Number> dims, strides;
@@ -681,12 +800,14 @@ namespace ggg {
             strides.push_back( stride );
             stride *= d;
           }
-          CompoundExpansionT<T> expansion( axes, dims, strides );
-          while ( expansion.next( v ) ) fn( v );
+          forEachCoordinate( axes, dims, strides, axes.size() - 1, 0, fn );
         } else {
-          CompoundExpansionT<T> expansion( axes, size );
-          while ( expansion.next( v ) ) {
-            if ( v >= 0 && v < size ) fn( v );
+          Number v;
+          for ( auto & axis : axes[0] ) {
+            CompoundExpansionT<T> expansion( AxisAlternatives{ axis }, size );
+            while ( expansion.next( v ) ) {
+              if ( v >= 0 && v < size ) fn( v );
+            }
           }
         }
       }
@@ -694,17 +815,13 @@ namespace ggg {
 
     // Resolve $name[subscript]: read the value of every cell it names.
     void resolveReferenceSubscript( const String & name, const String & sub ) {
-      MatrixBaseT<T> * reg = resolveRegisterByName( name );
-      if ( !reg ) return;
-      forEachSubscriptCell( reg, sub, [&]( Number at ) { readReferenceIndex( reg, at ); } );
+      forEachReferenceValue( name, true, false, sub, [&]( Number v ) { dataAppend( v ); } );
     }
 
     // Resolve $name@[subscript]: an OFFSET reference, yielding the flat offset
     // of every cell $name[subscript] would read.
     void resolveOffsetSubscript( const String & name, const String & sub ) {
-      MatrixBaseT<T> * reg = resolveRegisterByName( name );
-      if ( !reg ) return;
-      forEachSubscriptCell( reg, sub, [&]( Number at ) { dataAppend( at ); } );
+      forEachReferenceValue( name, true, true, sub, [&]( Number v ) { dataAppend( v ); } );
     }
 
     void parseHex( Char _char ) {

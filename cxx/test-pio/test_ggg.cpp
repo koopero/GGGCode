@@ -367,6 +367,14 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
     bd->allocate();
     bd->name = "bd";
     this->addRegister( bd );
+    // Small indices "i" = [2,0,1] for references inside subscripts ($r[$i[0]]).
+    auto *ix = new Matrix( {3} );
+    ix->allocate();
+    ix->name = "i";
+    ix->writeScalarFloat( 2, 0 );
+    ix->writeScalarFloat( 0, 1 );
+    ix->writeScalarFloat( 1, 2 );
+    this->addRegister( ix );
   }
 };
 

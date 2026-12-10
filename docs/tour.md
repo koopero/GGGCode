@@ -82,11 +82,17 @@ G30 L"r" S3
 G20 R"r" V10,20,30
 P10 V$r           ; -> 10, 20, 30   (whole buffer)
 P10 V$r[1]        ; -> 20           (one index)
+G30 L"i" S3
+G20 R"i" V2,0,1
+P10 V$r[$i[0]]    ; -> 30           (an index read from another buffer)
+P10 V$r[$i]       ; -> 30, 10, 20   (one index per value)
 ```
-→ [ref_bare](cases.md#ref_bare), [ref_subscript](cases.md#ref_subscript). Subscripts take
-ranges and multi-axis too (`$r[0:2]`, `$r[a|b]`), and `$name@[...]` yields flat *offsets*
-instead of values — see the [references](cases.md#references) and
-[offset](cases.md#offset) tags.
+→ [ref_bare](cases.md#ref_bare), [ref_subscript](cases.md#ref_subscript),
+[ref_nested_index](cases.md#ref_nested_index). Subscripts take ranges and multi-axis too
+(`$r[0:2]`, `$r[a|b]`), and `$name@[...]` yields flat *offsets* instead of values — see the
+[references](cases.md#references) and [offset](cases.md#offset) tags. A reference can stand
+anywhere a number can inside a subscript: an index, a range end, step or count, or one axis of
+a coordinate (`$m[0|$y]`, `$r[$a:$b]`).
 
 ---
 

@@ -16,6 +16,11 @@ const isBlank = ( v ) => isUndefined( v ) || v === null || isNaN( v )
 const pinBlankEnd = ( a:RangeAxis ):RangeAxis =>
   isBlank( a.end ) ? { ...a, end: a.start, inclusive: true } : a
 
+// Inside a subscript any axis component may be a reference ($m[0|$x],
+// $r[$i:2]). These are the slots it can fill, in the order references expand.
+const AXIS_SLOTS = [ "start", "end", "step", "count", "multiplier" ] as const
+const isReference = ( v ):v is Reference => !!v && typeof v === "object" && "register" in v
+
 export type SolveOptions = {
   MatrixResolve?: ( name:string ) => Matrix
   solveStrings?: boolean
@@ -74,8 +79,30 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         const hasDim = openDim !== undefined || !!register
         const dim = openDim !== undefined ? openDim
           : register ? register.getSize() : 1
-        yield* solveOneAxis( value as RangeAxis, dim, hasDim, !!register, 1 )
+        for ( const axis of expandAxisReferences( value as RangeAxis ) ) {
+          yield* solveOneAxis( axis, dim, hasDim, !!register, 1 )
+        }
       }
+    }
+  }
+
+  // An axis with references in its slots, as one plain axis per combination of
+  // their values: a reference yielding several values gives one axis (so one
+  // coordinate, or one range) per value, and one yielding none gives no axis.
+  // The earliest slot varies slowest. An axis with no references is yielded as is.
+  function* expandAxisReferences( axis:RangeAxis, slot = 0 ):Generator<RangeAxis> {
+    if ( slot == AXIS_SLOTS.length ) {
+      yield axis
+      return
+    }
+    const key = AXIS_SLOTS[ slot ]
+    const component = ( axis as any )[ key ]
+    if ( isReference( component ) ) {
+      for ( const value of solveReference( component ) ) {
+        yield* expandAxisReferences( { ...axis, [ key ]: value }, slot + 1 )
+      }
+    } else {
+      yield* expandAxisReferences( axis, slot + 1 )
     }
   }
 
@@ -145,13 +172,15 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
 
     function* solveAxis( index:number, offset:number ):Generator<number> {
       const dim = dims[ index ] || 1
-      for ( const coord of solveOneAxis( axes[ index ], dim, true, false, 1 ) ) {
-        if ( !isUsable( coord ) || coord < 0 || coord >= dim ) continue
-        const at = offset + coord * strides[ index ]
-        if ( index == 0 ) {
-          yield at
-        } else {
-          yield* solveAxis( index - 1, at )
+      for ( const axis of expandAxisReferences( axes[ index ] ) ) {
+        for ( const coord of solveOneAxis( axis, dim, true, false, 1 ) ) {
+          if ( !isUsable( coord ) || coord < 0 || coord >= dim ) continue
+          const at = offset + coord * strides[ index ]
+          if ( index == 0 ) {
+            yield at
+          } else {
+            yield* solveAxis( index - 1, at )
+          }
         }
       }
     }

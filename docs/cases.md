@@ -4,11 +4,11 @@
 
 Each case is one artifact wearing four hats: a behavioural **spec**, a piece of **documentation**, a runnable **example**, and a cross-engine conformance **test**. The contract is the decoded `values` stream within a global epsilon; `status` is the control response. Cases are grouped below by `tag` (a case appears under each tag it carries).
 
-Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`. The tour expands fixture-dependent cases into standalone CLI programs.
+Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`. The tour expands fixture-dependent cases into standalone CLI programs.
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-170 cases across 33 tags.
+183 cases across 33 tags.
 
 ## Tags
 
@@ -29,19 +29,19 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (4)
 - [normalized](#normalized) (2)
-- [offset](#offset) (11)
+- [offset](#offset) (12)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (15)
 - [reference](#reference) (2)
-- [references](#references) (25)
+- [references](#references) (38)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
 - [signs](#signs) (1)
-- [subscript](#subscript) (15)
+- [subscript](#subscript) (27)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
@@ -2484,6 +2484,17 @@ P10 V$m@[2|0,9]
 - values: `[]`
 - needs: `gggpx`
 
+### off_nested_coord
+
+References work inside an offset reference too.
+
+```
+P10 V$m@[$i[2]|$i[0]]
+```
+
+- values: `[5]`
+- needs: `gggpx`
+
 ## operator
 
 ### blit_operator_add_by_index
@@ -3359,6 +3370,149 @@ P10 V$m@[2|0,9]
 - values: `[]`
 - needs: `gggpx`
 
+### ref_nested_index
+
+$name[$x[k]] reads the cell another reference's value names.
+
+```
+P10 V$r[$i[0]]
+```
+
+- values: `[30]`
+- needs: `gggpx`
+
+### ref_nested_all
+
+A reference yielding several values reads one cell per value.
+
+```
+P10 V$r[$i]
+```
+
+- values: `[30,10,20]`
+- needs: `gggpx`
+
+### ref_nested_list
+
+A nested reference can be one item of a comma list.
+
+```
+P10 V$r[$i[0],0]
+```
+
+- values: `[30,10]`
+- needs: `gggpx`
+
+### ref_nested_deep
+
+References nest to any depth.
+
+```
+P10 V$r[$i[$i[1]]]
+```
+
+- values: `[30]`
+- needs: `gggpx`
+
+### ref_nested_range
+
+References can be the start and end of a range.
+
+```
+P10 V$r[$i[1]:$i[0]]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_nested_open
+
+A reference can start an open range.
+
+```
+P10 V$r[$i[2]:]
+```
+
+- values: `[20,30]`
+- needs: `gggpx`
+
+### ref_nested_step
+
+A reference can be a range's step.
+
+```
+P10 V$r[0:$i[0]:$i[0]]
+```
+
+- values: `[10,30]`
+- needs: `gggpx`
+
+### ref_nested_coord
+
+References can be the axes of a coordinate.
+
+```
+P10 V$m[$i[2]|$i[0]]
+```
+
+- values: `[15]`
+- needs: `gggpx`
+
+### ref_nested_coord_all
+
+A reference yielding several values on an axis gives one coordinate per value.
+
+```
+P10 V$m[0|$i]
+```
+
+- values: `[14,10,12]`
+- needs: `gggpx`
+
+### ref_nested_coord_outside
+
+A referenced coordinate outside its axis reads nothing.
+
+```
+P10 V$m[$i|0]
+```
+
+- values: `[10,11]`
+- needs: `gggpx`
+
+### ref_nested_coord_row
+
+A referenced axis combines with an open one.
+
+```
+P10 V$m[$i[2]|0:]
+```
+
+- values: `[11,13,15]`
+- needs: `gggpx`
+
+### ref_nested_unknown
+
+An unknown register on an axis yields no coordinate.
+
+```
+P10 V$m[0|$nope]
+```
+
+- values: `[]`
+- needs: `gggpx`
+
+### off_nested_coord
+
+References work inside an offset reference too.
+
+```
+P10 V$m@[$i[2]|$i[0]]
+```
+
+- values: `[5]`
+- needs: `gggpx`
+
 ## region
 
 ### blit_offset_region
@@ -3669,6 +3823,138 @@ P10 V$r[1|0,1|1]
 ```
 
 - values: `[20]`
+- needs: `gggpx`
+
+### ref_nested_index
+
+$name[$x[k]] reads the cell another reference's value names.
+
+```
+P10 V$r[$i[0]]
+```
+
+- values: `[30]`
+- needs: `gggpx`
+
+### ref_nested_all
+
+A reference yielding several values reads one cell per value.
+
+```
+P10 V$r[$i]
+```
+
+- values: `[30,10,20]`
+- needs: `gggpx`
+
+### ref_nested_list
+
+A nested reference can be one item of a comma list.
+
+```
+P10 V$r[$i[0],0]
+```
+
+- values: `[30,10]`
+- needs: `gggpx`
+
+### ref_nested_deep
+
+References nest to any depth.
+
+```
+P10 V$r[$i[$i[1]]]
+```
+
+- values: `[30]`
+- needs: `gggpx`
+
+### ref_nested_range
+
+References can be the start and end of a range.
+
+```
+P10 V$r[$i[1]:$i[0]]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_nested_open
+
+A reference can start an open range.
+
+```
+P10 V$r[$i[2]:]
+```
+
+- values: `[20,30]`
+- needs: `gggpx`
+
+### ref_nested_step
+
+A reference can be a range's step.
+
+```
+P10 V$r[0:$i[0]:$i[0]]
+```
+
+- values: `[10,30]`
+- needs: `gggpx`
+
+### ref_nested_coord
+
+References can be the axes of a coordinate.
+
+```
+P10 V$m[$i[2]|$i[0]]
+```
+
+- values: `[15]`
+- needs: `gggpx`
+
+### ref_nested_coord_all
+
+A reference yielding several values on an axis gives one coordinate per value.
+
+```
+P10 V$m[0|$i]
+```
+
+- values: `[14,10,12]`
+- needs: `gggpx`
+
+### ref_nested_coord_outside
+
+A referenced coordinate outside its axis reads nothing.
+
+```
+P10 V$m[$i|0]
+```
+
+- values: `[10,11]`
+- needs: `gggpx`
+
+### ref_nested_coord_row
+
+A referenced axis combines with an open one.
+
+```
+P10 V$m[$i[2]|0:]
+```
+
+- values: `[11,13,15]`
+- needs: `gggpx`
+
+### ref_nested_unknown
+
+An unknown register on an axis yields no coordinate.
+
+```
+P10 V$m[0|$nope]
+```
+
+- values: `[]`
 - needs: `gggpx`
 
 ## trig

@@ -48,12 +48,23 @@ namespace ggg {
   };
   using RangeAxis = RangeAxisT<>;
 
+  // The fields of an axis, in the order the reference's Solve expands
+  // references written into them (AXIS_SLOTS in ts/ggg/Solve.ts).
+  enum AxisField { FieldStart, FieldEnd, FieldStep, FieldCount, FieldMultiplier, AxisFieldCount };
+
   // T is not deducible from the arguments, so callers name it: buildAxes<T>(...).
+  // sources, when given, receives for each AxisField the index into numbers of
+  // the value that filled it in the LAST axis (-1 if none did). A subscript uses
+  // it to put each reference's values back into the field it was written in.
   template <class T = DefaultTraits>
-  inline std::vector<RangeAxisT<T>> buildAxes( const std::vector<typename T::Number> &numbers, const std::vector<Char> &symbols ) {
+  inline std::vector<RangeAxisT<T>> buildAxes( const std::vector<typename T::Number> &numbers, const std::vector<Char> &symbols,
+                                               int *sources = nullptr ) {
     std::vector<RangeAxisT<T>> axes;
     RangeAxisT<T> axis;
     int axisIndex = 0;
+    int unused[ AxisFieldCount ];
+    int *source = sources ? sources : unused;
+    for ( int f = 0; f < AxisFieldCount; f++ ) source[f] = -1;
 
     for ( size_t i = 0; i < numbers.size(); i++ ) {
       // symbols normally has one entry between each pair of numbers; values that
@@ -65,7 +76,9 @@ namespace ggg {
         axes.push_back( axis );
         axis = RangeAxisT<T>();
         axisIndex = 0;
+        for ( int f = 0; f < AxisFieldCount; f++ ) source[f] = -1;
       }
+      const int from = (int) i;
 
       // The first number of an axis is the start; every later number is routed by
       // the symbol that PRECEDES it, not by position -- so components may be
@@ -73,6 +86,7 @@ namespace ggg {
       if ( axisIndex == 0 ) {
         axis.start = numbers[i];
         axis.hasStart = true;
+        source[FieldStart] = from;
         axisIndex = 1;
       } else if ( symbolBefore == Range || symbolBefore == Uninclusive || symbolBefore == '<' ) {
         // ":"/">"/"<" fill the next empty slot: end -> step -> multiplier (a:b:s:m).
@@ -80,19 +94,24 @@ namespace ggg {
           axis.end = numbers[i];
           axis.hasEnd = true;
           axis.inclusive = symbolBefore == Range;
+          source[FieldEnd] = from;
         } else if ( !axis.hasStep ) {
           axis.step = numbers[i];
           axis.hasStep = true;
+          source[FieldStep] = from;
         } else {
           axis.multiplier = numbers[i];
           axis.hasMultiplier = true;
+          source[FieldMultiplier] = from;
         }
       } else if ( symbolBefore == Count ) {
         axis.count = numbers[i];
         axis.hasCount = true;
+        source[FieldCount] = from;
       } else if ( symbolBefore == Multiplier ) {
         axis.multiplier = numbers[i];
         axis.hasMultiplier = true;
+        source[FieldMultiplier] = from;
       }
     }
 

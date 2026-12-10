@@ -133,6 +133,18 @@ namespace ggg_conformance {
   static const double values_off_range[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 };
   static const double values_off_bare[] = { 4.0 };
   static const double values_off_row[] = { 2.0, 3.0 };
+  static const double values_ref_nested_index[] = { 30.0 };
+  static const double values_ref_nested_all[] = { 30.0, 10.0, 20.0 };
+  static const double values_ref_nested_list[] = { 30.0, 10.0 };
+  static const double values_ref_nested_deep[] = { 30.0 };
+  static const double values_ref_nested_range[] = { 10.0, 20.0, 30.0 };
+  static const double values_ref_nested_open[] = { 20.0, 30.0 };
+  static const double values_ref_nested_step[] = { 10.0, 30.0 };
+  static const double values_ref_nested_coord[] = { 15.0 };
+  static const double values_ref_nested_coord_all[] = { 14.0, 10.0, 12.0 };
+  static const double values_ref_nested_coord_outside[] = { 10.0, 11.0 };
+  static const double values_ref_nested_coord_row[] = { 11.0, 13.0, 15.0 };
+  static const double values_off_nested_coord[] = { 5.0 };
   static const double values_unicode_snowman[] = { 9731.0 };
   static const double values_unicode_cjk[] = { 20320.0 };
   static const double values_unicode_greek[] = { 945.0 };
@@ -316,6 +328,19 @@ namespace ggg_conformance {
     { "off_bare", "P10 V$m@[4]\n", "OK", 1u, values_off_bare, 1, nullptr, false, nullptr, 0 },
     { "off_row", "P10 V$m@[0:|1]\n", "OK", 1u, values_off_row, 2, nullptr, false, nullptr, 0 },
     { "off_outside", "P10 V$m@[2|0,9]\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "ref_nested_index", "P10 V$r[$i[0]]\n", "OK", 1u, values_ref_nested_index, 1, nullptr, false, nullptr, 0 },
+    { "ref_nested_all", "P10 V$r[$i]\n", "OK", 1u, values_ref_nested_all, 3, nullptr, false, nullptr, 0 },
+    { "ref_nested_list", "P10 V$r[$i[0],0]\n", "OK", 1u, values_ref_nested_list, 2, nullptr, false, nullptr, 0 },
+    { "ref_nested_deep", "P10 V$r[$i[$i[1]]]\n", "OK", 1u, values_ref_nested_deep, 1, nullptr, false, nullptr, 0 },
+    { "ref_nested_range", "P10 V$r[$i[1]:$i[0]]\n", "OK", 1u, values_ref_nested_range, 3, nullptr, false, nullptr, 0 },
+    { "ref_nested_open", "P10 V$r[$i[2]:]\n", "OK", 1u, values_ref_nested_open, 2, nullptr, false, nullptr, 0 },
+    { "ref_nested_step", "P10 V$r[0:$i[0]:$i[0]]\n", "OK", 1u, values_ref_nested_step, 2, nullptr, false, nullptr, 0 },
+    { "ref_nested_coord", "P10 V$m[$i[2]|$i[0]]\n", "OK", 1u, values_ref_nested_coord, 1, nullptr, false, nullptr, 0 },
+    { "ref_nested_coord_all", "P10 V$m[0|$i]\n", "OK", 1u, values_ref_nested_coord_all, 3, nullptr, false, nullptr, 0 },
+    { "ref_nested_coord_outside", "P10 V$m[$i|0]\n", "OK", 1u, values_ref_nested_coord_outside, 2, nullptr, false, nullptr, 0 },
+    { "ref_nested_coord_row", "P10 V$m[$i[2]|0:]\n", "OK", 1u, values_ref_nested_coord_row, 3, nullptr, false, nullptr, 0 },
+    { "ref_nested_unknown", "P10 V$m[0|$nope]\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "off_nested_coord", "P10 V$m@[$i[2]|$i[0]]\n", "OK", 1u, values_off_nested_coord, 1, nullptr, false, nullptr, 0 },
     { "unicode_snowman", "P10 V☃\n", "OK", 1u, values_unicode_snowman, 1, nullptr, false, nullptr, 0 },
     { "unicode_cjk", "P10 V你\n", "OK", 1u, values_unicode_cjk, 1, nullptr, false, nullptr, 0 },
     { "unicode_greek", "P10 Vα\n", "OK", 1u, values_unicode_greek, 1, nullptr, false, nullptr, 0 },

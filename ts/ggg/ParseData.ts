@@ -58,8 +58,18 @@ enum AxisSymbol {
 }
 const { Start, End, Step, Multiplier } = AxisSymbol
 
+// Inside a subscript a reference fills a number slot ($m[0|$x], $r[$i:2]), so a
+// slot holds either a number or a Reference. Only a NaN number is blank: isNaN()
+// alone would call every Reference blank too.
+const isReferenceSlot = ( v ) => !!v && typeof v === "object" && "register" in v
+const isBlankSlot = ( v ) => typeof v === "number" && isNaN( v )
+
 function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   if ( numbers.length == 1 && symbols.length < 2 ) {
+    // A lone reference is the reference itself, never wrapped in an encoding.
+    if ( isReferenceSlot( numbers[0] ) ) {
+      return numbers[0]
+    }
     // Just a plain old number
     if ( keepEncoding ) {
       return { value: numbers[0], encoding: encodings[0] }
@@ -79,7 +89,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive
 
   function pushAxis() {
-    if ( blankEndSymbol && isNaN( axis.end ) ) {
+    if ( blankEndSymbol && isBlankSlot( axis.end ) ) {
       axis.open = true
       axis.inclusive = blankEndSymbol == GGG.Range
     }
@@ -138,7 +148,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
       axis.start = number
       axisIndex = 1
       // A blank start after a range symbol is a leading ":" ("$m[:|1]").
-      if ( isNaN( number ) && isRangeSymbol( symbolBefore ) ) {
+      if ( isBlankSlot( number ) && isRangeSymbol( symbolBefore ) ) {
         blankEndSymbol = symbolBefore
       }
     } else {
@@ -146,13 +156,13 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
         case ":":             // fills the next empty slot: end -> step -> multiplier
         case ">":             // ( a:b:s:m ); ":" ends inclusively, ">"/"<" exclusively
         case "<":
-          if ( isNaN( axis.end ) ) {
+          if ( isBlankSlot( axis.end ) ) {
             axis.end = number
             axis.inclusive = symbolBefore == ":"
-            if ( isNaN( number ) ) {
+            if ( isBlankSlot( number ) ) {
               blankEndSymbol = symbolBefore
             }
-          } else if ( isNaN( axis.step ) ) {
+          } else if ( isBlankSlot( axis.step ) ) {
             axis.step = number
           } else {
             axis.multiplier = number
@@ -197,16 +207,20 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
 
 export default function ParseData( str:string, options:ParseOptions = {} ) : [ Primitive[], string ] {
   const { keepEncoding = false } = options
-  let numbers:number[] = []
+  let numbers:( number | Reference )[] = []
   let encodings:string[] = []
   let symbols:string[] = []
 
   const data : Primitive[] = []
+  // Each open subscript keeps its own expression: the enclosing one's pending
+  // numbers/symbols are set aside in buffersStack until its `]`, so the inner
+  // subscript neither reads nor finishes them.
   const subscriptStack:any[] = []
+  const buffersStack:{ numbers:any[], encodings:string[], symbols:string[] }[] = []
   let currentList = data
 
 
-  function pushNumber( value:number, encoding: string, finish:boolean ) {
+  function pushNumber( value:number|Reference, encoding: string, finish:boolean ) {
     numbers.push( value )
     encodings.push( encoding )
     if ( !symbols.length ) {
@@ -248,6 +262,10 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
   function closeSubscript() {
     finishExpression()
     subscriptStack.pop()
+    const saved = buffersStack.pop()
+    if ( saved ) {
+      ( { numbers, encodings, symbols } = saved )
+    }
     if ( subscriptStack.length ) {
       currentList = subscriptStack[subscriptStack.length-1].subscript
     } else {
@@ -298,10 +316,21 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const subscriptStart = match[3]
       const reference = { register, subscript: [], offset }
 
-      currentList.push( reference as Reference )
+      // Inside a subscript the reference is a number slot of the expression
+      // being built, so it can be an axis coordinate or a range component
+      // ($m[0|$x], $r[$i[0]:2]). At the top level it stays a list item.
+      if ( subscriptStack.length ) {
+        pushNumber( reference as Reference, "", false )
+      } else {
+        currentList.push( reference as Reference )
+      }
 
       if ( subscriptStart ) {
         subscriptStack.push( reference )
+        buffersStack.push( { numbers, encodings, symbols } )
+        numbers = []
+        encodings = []
+        symbols = []
         currentList = reference.subscript
       }
     } else if ( ( match = str.match( hexNumber ) ) ) {
@@ -342,7 +371,22 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
       if ( afterSubscript && tail == GGG.Comma ) {
         afterSubscript = false
+        finishExpression()
         str = str.substring(1)
+        continue
+      }
+      // A nested subscript just closed inside another one: its reference is the
+      // number before this separator ($r[$i[0]:2]), so no blank goes in.
+      if ( afterSubscript && subscriptStack.length && (
+        tail == GGG.Range ||
+        tail == GGG.Uninclusive ||
+        tail == GGG.Multiplier ||
+        tail == GGG.Count ||
+        tail == GGG.NextAxis
+      )) {
+        afterSubscript = false
+        str = str.substring(1)
+        pushSymbol( tail )
         continue
       }
       // Allow consecutive symbols (e.g. ":/3" — open range with count)

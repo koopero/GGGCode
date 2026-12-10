@@ -202,3 +202,107 @@
   tags: [ references, offset ]
   program: "P10 V$m@[2|0,9]"
   values: []
+
+# References inside a subscript. A $name (bare, subscripted or offset) can stand
+# anywhere a number can: as a flat index, a range end, step or count, or one
+# axis of a coordinate. A reference yielding several values gives one index,
+# range or coordinate per value. Run against "r" = [10,20,30], the 2x3 "m"
+# (strides [1,2], values 10..15) and the index fixture "i" = [2,0,1].
+- name: ref_nested_index
+  description: "$name[$x[k]] reads the cell another reference's value names."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i[0]]"
+  values: [ 30 ]
+
+- name: ref_nested_all
+  # i is 2,0,1, so this reads r[2], r[0], r[1].
+  description: "A reference yielding several values reads one cell per value."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i]"
+  values: [ 30, 10, 20 ]
+
+- name: ref_nested_list
+  description: "A nested reference can be one item of a comma list."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i[0],0]"
+  values: [ 30, 10 ]
+
+- name: ref_nested_deep
+  # $i[1] is 0, $i[0] is 2, $r[2] is 30.
+  description: "References nest to any depth."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i[$i[1]]]"
+  values: [ 30 ]
+
+- name: ref_nested_range
+  # $i[1] is 0 and $i[0] is 2: the range 0:2.
+  description: "References can be the start and end of a range."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i[1]:$i[0]]"
+  values: [ 10, 20, 30 ]
+
+- name: ref_nested_open
+  description: "A reference can start an open range."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[$i[2]:]"
+  values: [ 20, 30 ]
+
+- name: ref_nested_step
+  # 0:2:2 -- the end and the step both come from $i[0].
+  description: "A reference can be a range's step."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[0:$i[0]:$i[0]]"
+  values: [ 10, 30 ]
+
+- name: ref_nested_coord
+  # $i[2] is 1 and $i[0] is 2: the coordinate (1,2), offset 5.
+  description: "References can be the axes of a coordinate."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[$i[2]|$i[0]]"
+  values: [ 15 ]
+
+- name: ref_nested_coord_all
+  # The y axis takes each of 2,0,1: (0,2), (0,0), (0,1).
+  description: "A reference yielding several values on an axis gives one coordinate per value."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[0|$i]"
+  values: [ 14, 10, 12 ]
+
+- name: ref_nested_coord_outside
+  # x takes 2,0,1; m is 2 wide, so x = 2 names no cell.
+  description: "A referenced coordinate outside its axis reads nothing."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[$i|0]"
+  values: [ 10, 11 ]
+
+- name: ref_nested_coord_row
+  # x = $i[2] = 1, y open: column 1 of every row.
+  description: "A referenced axis combines with an open one."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[$i[2]|0:]"
+  values: [ 11, 13, 15 ]
+
+- name: ref_nested_unknown
+  description: "An unknown register on an axis yields no coordinate."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[0|$nope]"
+  values: []
+
+- name: off_nested_coord
+  description: "References work inside an offset reference too."
+  needs: [ gggpx ]
+  tags: [ references, offset ]
+  program: "P10 V$m@[$i[2]|$i[0]]"
+  values: [ 5 ]
