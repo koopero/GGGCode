@@ -9,7 +9,6 @@ import type { EnumDomain } from "./EnumRepository"
 type QueueItem = {
   callback?: () => void
   line?: Token
-  running?: Promise<any>|null
   ref?: object
   // Enqueued by the MACHINE (a procedure body), not fed by the host. Only this
   // counts against the work budget, so the budget measures re-entrant work in
@@ -39,21 +38,41 @@ export type MachineProps = {
 }
 
 
-enum MachineEvents {
+export enum MachineEvents {
   Output = "output",
   Fail = "fail",
+  // Every line the machine runs, before its hooks: a host replaying a run
+  // follows these, each with the request id its line carried.
+  Line = "line",
+  // A block combinator (T9) deciding whether its block runs.
+  Block = "block",
+  // Each time round an iterating block, before that pass's lines.
+  Pass = "pass",
 }
+
+export type LineEvent = { command:string, source?:string, requestId:number }
+export type BlockEvent = { requestId:number, ran:boolean, passes?:number }
+export type PassEvent = { requestId:number, pass:number, value:number }
 
 export enum gggMessage {
   CommandNotFound = "Command not found",
 }
 
+// What a machine runs is bounded however it was written: a host may feed it any
+// text. Each limit is live when set; the defaults (constructor) are finite.
 export type MachineLimits = {
+  // Buffers (Matrix registers) at once, and values in one buffer.
   maxRegisters?:number
   maxRegisterSize?:number
+  // Machine-enqueued work per host drive (see tick).
   maxQueue?:number
-  maxArgs?:number
   maxAsync?:number
+  // Values solved for one line, across its arguments: ranges, sweeps and
+  // references all count.
+  maxValues?:number
+  // Lines in one program handed to run(), and characters in one line.
+  maxLines?:number
+  maxLineLength?:number
 }
 
 // One scheduled async procedure (see poll). nextDue is undefined until the first
@@ -114,7 +133,8 @@ export default class Machine extends EventEmitter  {
   // Insertion-ordered: due procedures run in the order they were exported.
   schedule:AsyncProcedure[] = []
 
-  timeout:ReturnType<typeof setTimeout>|null = null
+  // True while drainQueue runs; tick() is then a no-op.
+  private draining = false
 
   constructor( props:MachineProps = {} ) {
     super()
@@ -126,7 +146,18 @@ export default class Machine extends EventEmitter  {
     // Defaults matter: the guards are written `if ( limits.maxQueue && ... )`,
     // so an absent limit silently DISABLES them. These mirror the generated C++
     // defaults in cxx/include/ggg/Limits.h (source: ts/cxx/CxxLimits.ts).
-    this.limits = { maxQueue: 1024, maxAsync: 16, ...( props.limits || {} ) }
+    this.limits = {
+      maxQueue: 1024,
+      maxAsync: 16,
+      maxRegisters: 256,
+      // Room for an image (2048 by 2048, one channel), and for a line to read
+      // a whole buffer. A host that runs small programs sets its own.
+      maxRegisterSize: 0x400000,
+      maxValues: 0x400000,
+      maxLines: 0x10000,
+      maxLineLength: 0x10000,
+      ...( props.limits || {} ),
+    }
   }
 
 
@@ -192,51 +223,50 @@ export default class Machine extends EventEmitter  {
     } )
   }
 
+  // Run the queue from queuePointer to its end. Lines run straight through, one
+  // after another, waiting on microtasks only (and on a hook that is truly
+  // async), never on a timer: a browser clamps nested setTimeout(0) to about
+  // 4ms a line. Re-entrant calls while it runs are a no-op; whatever they
+  // queued, the running loop reaches.
   tick() {
-    this.timeout = null
-    const { queue, queuePointer } = this
-    const item = queue[queuePointer]
-    const next = () => {
-      this.queuePointer++
-      if ( !this.timeout ) {
-        this.timeout = setTimeout( () => this.tick(), 0 )
-      }
-    }
+    if ( this.draining ) return
+    this.drainQueue()
+  }
 
-    if ( item ) {
-      const { running, callback, line } = item
-      if ( running ) return
-      if ( callback ) {
-        callback()
-        return next()
-      }
+  private async drainQueue() {
+    this.draining = true
+    try {
+      const { queue, limits } = this
+      for (;;) {
+        const item = queue[this.queuePointer]
+        if ( !item ) return
 
-      const { limits } = this
-      if ( line && item.work && limits.maxQueue && ++this.queueWork > limits.maxQueue ) {
-        // Budget spent: drop the queued WORK and report, rather than letting a
-        // self-running procedure spin forever. Callbacks are kept -- run()/poll()
-        // resolve through a sentinel callback, so removing those would swap a
-        // spin for a promise that never settles.
-        for ( let i = queue.length - 1; i >= queuePointer; i-- ) {
-          if ( queue[i].line ) queue.splice( i, 1 )
+        const { callback, line } = item
+        if ( callback ) {
+          callback()
+          this.queuePointer++
+          continue
         }
-        this.queueWork = 0
-        this.outputFail( GGGFail.QueueOverflow )
-        // queuePointer now addresses the next surviving item; keep draining it.
-        if ( !this.timeout ) this.timeout = setTimeout( () => this.tick(), 0 )
-        return
-      }
 
-      if ( line ) {
-        item.running = new Promise<void>( ( resolve ) => {
-          this.execLine( line )
-            .then(  () => {
-              item.running = null
-              resolve()
-              next()
-            })
-        })
+        if ( line && item.work && limits.maxQueue && ++this.queueWork > limits.maxQueue ) {
+          // Budget spent: drop the queued WORK and report, rather than letting a
+          // self-running procedure spin forever. Callbacks are kept -- run()/poll()
+          // resolve through a sentinel callback, so removing those would swap a
+          // spin for a promise that never settles.
+          for ( let i = queue.length - 1; i >= this.queuePointer; i-- ) {
+            if ( queue[i].line ) queue.splice( i, 1 )
+          }
+          this.queueWork = 0
+          this.outputFail( GGGFail.QueueOverflow )
+          // queuePointer now addresses the next surviving item.
+          continue
+        }
+
+        if ( line ) await this.execLine( line )
+        this.queuePointer++
       }
+    } finally {
+      this.draining = false
     }
   }
 
@@ -272,6 +302,32 @@ export default class Machine extends EventEmitter  {
     queue.splice( queuePointer + 1, 0, ...items )
   }
 
+  // Stop the run: drop every line queued after the current one, close any open
+  // block, and report why. For a limit gone past mid-line.
+  abortRun( code:number, comment?:string ) {
+    const { queue } = this
+    for ( let i = queue.length - 1; i > this.queuePointer; i-- ) {
+      if ( queue[i].line ) queue.splice( i, 1 )
+    }
+    this.stack.length = 0
+    this.outputFail( code, comment )
+  }
+
+  // Whether one more buffer, or a buffer of this many values, fits the limits.
+  // Reports and returns false when it doesn't.
+  checkRegister( size:number, adding:boolean ) : boolean {
+    const { maxRegisterSize, maxRegisters } = this.limits
+    if ( maxRegisterSize && size > maxRegisterSize ) {
+      this.abortRun( GGGFail.LimitExceeded, "buffer too large" )
+      return false
+    }
+    if ( adding && maxRegisters && this.getRegisterList( Matrix ).list.length >= maxRegisters ) {
+      this.abortRun( GGGFail.LimitExceeded, "too many buffers" )
+      return false
+    }
+    return true
+  }
+
   // Write a scalar at a flat offset in the iteration register, addressable by
   // name or index. An on-demand register is sized through that offset.
   setIterRegister( id:string|number, value:number, offset:number = 0 ) {
@@ -280,6 +336,7 @@ export default class Machine extends EventEmitter  {
     offset = Math.trunc( offset )
     if ( !reg ) {
       const size = Math.max( 1, offset + 1 )
+      if ( !this.checkRegister( size, true ) ) return
       reg = new Matrix( { dim: [size], data: new Array( size ).fill( 0 ) } )
       list.add( reg, ( typeof id === "string" ) ? { name: id } : { index: id } )
     }
@@ -294,12 +351,14 @@ export default class Machine extends EventEmitter  {
     values:number[],
     body:string[],
     id:string|number|undefined,
-    offset:number = 0
+    offset:number = 0,
+    onPass?:( pass:number, value:number ) => void
   ) {
     const { queue, queuePointer, limits } = this
     const bodyLines = ParseLines( body.join( GGG.End ) )
     const items:QueueItem[] = []
-    for ( const value of values ) {
+    values.forEach( ( value, pass ) => {
+      if ( onPass ) items.push( { callback: () => onPass( pass, value ) } )
       if ( id !== undefined ) {
         const regId = id
         const regOffset = offset
@@ -308,7 +367,7 @@ export default class Machine extends EventEmitter  {
       for ( const line of bodyLines ) {
         items.push( { line, work: true } )
       }
-    }
+    } )
     if ( limits.maxQueue && ( queue.length - queuePointer ) + items.length > limits.maxQueue ) {
       this.outputFail( GGGFail.LoopOverflow )
       return
@@ -486,9 +545,13 @@ export default class Machine extends EventEmitter  {
           }
         }
 
+        this.emit( MachineEvents.Line, { command, source: line.source, requestId: this.requestId } as LineEvent )
+
         await this.execCommandHook( Hooks.Command, { machine, command, state } )
 
         const { args } = line
+        const { maxValues } = this.limits
+        let values = 0
         if ( args ) {
           for ( const arg of args ) {
             const { code, data } = arg
@@ -497,6 +560,11 @@ export default class Machine extends EventEmitter  {
 
             if ( data || data === 0 ) {
               for ( const value of this.solve( data, { solveStrings: false } ) ) {
+                if ( maxValues && ++values > maxValues ) {
+                  // The line stops unfinished (its End never runs), so the run stops too.
+                  this.abortRun( GGGFail.LimitExceeded, "too many values" )
+                  return
+                }
                 await this.execCommandHook( Hooks.Value, { machine, command, state, code, value } )
               }
             }
@@ -521,7 +589,11 @@ export default class Machine extends EventEmitter  {
   async run( code:ParseLinesArgs ) : Promise<Token[]> {
     const { queue } = this
     this.queueWork = 0            // fresh budget per host drive
-    const lines = ParseLines( code )
+    let lines = ParseLines( code )
+    const { maxLines, maxLineLength } = this.limits
+    const tooBig = ( maxLines && lines.length > maxLines )
+      || ( maxLineLength && lines.some( line => ( line.source?.length || 0 ) > maxLineLength ) )
+    if ( tooBig ) lines = []
     const result = new Promise<Token[]>( resolve => {
       const output : Token[] = []
 
@@ -530,6 +602,10 @@ export default class Machine extends EventEmitter  {
       queue.push( { callback: () => {
         this.on( MachineEvents.Output, onOutput )
       }})
+      if ( tooBig ) {
+        // Refused whole: nothing of a program past the limits runs.
+        queue.push( { callback: () => this.outputFail( GGGFail.LimitExceeded, "program too long" ) } )
+      }
       for ( const line of lines ) {
         queue.push( { line } )
       }

@@ -109,6 +109,9 @@ export enum GGGFail {
   ProcedureNotFound = 6,
   BadOperator = 7,
   BlitFailed = 8,
+  // A program, line, value stream or buffer went past one of the machine's
+  // limits; the run stops there.
+  LimitExceeded = 9,
 }
 
 export type CommandArgDescribed = {

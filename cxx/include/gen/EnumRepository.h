@@ -67,6 +67,7 @@ namespace ggg {
   #if GGGGX_ENABLE
     { 8, "BlitFailed", "" },
   #endif
+    { 9, "LimitExceeded", "" },
   };
 
   constexpr EnumValueDescriptor EnumValues_MessageKind[] = {

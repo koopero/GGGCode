@@ -386,4 +386,5 @@ Every command returns a control line. By default it is `OK` (an `O`-prefixed oka
 | `F6` | ProcedureNotFound |
 | `F7` | BadOperator |
 | `F8` | BlitFailed |
+| `F9` | LimitExceeded |
 

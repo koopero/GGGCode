@@ -1,6 +1,5 @@
 import { FormatPrimitive } from "./Format"
 import { GGG, Token, ParseOptions } from "./Language"
-import { gggLimits } from "./gggLimits"
 import ParseArg from "./ParseArg"
 
 function formatCommand( token:Token ) {

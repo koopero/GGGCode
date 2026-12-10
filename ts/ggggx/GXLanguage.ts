@@ -1,7 +1,6 @@
 import { GGG, CommandConvention as CC, HexEncodings } from "../ggg/Language"
 import { MachineLimits } from "../ggg/Machine"
 import NamedList, { NamedListItem } from "../ggg/NamedList"
-import { Dimensions } from "../ggg/Language"
 
 
 
@@ -19,9 +18,6 @@ export type MatrixLimits = MachineLimits & {
   canRead?: MatrixLimitsFilter,
   canWrite?: MatrixLimitsFilter,
   canWatch?: MatrixLimitsFilter,
-  maxDim?: Dimensions,
-  maxSize?: number,
-  maxBuffers?: number,
 }
 
 

@@ -3,6 +3,7 @@ import { isNumber, isString } from "../common/util"
 import { GGG, GGGFail, Hooks, Command, Commands, CommandDecision, ArgType, HookArgs } from "../ggg/Language"
 import { MatrixRegisterDomain } from "../ggggx/Domains"
 import { ProcedureRegisterDomain, TProcedure } from "./Domains"
+import { MachineEvents, BlockEvent, PassEvent } from "../ggg/Machine"
 
 const gggtxFlowPrefix = "T"
 
@@ -151,8 +152,10 @@ const ConditionalCommand : Command = {
   },
   [Hooks.End]: ( args ) => {
     const { machine, state } = args
+    const { requestId } = machine
     if ( state.iterValues.length ) {
       // Iteration mode.
+      machine.emit( MachineEvents.Block, { requestId, ran: true, passes: state.iterValues.length } as BlockEvent )
       machine.pushFrame( {
         command: ConditionalCommand,
         state: {
@@ -160,6 +163,7 @@ const ConditionalCommand : Command = {
           values: state.iterValues.slice(),
           reg: state.iterReg,
           offset: state.iterOffset,
+          requestId,
         },
         capture: [],
         depth: 0,
@@ -171,6 +175,7 @@ const ConditionalCommand : Command = {
     if ( state.condA !== null ) bool = bool && state.condA
     if ( state.condY !== null ) bool = bool && state.condY
     if ( state.condA === null && state.condY === null ) bool = false  // no condition → skip
+    machine.emit( MachineEvents.Block, { requestId, ran: bool } as BlockEvent )
     machine.pushFrame( {
       command: ConditionalCommand,
       state: { iter: false, bool },
@@ -181,7 +186,9 @@ const ConditionalCommand : Command = {
   [Hooks.Stack]: ( args ) => captureGate( args, ( machine, frame ) => {
     const { state } = frame
     if ( state.iter ) {
-      machine.enqueueLoop( state.values, frame.capture, state.reg, state.offset )
+      const { requestId } = state
+      machine.enqueueLoop( state.values, frame.capture, state.reg, state.offset,
+        ( pass, value ) => machine.emit( MachineEvents.Pass, { requestId, pass, value } as PassEvent ) )
     } else if ( state.bool ) {
       machine.enqueueLines( frame.capture )
     }

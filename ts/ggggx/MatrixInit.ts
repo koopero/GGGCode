@@ -5,6 +5,7 @@ import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
 import { GXContext } from "./GXContext"
 import { toKeyDescription } from "../ggg/NamedList"
 import { describeMatrix } from "../ggg/Matrix"
+import { DimFrom, DimSize } from "../ggg/Dim"
 
 
 
@@ -36,6 +37,8 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   const ggggx = GXContext( { machine } )
   const { MatrixInit } = ggggx
   const { index, name, newName, dim, storage  } = state || {}
+  const exists = !!ggggx.MatrixResolve( name || newName || index )
+  if ( !machine.checkRegister( DimSize( DimFrom( dim ) ), !exists ) ) return
   // Select with R (index or name); with no R, fall back to the name being
   // assigned so a bare `G30 L"img"` still creates/addresses "img".
   const buffer = MatrixInit({ name: name || newName, index }, { dim, storage } )

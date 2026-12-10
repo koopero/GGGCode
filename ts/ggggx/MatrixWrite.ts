@@ -1,6 +1,6 @@
 import { isArray, isNumber, isString, isUndefined } from "../common/util"
 import { GGG, GGGFail, Hooks, HookArgs, VecArg } from "../ggg/Language"
-import { Matrix } from "../ggggx"
+import Matrix from "../ggg/Matrix"
 import { OperatorApply, OperatorResolve, Ops } from "./Operators"
 import { TargetHookCode, TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { DimNext, DimOffset } from "../ggg/Dim"
