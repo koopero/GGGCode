@@ -962,6 +962,163 @@
     "expected": "V2\nOK"
   },
   {
+    "name": "cond_none_true",
+    "description": "T9 N runs the block when no value is truthy.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 N0,0\nP10 V42\nT0",
+    "status": "OK",
+    "values": [
+      42
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V42\nOK"
+  },
+  {
+    "name": "cond_none_false",
+    "description": "T9 N skips the block when any value is truthy.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 N0,1\nP10 V42\nT0",
+    "status": "",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": ""
+  },
+  {
+    "name": "cond_otherwise_holds",
+    "description": "When the condition holds, the lines before T1 run.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A1\nP10 V1\nT1\nP10 V2\nT0",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "cond_otherwise_fails",
+    "description": "When the condition doesn't hold, the lines after T1 run.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A0\nP10 V1\nT1\nP10 V2\nT0",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
+  },
+  {
+    "name": "cond_otherwise_nested",
+    "description": "A T1 inside a nested block belongs to that block.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A0\nP10 V1\nT1\nT9 Y0,1\nP10 V2\nT1\nP10 V3\nT0\nP10 V4\nT0",
+    "status": "OK",
+    "values": [
+      2,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK\nV4\nOK"
+  },
+  {
+    "name": "cond_otherwise_in_iteration",
+    "description": "A conditional with an otherwise runs inside an iteration, reading each value.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals",
+      "iteration"
+    ],
+    "program": "T9 V0,1 R\"it\"\nT9 A$it\nP10 V1\nT1\nP10 V0\nT0\nT0",
+    "status": "OK",
+    "values": [
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0\nOK\nV1\nOK"
+  },
+  {
+    "name": "cond_otherwise_stray",
+    "description": "A T1 outside any conditional's block fails.",
+    "needs": [
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F4"
+  },
+  {
+    "name": "cond_otherwise_in_iteration_block",
+    "description": "An iteration's own block has no otherwise: its T1 fails, and the body runs without it.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals",
+      "iteration"
+    ],
+    "program": "T9 V1\nT1\nT0",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F4"
+  },
+  {
     "name": "iter_single",
     "description": "T9 V runs the body once per value, exposing it as $it.",
     "needs": [

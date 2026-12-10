@@ -8,22 +8,22 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-162 cases across 33 tags.
+170 cases across 33 tags.
 
 ## Tags
 
 - [async](#async) (6)
 - [blit](#blit) (29)
-- [conditionals](#conditionals) (6)
+- [conditionals](#conditionals) (14)
 - [controls](#controls) (1)
 - [decimals](#decimals) (15)
 - [enum](#enum) (4)
 - [failure](#failure) (4)
 - [flip](#flip) (3)
-- [flow](#flow) (23)
+- [flow](#flow) (31)
 - [hex](#hex) (8)
 - [irrational](#irrational) (3)
-- [iteration](#iteration) (3)
+- [iteration](#iteration) (5)
 - [lists](#lists) (11)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
@@ -628,6 +628,126 @@ P10 V2
 - values: `[2]`
 - needs: `gggpx`, `gggtx`
 
+### cond_none_true
+
+T9 N runs the block when no value is truthy.
+
+```
+T9 N0,0
+P10 V42
+T0
+```
+
+- values: `[42]`
+- needs: `gggpx`, `gggtx`
+
+### cond_none_false
+
+T9 N skips the block when any value is truthy.
+
+```
+T9 N0,1
+P10 V42
+T0
+```
+
+- values: `[]`
+- status: (no response)
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_holds
+
+When the condition holds, the lines before T1 run.
+
+```
+T9 A1
+P10 V1
+T1
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_fails
+
+When the condition doesn't hold, the lines after T1 run.
+
+```
+T9 A0
+P10 V1
+T1
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_nested
+
+A T1 inside a nested block belongs to that block.
+
+```
+T9 A0
+P10 V1
+T1
+T9 Y0,1
+P10 V2
+T1
+P10 V3
+T0
+P10 V4
+T0
+```
+
+- values: `[2,4]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_in_iteration
+
+A conditional with an otherwise runs inside an iteration, reading each value.
+
+```
+T9 V0,1 R"it"
+T9 A$it
+P10 V1
+T1
+P10 V0
+T0
+T0
+```
+
+- values: `[0,1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_stray
+
+A T1 outside any conditional's block fails.
+
+```
+T1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### cond_otherwise_in_iteration_block
+
+An iteration's own block has no otherwise: its T1 fails, and the body runs without it.
+
+```
+T9 V1
+T1
+T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`, `gggtx`
+
 ## controls
 
 ### d6_control_catalog
@@ -1115,6 +1235,126 @@ P10 V2
 - values: `[2]`
 - needs: `gggpx`, `gggtx`
 
+### cond_none_true
+
+T9 N runs the block when no value is truthy.
+
+```
+T9 N0,0
+P10 V42
+T0
+```
+
+- values: `[42]`
+- needs: `gggpx`, `gggtx`
+
+### cond_none_false
+
+T9 N skips the block when any value is truthy.
+
+```
+T9 N0,1
+P10 V42
+T0
+```
+
+- values: `[]`
+- status: (no response)
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_holds
+
+When the condition holds, the lines before T1 run.
+
+```
+T9 A1
+P10 V1
+T1
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_fails
+
+When the condition doesn't hold, the lines after T1 run.
+
+```
+T9 A0
+P10 V1
+T1
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_nested
+
+A T1 inside a nested block belongs to that block.
+
+```
+T9 A0
+P10 V1
+T1
+T9 Y0,1
+P10 V2
+T1
+P10 V3
+T0
+P10 V4
+T0
+```
+
+- values: `[2,4]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_in_iteration
+
+A conditional with an otherwise runs inside an iteration, reading each value.
+
+```
+T9 V0,1 R"it"
+T9 A$it
+P10 V1
+T1
+P10 V0
+T0
+T0
+```
+
+- values: `[0,1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_stray
+
+A T1 outside any conditional's block fails.
+
+```
+T1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### cond_otherwise_in_iteration_block
+
+An iteration's own block has no otherwise: its T1 fails, and the body runs without it.
+
+```
+T9 V1
+T1
+T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`, `gggtx`
+
 ### iter_single
 
 T9 V runs the body once per value, exposing it as $it.
@@ -1446,6 +1686,37 @@ P10 V-π
 - needs: `gggpx`
 
 ## iteration
+
+### cond_otherwise_in_iteration
+
+A conditional with an otherwise runs inside an iteration, reading each value.
+
+```
+T9 V0,1 R"it"
+T9 A$it
+P10 V1
+T1
+P10 V0
+T0
+T0
+```
+
+- values: `[0,1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_otherwise_in_iteration_block
+
+An iteration's own block has no otherwise: its T1 fails, and the body runs without it.
+
+```
+T9 V1
+T1
+T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`, `gggtx`
 
 ### iter_single
 

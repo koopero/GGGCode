@@ -44,7 +44,8 @@ export enum MachineEvents {
   // Every line the machine runs, before its hooks: a host replaying a run
   // follows these, each with the request id its line carried.
   Line = "line",
-  // A block combinator (T9) deciding whether its block runs.
+  // A block combinator (T9) deciding whether its condition holds: its block
+  // runs, or its otherwise (T1) does.
   Block = "block",
   // Each time round an iterating block, before that pass's lines.
   Pass = "pass",

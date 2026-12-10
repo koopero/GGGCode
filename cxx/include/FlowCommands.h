@@ -20,6 +20,7 @@ namespace ggg {
   // Command names the capture machinery recognises. Kept here next to the
   // commands; numeric suffixes match the TS gggtxCodes (T0 / T9 / T10 / T11).
   constexpr const char* FlowBlockEnd      = "T0";
+  constexpr const char* FlowOtherwise     = "T1";
   constexpr const char* FlowConditional   = "T9";
   constexpr const char* FlowProcedureInit = "T10";
   constexpr const char* FlowAsyncExport   = "T12";
@@ -69,25 +70,45 @@ namespace ggg {
   };
   using ProcedureCaptureFrame = ProcedureCaptureFrameT<>;
 
-  // T9 body. Conditional mode: enqueue the captured source once iff the
-  // condition held. Iteration mode: enqueue the body once per value, writing
+  // T9 body. Conditional mode: enqueue the captured source once, the lines
+  // before a T1 (at the frame's own depth) if the condition held, the lines
+  // after it if not. Iteration mode: enqueue the body once per value, writing
   // each into the selected offset of the iteration register first.
   template <class T = DefaultTraits>
   class ConditionalCaptureFrameT : public CaptureFrameT<T> {
     using CaptureFrameT<T>::body;
+    using CaptureFrameT<T>::depth;
   public:
     bool iter = false;
     bool cond = false;
+    bool hasSplit = false;
+    size_t split = 0;
     std::vector<typename T::Number> values;
     bool hasReg = false;
     bool regByName = false;
     String regName;
     Index regIndex = 0;
     Index regOffset = 0;
+    CommandDecision beforeCommand( MachineT<T> & m, const CommandViewT<T> & view ) override {
+      if ( view.command == FlowOtherwise && depth == 0 ) {
+        // A repeat has no otherwise, and a block only one.
+        if ( iter || hasSplit ) return CommandDecision::Error;
+        hasSplit = true;
+        split = body.size();
+        return CommandDecision::Skip;
+      }
+      return CaptureFrameT<T>::beforeCommand( m, view );
+    }
     void onClose( MachineT<T> & m ) override {
-      if ( iter )
+      if ( iter ) {
         m.enqueueLoop( values, body, hasReg, regByName, regName, regIndex, regOffset );
-      else if ( cond ) m.enqueueLines( body );
+        return;
+      }
+      const size_t at = hasSplit ? split : body.size();
+      std::vector<String> lines = cond
+        ? std::vector<String>( body.begin(), body.begin() + at )
+        : std::vector<String>( body.begin() + at, body.end() );
+      if ( !lines.empty() ) m.enqueueLines( lines );
     }
   };
   using ConditionalCaptureFrame = ConditionalCaptureFrameT<>;
@@ -147,10 +168,27 @@ namespace ggg {
   };
   using BlockEnd = BlockEndT<>;
 
+  // T1: otherwise. Inside a T9 conditional's block the frame splits there;
+  // dispatched, it has no block to belong to and fails.
+  template <class T = DefaultTraits>
+  class OtherwiseT : public CommandTypeT<T> {
+  public:
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::name; using Base::describe;
+
+    OtherwiseT() {
+      name = FlowOtherwise;
+      describe( "Otherwise: inside a T9 conditional's block, the lines after it run when the condition doesn't hold" );
+    }
+    void hookFinish() override { machine->outputFail( (Int) GGGFail::StackError ); }
+  };
+  using Otherwise = OtherwiseT<>;
+
   // T9: the block combinator. With V it iterates the body once per value
   // (writing each into offset P of the R register so the body reads it as
   // $name/$index); otherwise it is a one-shot conditional (A = all truthy,
-  // Y = any). The body is always captured first (so nested blocks compose).
+  // Y = any, N = none), its block split by a T1. The body is always captured
+  // first (so nested blocks compose).
   template <class T = DefaultTraits>
   class ConditionalT : public CommandTypeT<T> {
   public:
@@ -160,7 +198,7 @@ namespace ggg {
     using Base::describe; using Base::addArg;
     using Number = typename T::Number;
 
-    bool hasA, hasY, allTruthy, anyTruthy;
+    bool hasA, hasY, hasN, allTruthy, anyTruthy, noneTruthy;
     std::vector<Number> iterValues;
     bool hasReg, regByName;
     String regName;
@@ -168,16 +206,17 @@ namespace ggg {
     Index regOffset;
     ConditionalT() {
       name = FlowConditional;
-      describe( "Block combinator: V iterates, A/O run once if a condition holds" );
+      describe( "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise" );
       addArg( 'A', "run if all values are truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( 'Y', "run if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( 'N', "run if no value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( GGG::Value, "iterate the body once per value", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( GGG::Register, "iteration matrix register (name or index)", "",
         ArgumentKind::Reference, (Int) EnumGroupIndex::MatrixRegister );
       addArg( GGG::Offset, "scalar offset in the iteration register", "", ArgumentKind::Number );
     }
     void hookCommand() override {
-      hasA = false; hasY = false; allTruthy = true; anyTruthy = false;
+      hasA = false; hasY = false; hasN = false; allTruthy = true; anyTruthy = false; noneTruthy = true;
       iterValues.clear(); hasReg = false; regByName = false; regName.clear();
       regIndex = 0; regOffset = 0;
     }
@@ -185,6 +224,7 @@ namespace ggg {
       bool truthy = number != 0;
       if ( code == 'A' ) { hasA = true; allTruthy = allTruthy && truthy; }
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
+      else if ( code == 'N' ) { hasN = true; noneTruthy = noneTruthy && !truthy; }
       else if ( code == GGG::Value ) { iterValues.push_back( number ); }
       else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = (Index) number; }
       else if ( code == GGG::Offset ) { regOffset = (Index) number; }
@@ -206,7 +246,8 @@ namespace ggg {
         bool cond = true;
         if ( hasA ) cond = cond && allTruthy;
         if ( hasY ) cond = cond && anyTruthy;
-        if ( !hasA && !hasY ) cond = false;    // no condition -> skip
+        if ( hasN ) cond = cond && noneTruthy;
+        if ( !hasA && !hasY && !hasN ) cond = false;    // no condition -> skip
         frame->cond = cond;
       }
       machine->pushFrame( frame );

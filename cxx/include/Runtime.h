@@ -35,6 +35,7 @@ namespace ggg {
 
     #if GGGTX_ENABLE
     machine->addCommand( new BlockEndT<T>() );
+    machine->addCommand( new OtherwiseT<T>() );
     machine->addCommand( new ConditionalT<T>() );
     machine->addCommand( new ProcedureInitT<T>() );
     machine->addCommand( new ProcedureRunT<T>() );

@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +96 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +102 more
 
 ### P13
 
@@ -22,7 +22,13 @@ Print data as comment string.
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +13 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +20 more
+
+### T1
+
+Otherwise: inside a T9 conditional's block, the lines after it run when the condition doesn't hold
+
+Examples: [cond_otherwise_holds](cases.md#cond_otherwise_holds), [cond_otherwise_fails](cases.md#cond_otherwise_fails), [cond_otherwise_nested](cases.md#cond_otherwise_nested), [cond_otherwise_in_iteration](cases.md#cond_otherwise_in_iteration), [cond_otherwise_stray](cases.md#cond_otherwise_stray), [cond_otherwise_in_iteration_block](cases.md#cond_otherwise_in_iteration_block)
 
 ### T10
 
@@ -65,7 +71,7 @@ Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_i
 
 ### T9
 
-Block combinator: V iterates, A/Y run once if a condition holds
+Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise
 
 Arguments:
 
@@ -73,11 +79,12 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `A` | `number` |  | `comma-list:number;one-or-more` | run if all values are truthy |
 | `Y` | `number` |  | `comma-list:number;one-or-more` | run if any value is truthy |
+| `N` | `number` |  | `comma-list:number;one-or-more` | run if no value is truthy |
 | `V` | `number` |  | `comma-list:number;one-or-more` | iterate the body once per value |
 | `R` | `reference` | `ggggx.register` |  | iteration matrix register (name or index) |
 | `P` | `number` |  |  | scalar offset in the iteration register |
 
-Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [iter_single](cases.md#iter_single), [iter_zero](cases.md#iter_zero), +1 more
+Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), [cond_none_false](cases.md#cond_none_false), +8 more
 
 ## ggggx — graphics / matrix buffers
 

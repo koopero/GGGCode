@@ -9,6 +9,7 @@ const gggtxFlowPrefix = "T"
 
 export enum gggtxCodes {
   BlockEnd = `${gggtxFlowPrefix}0`,
+  Otherwise = `${gggtxFlowPrefix}1`,
   Conditional = `${gggtxFlowPrefix}9`,
   ProcedureInit = `${gggtxFlowPrefix}10`,
   ProcedureRun = `${gggtxFlowPrefix}11`,
@@ -122,13 +123,16 @@ const ProcedureInitCommand : Command = {
 
 // T9: the block combinator. With V it iterates the body once per value (writing
 // each into offset P of the R register so the body can read it as $name/$index);
-// otherwise it is a one-shot conditional (A = all values truthy, Y = any). The
-// body is always captured first (so nested blocks compose).
+// otherwise it is a one-shot conditional (A = all values truthy, Y = any, N =
+// none), whose block a T1 at its own depth splits: the lines before T1 run when
+// the condition holds, the lines after it when it doesn't. The body is always
+// captured first (so nested blocks compose).
 const ConditionalCommand : Command = {
-  description: "Block combinator: V iterates, A/Y run once if a condition holds",
+  description: "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise",
   args: {
     "A": { description: "run if all values are truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
     "Y": { description: "run if any value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+    "N": { description: "run if no value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
     [GGG.Value]: { description: "iterate the body once per value", type: ArgType.Number, format: "comma-list:number;one-or-more" },
     [GGG.Register]: { description: "iteration matrix register (name or index)", domain: MatrixRegisterDomain },
     [GGG.Offset]: { description: "scalar offset in the iteration register", type: ArgType.Number },
@@ -137,6 +141,7 @@ const ConditionalCommand : Command = {
     const { state } = args
     state.condA = null
     state.condY = null
+    state.condN = null
     state.iterValues = []
     state.iterReg = undefined
     state.iterOffset = 0
@@ -146,6 +151,7 @@ const ConditionalCommand : Command = {
     const truthy = ( typeof value === "number" ) && value !== 0
     if ( code === "A" ) state.condA = ( state.condA === null ? true : state.condA ) && truthy
     else if ( code === "Y" ) state.condY = ( state.condY === null ? false : state.condY ) || truthy
+    else if ( code === "N" ) state.condN = ( state.condN === null ? true : state.condN ) && !truthy
     else if ( code === GGG.Value && typeof value === "number" ) state.iterValues.push( value )
     else if ( code === GGG.Register ) state.iterReg = value
     else if ( code === GGG.Offset && typeof value === "number" ) state.iterOffset = Math.trunc( value )
@@ -174,7 +180,8 @@ const ConditionalCommand : Command = {
     let bool = true
     if ( state.condA !== null ) bool = bool && state.condA
     if ( state.condY !== null ) bool = bool && state.condY
-    if ( state.condA === null && state.condY === null ) bool = false  // no condition → skip
+    if ( state.condN !== null ) bool = bool && state.condN
+    if ( state.condA === null && state.condY === null && state.condN === null ) bool = false  // no condition → skip
     machine.emit( MachineEvents.Block, { requestId, ran: bool } as BlockEvent )
     machine.pushFrame( {
       command: ConditionalCommand,
@@ -183,16 +190,35 @@ const ConditionalCommand : Command = {
       depth: 0,
     } )
   },
-  [Hooks.Stack]: ( args ) => captureGate( args, ( machine, frame ) => {
-    const { state } = frame
-    if ( state.iter ) {
-      const { requestId } = state
-      machine.enqueueLoop( state.values, frame.capture, state.reg, state.offset,
-        ( pass, value ) => machine.emit( MachineEvents.Pass, { requestId, pass, value } as PassEvent ) )
-    } else if ( state.bool ) {
-      machine.enqueueLines( frame.capture )
+  [Hooks.Stack]: ( args ) => {
+    const { command, frame } = args
+    if ( command === gggtxCodes.Otherwise && !( frame.depth || 0 ) ) {
+      // A repeat has no otherwise, and a block only one.
+      if ( frame.state.iter || frame.state.split !== undefined ) return CommandDecision.Error
+      frame.state.split = frame.capture.length
+      return CommandDecision.Skip
     }
-  } ),
+    return captureGate( args, closeConditional )
+  },
+}
+
+const closeConditional = ( machine:any, frame:any ) => {
+  const { state } = frame
+  if ( state.iter ) {
+    const { requestId } = state
+    machine.enqueueLoop( state.values, frame.capture, state.reg, state.offset,
+      ( pass, value ) => machine.emit( MachineEvents.Pass, { requestId, pass, value } as PassEvent ) )
+  } else {
+    const split = state.split ?? frame.capture.length
+    const lines = state.bool ? frame.capture.slice( 0, split ) : frame.capture.slice( split )
+    if ( lines.length ) machine.enqueueLines( lines )
+  }
+}
+
+// T1, met outside a conditional's block: an otherwise with nothing to belong to.
+const OtherwiseCommand : Command = {
+  description: "Otherwise: inside a T9 conditional's block, the lines after it run when the condition doesn't hold",
+  [Hooks.End]: ( { machine } ) => machine.outputFail( GGGFail.StackError ),
 }
 
 const ProcedureRunCommand : Command = {
@@ -254,6 +280,7 @@ export const gggtxFlowCommands : Commands = {
   [gggtxCodes.BlockEnd]: {
     description: "End of block",
   },
+  [gggtxCodes.Otherwise]: OtherwiseCommand,
   [gggtxCodes.Conditional]: ConditionalCommand,
   [gggtxCodes.ProcedureInit]: ProcedureInitCommand,
   [gggtxCodes.ProcedureRun]: ProcedureRunCommand,

@@ -115,6 +115,102 @@
     P10 V2
   values: [ 2 ]
 
+# --- T9 N (none truthy) and T1 (otherwise) ---
+- name: cond_none_true
+  description: "T9 N runs the block when no value is truthy."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |
+    T9 N0,0
+    P10 V42
+    T0
+  values: [ 42 ]
+
+- name: cond_none_false
+  description: "T9 N skips the block when any value is truthy."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  status: ""
+  program: |
+    T9 N0,1
+    P10 V42
+    T0
+  values: []
+
+- name: cond_otherwise_holds
+  description: "When the condition holds, the lines before T1 run."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |
+    T9 A1
+    P10 V1
+    T1
+    P10 V2
+    T0
+  values: [ 1 ]
+
+- name: cond_otherwise_fails
+  description: "When the condition doesn't hold, the lines after T1 run."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |
+    T9 A0
+    P10 V1
+    T1
+    P10 V2
+    T0
+  values: [ 2 ]
+
+- name: cond_otherwise_nested
+  description: "A T1 inside a nested block belongs to that block."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |
+    T9 A0
+    P10 V1
+    T1
+    T9 Y0,1
+    P10 V2
+    T1
+    P10 V3
+    T0
+    P10 V4
+    T0
+  values: [ 2, 4 ]
+
+- name: cond_otherwise_in_iteration
+  description: "A conditional with an otherwise runs inside an iteration, reading each value."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals, iteration ]
+  program: |
+    T9 V0,1 R"it"
+    T9 A$it
+    P10 V1
+    T1
+    P10 V0
+    T0
+    T0
+  values: [ 0, 1 ]
+
+- name: cond_otherwise_stray
+  description: "A T1 outside any conditional's block fails."
+  needs: [ gggtx ]
+  tags: [ flow, conditionals ]
+  status: "OZ"
+  program: "T1"
+  values: []
+
+- name: cond_otherwise_in_iteration_block
+  description: "An iteration's own block has no otherwise: its T1 fails, and the body runs without it."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals, iteration ]
+  status: "OZ"
+  program: |
+    T9 V1
+    T1
+    T0
+  values: []
+
 # --- T9 V per-value iteration (value exposed as $it) ---
 - name: iter_single
   description: "T9 V runs the body once per value, exposing it as $it."

@@ -44,6 +44,11 @@ namespace ggg_conformance {
   static const double values_cond_all_true[] = { 42.0 };
   static const double values_cond_any_true[] = { 42.0 };
   static const double values_cond_nested_skip[] = { 2.0 };
+  static const double values_cond_none_true[] = { 42.0 };
+  static const double values_cond_otherwise_holds[] = { 1.0 };
+  static const double values_cond_otherwise_fails[] = { 2.0 };
+  static const double values_cond_otherwise_nested[] = { 2.0, 4.0 };
+  static const double values_cond_otherwise_in_iteration[] = { 0.0, 1.0 };
   static const double values_iter_single[] = { 5.0 };
   static const double values_iter_offset[] = { 10.0, 7.0, 30.0, 10.0, 8.0, 30.0 };
   static const double values_async_count[] = { 7.0, 7.0, 7.0 };
@@ -204,6 +209,14 @@ namespace ggg_conformance {
     { "cond_any_true", "T9 Y0,0,1\nP10 V42\nT0\n", "OK", 3u, values_cond_any_true, 1, nullptr, false, nullptr, 0 },
     { "cond_any_false", "T9 Y0,0,0\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "cond_nested_skip", "T9 A0\nT9 A1\nP10 V1\nT0\nT0\nP10 V2\n", "OK", 3u, values_cond_nested_skip, 1, nullptr, false, nullptr, 0 },
+    { "cond_none_true", "T9 N0,0\nP10 V42\nT0\n", "OK", 3u, values_cond_none_true, 1, nullptr, false, nullptr, 0 },
+    { "cond_none_false", "T9 N0,1\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_holds", "T9 A1\nP10 V1\nT1\nP10 V2\nT0\n", "OK", 3u, values_cond_otherwise_holds, 1, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_fails", "T9 A0\nP10 V1\nT1\nP10 V2\nT0\n", "OK", 3u, values_cond_otherwise_fails, 1, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_nested", "T9 A0\nP10 V1\nT1\nT9 Y0,1\nP10 V2\nT1\nP10 V3\nT0\nP10 V4\nT0\n", "OK", 3u, values_cond_otherwise_nested, 2, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_in_iteration", "T9 V0,1 R\"it\"\nT9 A$it\nP10 V1\nT1\nP10 V0\nT0\nT0\n", "OK", 3u, values_cond_otherwise_in_iteration, 2, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_stray", "T1\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "cond_otherwise_in_iteration_block", "T9 V1\nT1\nT0\n", "OZ", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "iter_single", "T9 V5 R\"it\"\nP10 V$it\nT0\n", "OK", 3u, values_iter_single, 1, nullptr, false, nullptr, 0 },
     { "iter_zero", "T9 V$x R\"it\"\nP10 V$it\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "iter_offset", "T9 V7,8 R\"r\" P1\nP10 V$r[0:2]\nT0\n", "OK", 3u, values_iter_offset, 6, nullptr, false, nullptr, 0 },
