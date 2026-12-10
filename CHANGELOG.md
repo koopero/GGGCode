@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-10
+
+GGGCode 0.4.0 lets a reference stand in for any number, inside a subscript or
+in a plain value list, reads multi-axis subscripts by coordinate, and makes
+floating point the C++ default again.
 
 ### Added
 
@@ -102,4 +106,5 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.4.0]: https://github.com/koopero/GGGCode/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koopero/GGGCode/compare/v0.2.1...v0.3.0
