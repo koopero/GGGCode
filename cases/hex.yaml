@@ -51,3 +51,19 @@
   tags: [ hex, normalized ]
   program: "P10 V0J8"
   values: [ 0.5333333333333333 ]
+
+- name: hex_then_unitary
+  # The hex value is pushed once: the comma's flush must not leave its digits
+  # behind for the argument's flush to push again.
+  description: "A hex value is one value in a list, however the list ends."
+  needs: [ gggpx ]
+  tags: [ hex, lists ]
+  program: "P10 V0x2,K"
+  values: [ 2, 1 ]
+
+- name: hex_then_argument
+  description: "A hex value ending an argument is not repeated."
+  needs: [ gggpx ]
+  tags: [ hex ]
+  program: "P10 V0x2 V5"
+  values: [ 2, 5 ]

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-195 cases across 33 tags.
+208 cases across 33 tags.
 
 ## Tags
 
@@ -21,26 +21,26 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [failure](#failure) (4)
 - [flip](#flip) (3)
 - [flow](#flow) (31)
-- [hex](#hex) (8)
+- [hex](#hex) (20)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (5)
-- [lists](#lists) (11)
+- [lists](#lists) (14)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
-- [multiaxis](#multiaxis) (6)
+- [multiaxis](#multiaxis) (7)
 - [normalized](#normalized) (2)
 - [offset](#offset) (12)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (23)
+- [ranges](#ranges) (34)
 - [reference](#reference) (2)
 - [references](#references) (50)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
-- [signs](#signs) (1)
+- [signs](#signs) (2)
 - [subscript](#subscript) (27)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
@@ -1636,6 +1636,32 @@ P10 V0J8
 - values: `[0.5333333333333333]`
 - needs: `gggpx`
 
+### hex_then_unitary
+
+A hex value is one value in a list, however the list ends.
+
+```
+P10 V0x2,K
+```
+
+![hex_then_unitary: 2, 1](img/hex_then_unitary.svg)
+
+- values: `[2,1]`
+- needs: `gggpx`
+
+### hex_then_argument
+
+A hex value ending an argument is not repeated.
+
+```
+P10 V0x2 V5
+```
+
+![hex_then_argument: 2, 5](img/hex_then_argument.svg)
+
+- values: `[2,5]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
@@ -1649,6 +1675,136 @@ P10 V-0x10
 - values: `[0]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
+
+### range_hex_start
+
+A hex value can start a range; the end after the : is its own value.
+
+```
+P10 V0x2:5
+```
+
+![range_hex_start: 2, 3, 4, 5](img/range_hex_start.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_both
+
+Both bounds of a range can be hex.
+
+```
+P10 V0x2:0x5
+```
+
+![range_hex_both: 2, 3, 4, 5](img/range_hex_both.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_end
+
+A hex range end follows a decimal start.
+
+```
+P10 V2:0x5
+```
+
+![range_hex_end: 2, 3, 4, 5](img/range_hex_end.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_single
+
+A hex start equal to its end is the single point.
+
+```
+P10 V0x2:2
+```
+
+![range_hex_single: 2](img/range_hex_single.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_hex_exclusive
+
+An exclusive range from a hex start stops before the end.
+
+```
+P10 V0x2>5
+```
+
+![range_hex_exclusive: 2, 3, 4](img/range_hex_exclusive.svg)
+
+- values: `[2,3,4]`
+- needs: `gggpx`
+
+### range_hex_count
+
+A hex range divides into a count like any range.
+
+```
+P10 V0x0:0xA/5
+```
+
+![range_hex_count: 0, 2.5, 5, 7.5, 10](img/range_hex_count.svg)
+
+- values: `[0,2.5,5,7.5,10]`
+- needs: `gggpx`
+
+### range_hex_step
+
+A range's step can be hex.
+
+```
+P10 V0:10:0x2
+```
+
+![range_hex_step: 0, 2, 4, 6, 8, 10](img/range_hex_step.svg)
+
+- values: `[0,2,4,6,8,10]`
+- needs: `gggpx`
+
+### range_hex_in_list
+
+A hex range sits in a comma list beside a hex value.
+
+```
+P10 V0x2:5,0x9
+```
+
+![range_hex_in_list: 2, 3, 4, 5, 9](img/range_hex_in_list.svg)
+
+- values: `[2,3,4,5,9]`
+- needs: `gggpx`
+
+### range_hex_axes
+
+Hex lone-value axes add coordinate-wise, and a hex value takes a multiplier.
+
+```
+P10 V0x1|0x2 V0x2*3
+```
+
+![range_hex_axes: 3, 6](img/range_hex_axes.svg)
+
+- values: `[3,6]`
+- needs: `gggpx`
+
+### range_hexlist_then_bound
+
+After a hex list's last group, a : starts a new decimal value.
+
+```
+P10 V0G0A:5
+```
+
+![range_hexlist_then_bound: 10, 5](img/range_hexlist_then_bound.svg)
+
+- values: `[10,5]`
+- needs: `gggpx`
 
 ## irrational
 
@@ -1773,6 +1929,19 @@ P10 V0IFF00
 - values: `[15,15,0,0]`
 - needs: `gggpx`
 
+### hex_then_unitary
+
+A hex value is one value in a list, however the list ends.
+
+```
+P10 V0x2,K
+```
+
+![hex_then_unitary: 2, 1](img/hex_then_unitary.svg)
+
+- values: `[2,1]`
+- needs: `gggpx`
+
 ### print_list
 
 A comma-separated value list echoes each value in order.
@@ -1837,6 +2006,32 @@ P10 V1:3,9
 ![range_in_list: 1, 2, 3, 9](img/range_in_list.svg)
 
 - values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_hex_in_list
+
+A hex range sits in a comma list beside a hex value.
+
+```
+P10 V0x2:5,0x9
+```
+
+![range_hex_in_list: 2, 3, 4, 5, 9](img/range_hex_in_list.svg)
+
+- values: `[2,3,4,5,9]`
+- needs: `gggpx`
+
+### range_hexlist_then_bound
+
+After a hex list's last group, a : starts a new decimal value.
+
+```
+P10 V0G0A:5
+```
+
+![range_hexlist_then_bound: 10, 5](img/range_hexlist_then_bound.svg)
+
+- values: `[10,5]`
 - needs: `gggpx`
 
 ### unicode_list
@@ -2306,6 +2501,19 @@ P10 V1|2*10|3*100
 ![multiaxis_multiplier: 321](img/multiaxis_multiplier.svg)
 
 - values: `[321]`
+- needs: `gggpx`
+
+### range_hex_axes
+
+Hex lone-value axes add coordinate-wise, and a hex value takes a multiplier.
+
+```
+P10 V0x1|0x2 V0x2*3
+```
+
+![range_hex_axes: 3, 6](img/range_hex_axes.svg)
+
+- values: `[3,6]`
 - needs: `gggpx`
 
 ### ref_axes_sum
@@ -3037,6 +3245,147 @@ P10 V1:
 ![range_open_no_register: 1](img/range_open_no_register.svg)
 
 - values: `[1]`
+- needs: `gggpx`
+
+### range_hex_start
+
+A hex value can start a range; the end after the : is its own value.
+
+```
+P10 V0x2:5
+```
+
+![range_hex_start: 2, 3, 4, 5](img/range_hex_start.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_both
+
+Both bounds of a range can be hex.
+
+```
+P10 V0x2:0x5
+```
+
+![range_hex_both: 2, 3, 4, 5](img/range_hex_both.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_end
+
+A hex range end follows a decimal start.
+
+```
+P10 V2:0x5
+```
+
+![range_hex_end: 2, 3, 4, 5](img/range_hex_end.svg)
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### range_hex_single
+
+A hex start equal to its end is the single point.
+
+```
+P10 V0x2:2
+```
+
+![range_hex_single: 2](img/range_hex_single.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_hex_exclusive
+
+An exclusive range from a hex start stops before the end.
+
+```
+P10 V0x2>5
+```
+
+![range_hex_exclusive: 2, 3, 4](img/range_hex_exclusive.svg)
+
+- values: `[2,3,4]`
+- needs: `gggpx`
+
+### range_hex_count
+
+A hex range divides into a count like any range.
+
+```
+P10 V0x0:0xA/5
+```
+
+![range_hex_count: 0, 2.5, 5, 7.5, 10](img/range_hex_count.svg)
+
+- values: `[0,2.5,5,7.5,10]`
+- needs: `gggpx`
+
+### range_hex_step
+
+A range's step can be hex.
+
+```
+P10 V0:10:0x2
+```
+
+![range_hex_step: 0, 2, 4, 6, 8, 10](img/range_hex_step.svg)
+
+- values: `[0,2,4,6,8,10]`
+- needs: `gggpx`
+
+### range_hex_in_list
+
+A hex range sits in a comma list beside a hex value.
+
+```
+P10 V0x2:5,0x9
+```
+
+![range_hex_in_list: 2, 3, 4, 5, 9](img/range_hex_in_list.svg)
+
+- values: `[2,3,4,5,9]`
+- needs: `gggpx`
+
+### range_hex_axes
+
+Hex lone-value axes add coordinate-wise, and a hex value takes a multiplier.
+
+```
+P10 V0x1|0x2 V0x2*3
+```
+
+![range_hex_axes: 3, 6](img/range_hex_axes.svg)
+
+- values: `[3,6]`
+- needs: `gggpx`
+
+### range_hexlist_then_bound
+
+After a hex list's last group, a : starts a new decimal value.
+
+```
+P10 V0G0A:5
+```
+
+![range_hexlist_then_bound: 10, 5](img/range_hexlist_then_bound.svg)
+
+- values: `[10,5]`
+- needs: `gggpx`
+
+### range_negative_end
+
+A signed value after : is the range end, not a new value.
+
+```
+P10 V1:-2
+```
+
+- values: `[]`
 - needs: `gggpx`
 
 ### ref_range_end
@@ -3934,6 +4283,17 @@ P10 V-5,-10,15
 ```
 
 - values: `[-5,-10,15]`
+- needs: `gggpx`
+
+### range_negative_end
+
+A signed value after : is the range end, not a new value.
+
+```
+P10 V1:-2
+```
+
+- values: `[]`
 - needs: `gggpx`
 
 ## subscript

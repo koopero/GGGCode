@@ -88,3 +88,87 @@
   tags: [ ranges ]
   program: "P10 V1:"
   values: [ 1 ]
+
+- name: range_hex_start
+  # A range symbol ends the value before it, hex or not: the bound after it is a
+  # new value, never more nibbles of the start (the C++ parser once read 0x2:5
+  # as 0x2..0x25).
+  description: "A hex value can start a range; the end after the : is its own value."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0x2:5"
+  values: [ 2, 3, 4, 5 ]
+
+- name: range_hex_both
+  description: "Both bounds of a range can be hex."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0x2:0x5"
+  values: [ 2, 3, 4, 5 ]
+
+- name: range_hex_end
+  description: "A hex range end follows a decimal start."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V2:0x5"
+  values: [ 2, 3, 4, 5 ]
+
+- name: range_hex_single
+  description: "A hex start equal to its end is the single point."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0x2:2"
+  values: [ 2 ]
+
+- name: range_hex_exclusive
+  description: "An exclusive range from a hex start stops before the end."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0x2>5"
+  values: [ 2, 3, 4 ]
+
+- name: range_hex_count
+  description: "A hex range divides into a count like any range."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0x0:0xA/5"
+  values: [ 0, 2.5, 5, 7.5, 10 ]
+
+- name: range_hex_step
+  description: "A range's step can be hex."
+  needs: [ gggpx ]
+  tags: [ ranges, hex ]
+  program: "P10 V0:10:0x2"
+  values: [ 0, 2, 4, 6, 8, 10 ]
+
+- name: range_hex_in_list
+  description: "A hex range sits in a comma list beside a hex value."
+  needs: [ gggpx ]
+  tags: [ ranges, hex, lists ]
+  program: "P10 V0x2:5,0x9"
+  values: [ 2, 3, 4, 5, 9 ]
+
+- name: range_hex_axes
+  description: "Hex lone-value axes add coordinate-wise, and a hex value takes a multiplier."
+  needs: [ gggpx ]
+  tags: [ ranges, hex, multiaxis ]
+  program: "P10 V0x1|0x2 V0x2*3"
+  values: [ 3, 6 ]
+
+- name: range_hexlist_then_bound
+  # 0G reads two nibbles per value, so 0A completes 10 before the ":". The 5
+  # after it is a new value in decimal, not another nibble pair.
+  description: "After a hex list's last group, a : starts a new decimal value."
+  needs: [ gggpx ]
+  tags: [ ranges, hex, lists ]
+  program: "P10 V0G0A:5"
+  values: [ 10, 5 ]
+
+- name: range_negative_end
+  # The "-" after ":" is the sign of the end, so 1:-2 ends below its start and
+  # sweeps nothing (as 3:0 does) -- it is not 1 followed by the value -2.
+  description: "A signed value after : is the range end, not a new value."
+  needs: [ gggpx ]
+  tags: [ ranges, signs ]
+  program: "P10 V1:-2"
+  values: []

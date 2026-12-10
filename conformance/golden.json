@@ -1511,6 +1511,45 @@
     "expected": "V0.5333333333333333\nOK"
   },
   {
+    "name": "hex_then_unitary",
+    "description": "A hex value is one value in a list, however the list ends.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists"
+    ],
+    "program": "P10 V0x2,K",
+    "status": "OK",
+    "values": [
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,1\nOK"
+  },
+  {
+    "name": "hex_then_argument",
+    "description": "A hex value ending an argument is not repeated.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex"
+    ],
+    "program": "P10 V0x2 V5",
+    "status": "OK",
+    "values": [
+      2,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2 V5\nOK"
+  },
+  {
     "name": "matrix_read",
     "description": "G10 reads a buffer back as a replayable G20 write.",
     "needs": [
@@ -2674,6 +2713,242 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1\nOK"
+  },
+  {
+    "name": "range_hex_start",
+    "description": "A hex value can start a range; the end after the : is its own value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0x2:5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5\nOK"
+  },
+  {
+    "name": "range_hex_both",
+    "description": "Both bounds of a range can be hex.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0x2:0x5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5\nOK"
+  },
+  {
+    "name": "range_hex_end",
+    "description": "A hex range end follows a decimal start.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V2:0x5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5\nOK"
+  },
+  {
+    "name": "range_hex_single",
+    "description": "A hex start equal to its end is the single point.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0x2:2",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
+  },
+  {
+    "name": "range_hex_exclusive",
+    "description": "An exclusive range from a hex start stops before the end.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0x2>5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4\nOK"
+  },
+  {
+    "name": "range_hex_count",
+    "description": "A hex range divides into a count like any range.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0x0:0xA/5",
+    "status": "OK",
+    "values": [
+      0,
+      2.5,
+      5,
+      7.5,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,2.5,5,7.5,10\nOK"
+  },
+  {
+    "name": "range_hex_step",
+    "description": "A range's step can be hex.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex"
+    ],
+    "program": "P10 V0:10:0x2",
+    "status": "OK",
+    "values": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,2,4,6,8,10\nOK"
+  },
+  {
+    "name": "range_hex_in_list",
+    "description": "A hex range sits in a comma list beside a hex value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex",
+      "lists"
+    ],
+    "program": "P10 V0x2:5,0x9",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5,9\nOK"
+  },
+  {
+    "name": "range_hex_axes",
+    "description": "Hex lone-value axes add coordinate-wise, and a hex value takes a multiplier.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex",
+      "multiaxis"
+    ],
+    "program": "P10 V0x1|0x2 V0x2*3",
+    "status": "OK",
+    "values": [
+      3,
+      6
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V3 V6\nOK"
+  },
+  {
+    "name": "range_hexlist_then_bound",
+    "description": "After a hex list's last group, a : starts a new decimal value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "hex",
+      "lists"
+    ],
+    "program": "P10 V0G0A:5",
+    "status": "OK",
+    "values": [
+      10,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,5\nOK"
+  },
+  {
+    "name": "range_negative_end",
+    "description": "A signed value after : is the range end, not a new value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "signs"
+    ],
+    "program": "P10 V1:-2",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "\nOK"
   },
   {
     "name": "ref_bare",

@@ -64,6 +64,8 @@ namespace ggg_conformance {
   static const double values_hexlist_ff00[] = { 15.0, 15.0, 0.0, 0.0 };
   static const double values_hexnorm2_80[] = { 0.50196078431372548 };
   static const double values_hexnorm1_8[] = { 0.53333333333333333 };
+  static const double values_hex_then_unitary[] = { 2.0, 1.0 };
+  static const double values_hex_then_argument[] = { 2.0, 5.0 };
   static const double values_matrix_read[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
@@ -111,6 +113,16 @@ namespace ggg_conformance {
   static const double values_multiaxis_range[] = { 111.0, 112.0, 121.0, 122.0, 211.0, 212.0, 221.0, 222.0 };
   static const double values_multiaxis_multiplier[] = { 321.0 };
   static const double values_range_open_no_register[] = { 1.0 };
+  static const double values_range_hex_start[] = { 2.0, 3.0, 4.0, 5.0 };
+  static const double values_range_hex_both[] = { 2.0, 3.0, 4.0, 5.0 };
+  static const double values_range_hex_end[] = { 2.0, 3.0, 4.0, 5.0 };
+  static const double values_range_hex_single[] = { 2.0 };
+  static const double values_range_hex_exclusive[] = { 2.0, 3.0, 4.0 };
+  static const double values_range_hex_count[] = { 0.0, 2.5000000000000000, 5.0, 7.5000000000000000, 10.0 };
+  static const double values_range_hex_step[] = { 0.0, 2.0, 4.0, 6.0, 8.0, 10.0 };
+  static const double values_range_hex_in_list[] = { 2.0, 3.0, 4.0, 5.0, 9.0 };
+  static const double values_range_hex_axes[] = { 3.0, 6.0 };
+  static const double values_range_hexlist_then_bound[] = { 10.0, 5.0 };
   static const double values_ref_bare[] = { 10.0, 20.0, 30.0 };
   static const double values_ref_two[] = { 10.0, 20.0, 30.0, 10.0, 20.0, 30.0 };
   static const double values_ref_subscript[] = { 20.0 };
@@ -260,6 +272,8 @@ namespace ggg_conformance {
     { "hexlist_ff00", "P10 V0IFF00\n", "OK", 1u, values_hexlist_ff00, 4, nullptr, false, nullptr, 0 },
     { "hexnorm2_80", "P10 V0H80\n", "OK", 1u, values_hexnorm2_80, 1, nullptr, false, nullptr, 0 },
     { "hexnorm1_8", "P10 V0J8\n", "OK", 1u, values_hexnorm1_8, 1, nullptr, false, nullptr, 0 },
+    { "hex_then_unitary", "P10 V0x2,K\n", "OK", 1u, values_hex_then_unitary, 2, nullptr, false, nullptr, 0 },
+    { "hex_then_argument", "P10 V0x2 V5\n", "OK", 1u, values_hex_then_argument, 2, nullptr, false, nullptr, 0 },
     { "matrix_read", "G10 R0 P0 S3\n", "OK", 4u, values_matrix_read, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
@@ -314,6 +328,17 @@ namespace ggg_conformance {
     { "multiaxis_range", "P10 V1:2|10:20/2|100:200/2\n", "OK", 1u, values_multiaxis_range, 8, nullptr, false, nullptr, 0 },
     { "multiaxis_multiplier", "P10 V1|2*10|3*100\n", "OK", 1u, values_multiaxis_multiplier, 1, nullptr, false, nullptr, 0 },
     { "range_open_no_register", "P10 V1:\n", "OK", 1u, values_range_open_no_register, 1, nullptr, false, nullptr, 0 },
+    { "range_hex_start", "P10 V0x2:5\n", "OK", 1u, values_range_hex_start, 4, nullptr, false, nullptr, 0 },
+    { "range_hex_both", "P10 V0x2:0x5\n", "OK", 1u, values_range_hex_both, 4, nullptr, false, nullptr, 0 },
+    { "range_hex_end", "P10 V2:0x5\n", "OK", 1u, values_range_hex_end, 4, nullptr, false, nullptr, 0 },
+    { "range_hex_single", "P10 V0x2:2\n", "OK", 1u, values_range_hex_single, 1, nullptr, false, nullptr, 0 },
+    { "range_hex_exclusive", "P10 V0x2>5\n", "OK", 1u, values_range_hex_exclusive, 3, nullptr, false, nullptr, 0 },
+    { "range_hex_count", "P10 V0x0:0xA/5\n", "OK", 1u, values_range_hex_count, 5, nullptr, false, nullptr, 0 },
+    { "range_hex_step", "P10 V0:10:0x2\n", "OK", 1u, values_range_hex_step, 6, nullptr, false, nullptr, 0 },
+    { "range_hex_in_list", "P10 V0x2:5,0x9\n", "OK", 1u, values_range_hex_in_list, 5, nullptr, false, nullptr, 0 },
+    { "range_hex_axes", "P10 V0x1|0x2 V0x2*3\n", "OK", 1u, values_range_hex_axes, 2, nullptr, false, nullptr, 0 },
+    { "range_hexlist_then_bound", "P10 V0G0A:5\n", "OK", 1u, values_range_hexlist_then_bound, 2, nullptr, false, nullptr, 0 },
+    { "range_negative_end", "P10 V1:-2\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "ref_bare", "P10 V$r\n", "OK", 1u, values_ref_bare, 3, nullptr, false, nullptr, 0 },
     { "ref_two", "P10 V$r V$r\n", "OK", 1u, values_ref_two, 6, "V10,20,30 V10,20,30\nOK", false, nullptr, 0 },
     { "ref_unknown", "P10 V$x\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },

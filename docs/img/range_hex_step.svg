@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 328 78" width="328" height="78" font-family="ui-monospace, monospace">
+<rect x="0" y="0" width="328" height="78" rx="8" fill="#ffffff"/>
+<rect x="12" y="12" width="44" height="44" rx="4" fill="rgb(0,0,0)" stroke="#999" stroke-width="0.5"/>
+<text x="34" y="72" font-size="11" text-anchor="middle" fill="#333">0</text>
+<rect x="64" y="12" width="44" height="44" rx="4" fill="rgb(51,51,51)" stroke="#999" stroke-width="0.5"/>
+<text x="86" y="72" font-size="11" text-anchor="middle" fill="#333">2</text>
+<rect x="116" y="12" width="44" height="44" rx="4" fill="rgb(102,102,102)" stroke="#999" stroke-width="0.5"/>
+<text x="138" y="72" font-size="11" text-anchor="middle" fill="#333">4</text>
+<rect x="168" y="12" width="44" height="44" rx="4" fill="rgb(153,153,153)" stroke="#999" stroke-width="0.5"/>
+<text x="190" y="72" font-size="11" text-anchor="middle" fill="#333">6</text>
+<rect x="220" y="12" width="44" height="44" rx="4" fill="rgb(204,204,204)" stroke="#999" stroke-width="0.5"/>
+<text x="242" y="72" font-size="11" text-anchor="middle" fill="#333">8</text>
+<rect x="272" y="12" width="44" height="44" rx="4" fill="rgb(255,255,255)" stroke="#999" stroke-width="0.5"/>
+<text x="294" y="72" font-size="11" text-anchor="middle" fill="#333">10</text>
+</svg>

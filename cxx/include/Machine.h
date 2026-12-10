@@ -537,6 +537,12 @@ namespace ggg {
         case '|':
           finishNumber();
           state.symbols.push_back( _char );
+          // The symbol ends a value; the next one starts afresh, as in TS. Staying
+          // in the old data mode folded the bound into the start: after "0x2:" the
+          // hex accumulator took "5" as another nibble (V0x2:5 swept 2..37), "0x5"
+          // after a decimal start read its x as a new argument (V2:0x5), and "-2"
+          // after one began a new value instead of the bound (V1:-2).
+          resetEncoding();
           return true;
       }
       return false;
@@ -879,6 +885,10 @@ namespace ggg {
             state.hexAccum, (1 << ( state.hexDigit * 4 )) - 1
           );
         }
+        // Consumed: a later flush (the comma's finishCompound, then the argument's)
+        // must not push the same digits again (V0x2,K was 2,1,2).
+        state.hexAccum = 0;
+        state.hexDigit = 0;
         pushCompoundNumber( value );
       } else if ( !state.argBuffer.empty() && ( state.dataMode == GGG::Number || state.dataMode == GGG::Zero ) ) {
         // NumberOps::parse consumes the longest valid numeric PREFIX, which is
