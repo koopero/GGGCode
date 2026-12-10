@@ -18,6 +18,13 @@ import KitchenSinkMachine from "./KitchenSinkMachine"
 export { KitchenSinkMachine }
 export type { KitchenSinkMachineProps } from "./KitchenSinkMachine"
 
+// The command sets KitchenSinkMachine combines, for a host building its own
+// machine from a few of them. Flow alone, without graphics: "gggcode/gggtx".
+import { gggtxFlowCommands, gggtxCodes } from "./gggtx/gggtxCommands"
+export { gggtxFlowCommands, gggtxCodes }
+import { GXCommands } from "./ggggx/GXCommands"
+export { GXCommands }
+
 import { GGG, Hooks } from "./ggg/Language"
 export { GGG, Hooks }
 export * from "./ggg/EnumRepository"

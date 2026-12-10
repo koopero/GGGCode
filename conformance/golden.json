@@ -2718,8 +2718,8 @@
     "expected": "V10,20,30\nOK"
   },
   {
-    "name": "ref_sub_multi",
-    "description": "$name[a:b|c:d] expands axes coordinate-wise into flat indices.",
+    "name": "ref_sub_then_list",
+    "description": "A list can go on after a subscripted reference.",
     "needs": [
       "gggpx"
     ],
@@ -2727,21 +2727,19 @@
       "references",
       "subscript"
     ],
-    "program": "P10 V$r[0:1|0:1]",
+    "program": "P10 V$r[0],7",
     "status": "OK",
     "values": [
       10,
-      20,
-      20,
-      30
+      7
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "V10,20,20,30\nOK"
+    "expected": "V10,7\nOK"
   },
   {
-    "name": "ref_sub_multi_lone",
-    "description": "Lone-value multi-axis subscript indexes an exact coordinate.",
+    "name": "ref_sub_multi",
+    "description": "$name[a:b|c:d] reads the block of cells those coordinate ranges sweep.",
     "needs": [
       "gggpx"
     ],
@@ -2749,14 +2747,133 @@
       "references",
       "subscript"
     ],
-    "program": "P10 V$r[1|1]",
+    "program": "P10 V$m[0:1|0:1]",
     "status": "OK",
     "values": [
-      30
+      10,
+      11,
+      12,
+      13
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "V30\nOK"
+    "expected": "V10,11,12,13\nOK"
+  },
+  {
+    "name": "ref_sub_multi_lone",
+    "description": "$name[a|b] reads the cell at an exact coordinate.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[1|2]",
+    "status": "OK",
+    "values": [
+      15
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V15\nOK"
+  },
+  {
+    "name": "ref_sub_multi_list",
+    "description": "A comma list of coordinates reads each cell in turn.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[1|0,0|1]",
+    "status": "OK",
+    "values": [
+      11,
+      12
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V11,12\nOK"
+  },
+  {
+    "name": "ref_sub_multi_row",
+    "description": "An open axis in a coordinate sweeps that axis: $name[0:|y] is a row.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[0:|1]",
+    "status": "OK",
+    "values": [
+      12,
+      13
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V12,13\nOK"
+  },
+  {
+    "name": "ref_sub_multi_column",
+    "description": "$name[x|:] is a column.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[1|:]",
+    "status": "OK",
+    "values": [
+      11,
+      13,
+      15
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V11,13,15\nOK"
+  },
+  {
+    "name": "ref_sub_multi_outside",
+    "description": "A coordinate outside its axis reads nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[2|0]",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "\nOK"
+  },
+  {
+    "name": "ref_sub_multi_1d",
+    "description": "Axes past a register's rank have dimension 1.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$r[1|0,1|1]",
+    "status": "OK",
+    "values": [
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V20\nOK"
   },
   {
     "name": "off_origin",
@@ -2858,6 +2975,43 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V4\nOK"
+  },
+  {
+    "name": "off_row",
+    "description": "An open axis yields the offsets of a whole row.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "offset"
+    ],
+    "program": "P10 V$m@[0:|1]",
+    "status": "OK",
+    "values": [
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3\nOK"
+  },
+  {
+    "name": "off_outside",
+    "description": "A coordinate or offset outside the register yields nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "offset"
+    ],
+    "program": "P10 V$m@[2|0,9]",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "\nOK"
   },
   {
     "name": "unicode_snowman",

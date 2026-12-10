@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-154 cases across 33 tags.
+162 cases across 33 tags.
 
 ## Tags
 
@@ -29,19 +29,19 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (4)
 - [normalized](#normalized) (2)
-- [offset](#offset) (9)
+- [offset](#offset) (11)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (15)
 - [reference](#reference) (2)
-- [references](#references) (17)
+- [references](#references) (25)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
 - [signs](#signs) (1)
-- [subscript](#subscript) (9)
+- [subscript](#subscript) (15)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
@@ -2191,6 +2191,28 @@ P10 V$m@[4]
 - values: `[4]`
 - needs: `gggpx`
 
+### off_row
+
+An open axis yields the offsets of a whole row.
+
+```
+P10 V$m@[0:|1]
+```
+
+- values: `[2,3]`
+- needs: `gggpx`
+
+### off_outside
+
+A coordinate or offset outside the register yields nothing.
+
+```
+P10 V$m@[2|0,9]
+```
+
+- values: `[]`
+- needs: `gggpx`
+
 ## operator
 
 ### blit_operator_add_by_index
@@ -2901,26 +2923,92 @@ P10 V$r[:]
 - values: `[10,20,30]`
 - needs: `gggpx`
 
+### ref_sub_then_list
+
+A list can go on after a subscripted reference.
+
+```
+P10 V$r[0],7
+```
+
+- values: `[10,7]`
+- needs: `gggpx`
+
 ### ref_sub_multi
 
-$name[a:b|c:d] expands axes coordinate-wise into flat indices.
+$name[a:b|c:d] reads the block of cells those coordinate ranges sweep.
 
 ```
-P10 V$r[0:1|0:1]
+P10 V$m[0:1|0:1]
 ```
 
-- values: `[10,20,20,30]`
+- values: `[10,11,12,13]`
 - needs: `gggpx`
 
 ### ref_sub_multi_lone
 
-Lone-value multi-axis subscript indexes an exact coordinate.
+$name[a|b] reads the cell at an exact coordinate.
 
 ```
-P10 V$r[1|1]
+P10 V$m[1|2]
 ```
 
-- values: `[30]`
+- values: `[15]`
+- needs: `gggpx`
+
+### ref_sub_multi_list
+
+A comma list of coordinates reads each cell in turn.
+
+```
+P10 V$m[1|0,0|1]
+```
+
+- values: `[11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_row
+
+An open axis in a coordinate sweeps that axis: $name[0:|y] is a row.
+
+```
+P10 V$m[0:|1]
+```
+
+- values: `[12,13]`
+- needs: `gggpx`
+
+### ref_sub_multi_column
+
+$name[x|:] is a column.
+
+```
+P10 V$m[1|:]
+```
+
+- values: `[11,13,15]`
+- needs: `gggpx`
+
+### ref_sub_multi_outside
+
+A coordinate outside its axis reads nothing.
+
+```
+P10 V$m[2|0]
+```
+
+- values: `[]`
+- needs: `gggpx`
+
+### ref_sub_multi_1d
+
+Axes past a register's rank have dimension 1.
+
+```
+P10 V$r[1|0,1|1]
+```
+
+- values: `[20]`
 - needs: `gggpx`
 
 ### off_origin
@@ -2976,6 +3064,28 @@ P10 V$m@[4]
 ```
 
 - values: `[4]`
+- needs: `gggpx`
+
+### off_row
+
+An open axis yields the offsets of a whole row.
+
+```
+P10 V$m@[0:|1]
+```
+
+- values: `[2,3]`
+- needs: `gggpx`
+
+### off_outside
+
+A coordinate or offset outside the register yields nothing.
+
+```
+P10 V$m@[2|0,9]
+```
+
+- values: `[]`
 - needs: `gggpx`
 
 ## region
@@ -3202,26 +3312,92 @@ P10 V$r[:]
 - values: `[10,20,30]`
 - needs: `gggpx`
 
+### ref_sub_then_list
+
+A list can go on after a subscripted reference.
+
+```
+P10 V$r[0],7
+```
+
+- values: `[10,7]`
+- needs: `gggpx`
+
 ### ref_sub_multi
 
-$name[a:b|c:d] expands axes coordinate-wise into flat indices.
+$name[a:b|c:d] reads the block of cells those coordinate ranges sweep.
 
 ```
-P10 V$r[0:1|0:1]
+P10 V$m[0:1|0:1]
 ```
 
-- values: `[10,20,20,30]`
+- values: `[10,11,12,13]`
 - needs: `gggpx`
 
 ### ref_sub_multi_lone
 
-Lone-value multi-axis subscript indexes an exact coordinate.
+$name[a|b] reads the cell at an exact coordinate.
 
 ```
-P10 V$r[1|1]
+P10 V$m[1|2]
 ```
 
-- values: `[30]`
+- values: `[15]`
+- needs: `gggpx`
+
+### ref_sub_multi_list
+
+A comma list of coordinates reads each cell in turn.
+
+```
+P10 V$m[1|0,0|1]
+```
+
+- values: `[11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_row
+
+An open axis in a coordinate sweeps that axis: $name[0:|y] is a row.
+
+```
+P10 V$m[0:|1]
+```
+
+- values: `[12,13]`
+- needs: `gggpx`
+
+### ref_sub_multi_column
+
+$name[x|:] is a column.
+
+```
+P10 V$m[1|:]
+```
+
+- values: `[11,13,15]`
+- needs: `gggpx`
+
+### ref_sub_multi_outside
+
+A coordinate outside its axis reads nothing.
+
+```
+P10 V$m[2|0]
+```
+
+- values: `[]`
+- needs: `gggpx`
+
+### ref_sub_multi_1d
+
+Axes past a register's rank have dimension 1.
+
+```
+P10 V$r[1|0,1|1]
+```
+
+- values: `[20]`
 - needs: `gggpx`
 
 ## trig

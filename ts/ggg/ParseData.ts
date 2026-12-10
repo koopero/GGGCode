@@ -72,6 +72,19 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   let axisIndex
   const axes: RangeAxis[] = []
   let lastSymbol
+  // The range symbol that left this axis's end blank ("0:|1", ":|1"), if any:
+  // such an axis is OPEN, like one with a trailing range symbol ("1|0:").
+  let blankEndSymbol: string | undefined
+
+  const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive
+
+  function pushAxis() {
+    if ( blankEndSymbol && isNaN( axis.end ) ) {
+      axis.open = true
+      axis.inclusive = blankEndSymbol == GGG.Range
+    }
+    axes.push( axis )
+  }
 
   function resetAxis() {
     axis = {
@@ -83,6 +96,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
       inclusive: false,
     }
     axisIndex = 0
+    blankEndSymbol = undefined
   }
 
   resetAxis()
@@ -112,7 +126,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
 
     if ( symbolBefore == GGG.NextAxis ) {
       if ( axis ) {
-        axes.push( axis )
+        pushAxis()
         resetAxis()
       }
     }
@@ -123,6 +137,10 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
     if ( axisIndex == 0 ) {
       axis.start = number
       axisIndex = 1
+      // A blank start after a range symbol is a leading ":" ("$m[:|1]").
+      if ( isNaN( number ) && isRangeSymbol( symbolBefore ) ) {
+        blankEndSymbol = symbolBefore
+      }
     } else {
       switch ( symbolBefore ) {
         case ":":             // fills the next empty slot: end -> step -> multiplier
@@ -131,6 +149,9 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
           if ( isNaN( axis.end ) ) {
             axis.end = number
             axis.inclusive = symbolBefore == ":"
+            if ( isNaN( number ) ) {
+              blankEndSymbol = symbolBefore
+            }
           } else if ( isNaN( axis.step ) ) {
             axis.step = number
           } else {
@@ -163,7 +184,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   }
 
   if ( axis ) {
-    axes.push( axis )
+    pushAxis()
   }
 
   if ( axes.length == 1 ) {
@@ -218,6 +239,21 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     } else {
       currentList.push( value )
     }
+  }
+
+  // True from a subscript's `]` until the next token, which is the only place
+  // a `]` or `,` can arrive with nothing matched before it.
+  let afterSubscript = false
+
+  function closeSubscript() {
+    finishExpression()
+    subscriptStack.pop()
+    if ( subscriptStack.length ) {
+      currentList = subscriptStack[subscriptStack.length-1].subscript
+    } else {
+      currentList = data
+    }
+    afterSubscript = true
   }
 
   while( str ) {
@@ -296,10 +332,23 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     }
 
     if ( !match ) {
+      const tail = str[0]
+      // Straight after a subscript closed: another `]` closes the enclosing
+      // subscript ($a[$b[0]]), and a comma carries the list on ($r[0],7).
+      if ( afterSubscript && tail == GGG.SubscriptEnd && subscriptStack.length ) {
+        str = str.substring(1)
+        closeSubscript()
+        continue
+      }
+      if ( afterSubscript && tail == GGG.Comma ) {
+        afterSubscript = false
+        str = str.substring(1)
+        continue
+      }
       // Allow consecutive symbols (e.g. ":/3" — open range with count)
       // by injecting NaN for the missing number before consuming the symbol.
-      const tail = str[0]
-      if ( numbers.length > 0 && (
+      // A symbol with no number before it ("$m[:|1]") counts as consecutive.
+      if ( ( numbers.length > 0 || symbols.length > 0 ) && (
         tail == GGG.Range ||
         tail == GGG.Uninclusive ||
         tail == GGG.Multiplier ||
@@ -314,6 +363,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       break
     }
 
+    afterSubscript = false
     str = str.substring( match[0].length )
 
     if ( !str )
@@ -330,15 +380,8 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       str = str.substring(1)
       continue
     } else if ( tail == GGG.SubscriptEnd ) {
-      // End of subscript
       str = str.substring(1)
-      finishExpression()
-      subscriptStack.pop()
-      if ( subscriptStack.length ) {
-        currentList = subscriptStack[subscriptStack.length-1].subscript
-      } else {
-        currentList = data
-      }
+      closeSubscript()
       continue
     } else if ( 
       tail == GGG.Range ||

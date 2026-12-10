@@ -106,7 +106,10 @@ export default class Matrix extends EventEmitter {
     }
 
 
-    let dimsMatch = true
+    // An unsized matrix (dim []) holds nothing, so it never matches a request:
+    // counting its missing dimensions as 1 would make [1] look unchanged and
+    // leave a one-value buffer with no storage.
+    let dimsMatch = this.dim.length > 0
     for( let dimIndex = 0; dimIndex < dim.length || dimIndex < this.dim.length; dimIndex++ ) {
       const thisDimValue = this.dim[dimIndex] >= 1 ? this.dim[dimIndex] : 1
       const dimValue = dim[dimIndex] >= 1 ? dim[dimIndex] : thisDimValue

@@ -16,6 +16,22 @@ describe("MatrixWrite", () => {
       expect( matrix.data ).toEqual( [1,2,3,4,5,6] )
     })
 
+    test("will keep a buffer of one value", () => {
+      // An unsized matrix resized to [1] must allocate: its missing dimensions
+      // used to count as 1, so [1] looked unchanged and the write was lost.
+      const matrix = new Matrix()
+      expect( matrix.resize( [1] ) ).toBe( true )
+      expect( matrix.size ).toBe( 1 )
+      MatrixWrite( matrix, [5] )
+      expect( Array.from( matrix.data ) ).toEqual( [5] )
+    })
+
+    test("will keep a buffer of one value made with G30 S1", async () => {
+      const machine = new Machine( { commands: GXCommands } )
+      await machine.run( 'G30 L"one" S1\nG20 R"one" V5' )
+      expect( Array.from( machine.getMatrix( "one" )!.data ) ).toEqual( [5] )
+    })
+
     test("will create matrix if not provided", () => {
       const result = MatrixWrite( undefined, { data: [1,2,3,4], offset: 1 } )
       expect( result.matrix ).toBeInstanceOf( Matrix )

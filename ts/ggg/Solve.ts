@@ -94,38 +94,64 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         }
         return
       }
-      if ( offset ) {
-        // Offset reference ($x@[...]): resolve the subscript coordinates against
-        // the register's dimensions/strides and yield the resulting flat OFFSETS
-        // (not the values). A lone coordinate value is an EXACT coordinate (a
-        // single point), not an open range to the axis end -- so blank-end axes
-        // are pinned to start. Explicit ranges (a:b) still sweep coordinates.
-        const pin = pinBlankEnd
-        for ( const item of subscript as any[] ) {
-          if ( isNumber( item ) ) {
-            yield item
-          } else if ( item && typeof item === "object" ) {
-            if ( "axes" in item ) {
-              yield* solveRangeAxes( { axes: ( item.axes as RangeAxis[] ).map( pin ) }, reg )
-            } else if ( "value" in item ) {
-              if ( isNumber( item.value ) ) yield item.value
-            } else {
-              yield* solveRangeAxis( pin( item as RangeAxis ), reg.getSize(), 1 )
-            }
-          }
-        }
-        return
-      }
-      // Plain subscript ($x[...]): solve into flat indices, then read those
-      // values. The register is passed as openDim only -- an open axis sweeps to
-      // the register's size, while coordinates stay register-LESS (stride 1 per
-      // axis), which is what keeps $r[a|b] a flat coordinate-wise expansion.
-      for ( const index of solve( subscript, undefined, reg.getSize() ) ) {
-        if ( isNumber( index ) ) {
+      // $x[...] reads the cells $x@[...] names; @ yields their flat offsets.
+      const items = isArray( subscript ) ? subscript : [ subscript ]
+      for ( const index of subscriptOffsets( items as any[], reg ) ) {
+        if ( offset ) {
+          yield index
+        } else {
           const val = reg.readNumber( index )
           if ( isUsable( val ) ) {
             yield val
           }
+        }
+      }
+    }
+  }
+
+  // The cells a subscript names, as flat offsets into reg. A segment with one
+  // axis is a flat index (an open range runs to the end of the buffer); one
+  // with several axes (a|b) is a coordinate, each axis against the buffer's
+  // own dimension and stride. Anything outside the buffer names no cell.
+  function* subscriptOffsets( subscript:any[], reg:Matrix ):Generator<number> {
+    const size = reg.getSize()
+    for ( const item of subscript ) {
+      if ( item && typeof item === "object" && "axes" in item ) {
+        yield* coordinateOffsets( ( item as RangeAxes ).axes, reg )
+      } else {
+        // A number, a one-axis range, or a nested reference's values.
+        for ( const index of solve( item, undefined, size ) ) {
+          if ( isNumber( index ) && isUsable( index ) && index >= 0 && index < size ) {
+            yield index
+          }
+        }
+      }
+    }
+  }
+
+  // A lone axis value is that exact coordinate, an open range sweeps the
+  // axis's dimension, and a coordinate outside its axis is skipped rather than
+  // spilling into the next row.
+  function* coordinateOffsets( axes:RangeAxis[], reg:Matrix ):Generator<number> {
+    const dims = reg.getDimensions()
+    const strides:number[] = []
+    let stride = 1
+    for ( let i = 0; i < axes.length; i++ ) {
+      strides.push( stride )
+      stride *= dims[ i ] || 1
+    }
+
+    yield* solveAxis( axes.length - 1, 0 )
+
+    function* solveAxis( index:number, offset:number ):Generator<number> {
+      const dim = dims[ index ] || 1
+      for ( const coord of solveOneAxis( axes[ index ], dim, true, false, 1 ) ) {
+        if ( !isUsable( coord ) || coord < 0 || coord >= dim ) continue
+        const at = offset + coord * strides[ index ]
+        if ( index == 0 ) {
+          yield at
+        } else {
+          yield* solveAxis( index - 1, at )
         }
       }
     }

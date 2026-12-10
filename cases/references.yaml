@@ -84,27 +84,76 @@
   program: "P10 V$r[:]"
   values: [ 10, 20, 30 ]
 
-- name: ref_sub_multi
-  # Multi-axis subscript: a|b expands coordinate-wise into flat indices
-  # (register-less, stride 1 per axis), each reading one scalar.
-  description: "$name[a:b|c:d] expands axes coordinate-wise into flat indices."
+- name: ref_sub_then_list
+  # A comma after the closing ] carries the list on: the subscript ends its
+  # reference, not the whole argument.
+  description: "A list can go on after a subscripted reference."
   needs: [ gggpx ]
   tags: [ references, subscript ]
-  program: "P10 V$r[0:1|0:1]"
-  values: [ 10, 20, 20, 30 ]
+  program: "P10 V$r[0],7"
+  values: [ 10, 7 ]
+
+# Multi-axis subscripts ($x[a|b]) read by COORDINATE: each axis is measured
+# against the register's own dimension and stride, so $x[a|b] reads exactly the
+# cell whose flat offset $x@[a|b] gives. Run against the 2x3 fixture "m"
+# (dims [2,3], strides [1,2], values 10..15).
+- name: ref_sub_multi
+  description: "$name[a:b|c:d] reads the block of cells those coordinate ranges sweep."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[0:1|0:1]"
+  values: [ 10, 11, 12, 13 ]
 
 - name: ref_sub_multi_lone
-  # Each lone value is an exact single coordinate; the axes add coordinate-wise
-  # (register-less, stride 1 each) to flat index 1+1 = 2, reading $r[2] = 30.
-  description: "Lone-value multi-axis subscript indexes an exact coordinate."
+  # (1,2) is at offset 1 + 2*2 = 5, the last cell.
+  description: "$name[a|b] reads the cell at an exact coordinate."
   needs: [ gggpx ]
   tags: [ references, subscript ]
-  program: "P10 V$r[1|1]"
-  values: [ 30 ]
+  program: "P10 V$m[1|2]"
+  values: [ 15 ]
 
-# Offset references ($x@[...]): yield flat OFFSETS computed from coordinates
-# against the register's dimensions/strides, not the values. Run against the 2x3
-# fixture "m" (strides [1,2]).
+- name: ref_sub_multi_list
+  description: "A comma list of coordinates reads each cell in turn."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[1|0,0|1]"
+  values: [ 11, 12 ]
+
+- name: ref_sub_multi_row
+  # An open axis sweeps that axis's own dimension (2 here), not the whole
+  # register, so this is row 1.
+  description: "An open axis in a coordinate sweeps that axis: $name[0:|y] is a row."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[0:|1]"
+  values: [ 12, 13 ]
+
+- name: ref_sub_multi_column
+  description: "$name[x|:] is a column."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[1|:]"
+  values: [ 11, 13, 15 ]
+
+- name: ref_sub_multi_outside
+  # x = 2 is past m's width of 2; it must not spill into the next row (offset 2).
+  description: "A coordinate outside its axis reads nothing."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$m[2|0]"
+  values: []
+
+- name: ref_sub_multi_1d
+  # r is one-dimensional, so its second axis has dimension 1: only y = 0 exists.
+  description: "Axes past a register's rank have dimension 1."
+  needs: [ gggpx ]
+  tags: [ references, subscript ]
+  program: "P10 V$r[1|0,1|1]"
+  values: [ 20 ]
+
+# Offset references ($x@[...]): yield the flat OFFSETS of the cells a subscript
+# names, resolved exactly as a plain $x[...] resolves them, instead of their
+# values. Run against the 2x3 fixture "m" (strides [1,2]).
 - name: off_origin
   description: "$x@[0|0] is the flat offset of the origin coordinate."
   needs: [ gggpx ]
@@ -139,3 +188,17 @@
   tags: [ references, offset ]
   program: "P10 V$m@[4]"
   values: [ 4 ]
+
+- name: off_row
+  description: "An open axis yields the offsets of a whole row."
+  needs: [ gggpx ]
+  tags: [ references, offset ]
+  program: "P10 V$m@[0:|1]"
+  values: [ 2, 3 ]
+
+- name: off_outside
+  description: "A coordinate or offset outside the register yields nothing."
+  needs: [ gggpx ]
+  tags: [ references, offset ]
+  program: "P10 V$m@[2|0,9]"
+  values: []

@@ -602,17 +602,17 @@ namespace ggg {
       if ( reg->readScalarChecked( (Index) idxF, val ) ) dataAppend( val );
     }
 
-    // One comma-separated subscript segment: a compound (numbers + the range
-    // symbols seen between them), in the ParseData grammar.
-    struct SubSegment { std::vector<Number> numbers; std::vector<Char> symbols; };
-
-    // Tokenize a subscript into its comma-separated compound segments. Shared by
-    // the plain ($x[...]) and offset ($x@[...]) resolvers.
-    std::vector<SubSegment> parseSubscriptSegments( const String & sub ) {
-      std::vector<SubSegment> segs;
+    // A subscript as its comma-separated segments, each a list of axes split at
+    // '|'. Each axis is built on its own so a blank end or start next to a '|'
+    // ("0:|1", ":|1", "1|:") stays on its own axis. Shared by the plain
+    // ($x[...]) and offset ($x@[...]) resolvers.
+    std::vector<std::vector<RangeAxisT<T>>> parseSubscriptSegments( const String & sub ) {
+      std::vector<std::vector<RangeAxisT<T>>> segs;
+      std::vector<RangeAxisT<T>> axes;
       std::vector<Number> numbers;
       std::vector<Char> symbols;
       String num;
+      bool seen = false;               // anything written in this segment yet
       // Same prefix parse as finishNumber, so both numeric entry points agree on
       // what a number is (and both tell "parsed nothing" the same way).
       auto flushNumber = [&]() {
@@ -623,22 +623,37 @@ namespace ggg {
         if ( end != begin ) numbers.push_back( v );
         num.clear();
       };
-      auto flushSegment = [&]() {
+      auto flushAxis = [&]() {
         flushNumber();
-        if ( numbers.empty() && symbols.empty() ) return;
-        segs.push_back( { numbers, symbols } );
+        axes.push_back( buildAxes<T>( numbers, symbols )[0] );
         numbers.clear();
         symbols.clear();
+      };
+      auto flushSegment = [&]() {
+        flushNumber();
+        if ( seen ) {
+          flushAxis();
+          segs.push_back( axes );
+        }
+        axes.clear();
+        numbers.clear();
+        symbols.clear();
+        seen = false;
       };
       for ( char c : sub ) {
         if ( ( c >= '0' && c <= '9' ) || c == '.' || c == '+' || c == '-' ) {
           num += c;
+          seen = true;
         } else if ( c == GGG::Comma ) {
           flushSegment();
+        } else if ( c == GGG::NextAxis ) {
+          flushAxis();
+          seen = true;
         } else if ( c == GGG::Range || c == GGG::Uninclusive || c == '<' ||
-                    c == GGG::Count || c == GGG::Multiplier || c == GGG::NextAxis ) {
+                    c == GGG::Count || c == GGG::Multiplier ) {
           flushNumber();
           symbols.push_back( c );
+          seen = true;
         }
         // any other char (whitespace, etc.) is ignored
       }
@@ -646,55 +661,50 @@ namespace ggg {
       return segs;
     }
 
-    // Resolve $name[subscript]: each segment is solved into a set of flat indices,
-    // and every index reads one scalar. Mirrors Solve.solveReference (ts/ggg/Solve.ts):
-    // the subscript is solved REGISTER-LESS (dimension 1, stride 1 per axis) --
-    // Solve.solve drops the register when recursing into the subscript array, so
-    // the register's shape never sizes the ranges; it only supplies the values
-    // read by the resolved indices. Multi-axis (a|b) thus expands coordinate-wise
-    // into flat indices exactly like the register-less print compound.
-    void resolveReferenceSubscript( const String & name, const String & sub ) {
-      MatrixBaseT<T> * reg = resolveRegisterByName( name );
-      if ( !reg ) return;
-      for ( auto & seg : parseSubscriptSegments( sub ) ) {
-        if ( seg.numbers.size() == 1 && seg.symbols.empty() ) {
-          readReferenceIndex( reg, seg.numbers[0] );
+    // The cells a subscript names, as flat offsets, each handed to fn. A
+    // one-axis segment is a flat index (an open range runs to the end of the
+    // register); a multi-axis segment (a|b) is a coordinate, each axis against
+    // the register's own dimension and stride. Anything outside the register
+    // names no cell. Mirrors Solve.subscriptOffsets (ts/ggg/Solve.ts).
+    template <class F>
+    void forEachSubscriptCell( MatrixBaseT<T> * reg, const String & sub, F fn ) {
+      const Number size = (Number) reg->sizeScalar();
+      for ( auto & axes : parseSubscriptSegments( sub ) ) {
+        Number v;
+        if ( axes.size() > 1 ) {
+          // Axes beyond the register's rank have dimension 1; axis 0 has stride 1.
+          std::vector<Number> dims, strides;
+          Number stride = 1;
+          for ( size_t k = 0; k < axes.size(); k++ ) {
+            Number d = ( k < reg->dim.size() ) ? (Number) reg->dim[k] : 1;
+            dims.push_back( d );
+            strides.push_back( stride );
+            stride *= d;
+          }
+          CompoundExpansionT<T> expansion( axes, dims, strides );
+          while ( expansion.next( v ) ) fn( v );
         } else {
-          // Coordinates register-less; an open axis sweeps to the register size.
-          CompoundExpansionT<T> expansion( buildAxes<T>( seg.numbers, seg.symbols ), (Number) reg->sizeScalar() );
-          Number v;
-          while ( expansion.next( v ) ) readReferenceIndex( reg, v );
+          CompoundExpansionT<T> expansion( axes, size );
+          while ( expansion.next( v ) ) {
+            if ( v >= 0 && v < size ) fn( v );
+          }
         }
       }
     }
 
-    // Resolve $name@[subscript]: an OFFSET reference. Each segment's coordinates
-    // resolve against the register's per-axis dimensions/strides, and the flat
-    // OFFSETS are yielded (not the values). A lone coordinate value is an EXACT
-    // coordinate (a single point), so blank-end axes are pinned to start; explicit
-    // ranges (a:b) still sweep coordinates. Mirrors the offset branch of
-    // Solve.solveReference (ts/ggg/Solve.ts).
+    // Resolve $name[subscript]: read the value of every cell it names.
+    void resolveReferenceSubscript( const String & name, const String & sub ) {
+      MatrixBaseT<T> * reg = resolveRegisterByName( name );
+      if ( !reg ) return;
+      forEachSubscriptCell( reg, sub, [&]( Number at ) { readReferenceIndex( reg, at ); } );
+    }
+
+    // Resolve $name@[subscript]: an OFFSET reference, yielding the flat offset
+    // of every cell $name[subscript] would read.
     void resolveOffsetSubscript( const String & name, const String & sub ) {
       MatrixBaseT<T> * reg = resolveRegisterByName( name );
       if ( !reg ) return;
-      for ( auto & seg : parseSubscriptSegments( sub ) ) {
-        std::vector<RangeAxisT<T>> axes = buildAxes<T>( seg.numbers, seg.symbols );
-        // Lone values (blank end) are pinned to a single coordinate inside
-        // CompoundExpansion (see pinBlankEnd / Solve.solveRangeAxes).
-        // Per-axis dimensions + strides from the register shape (axis 0 innermost,
-        // stride 1); axes beyond the register's rank use dimension 1.
-        std::vector<Number> dims, strides;
-        Number stride = 1;
-        for ( size_t k = 0; k < axes.size(); k++ ) {
-          Number d = ( k < reg->dim.size() ) ? (Number) reg->dim[k] : 1;
-          dims.push_back( d );
-          strides.push_back( stride );
-          stride *= d;
-        }
-        CompoundExpansionT<T> expansion( axes, dims, strides );
-        Number v;
-        while ( expansion.next( v ) ) dataAppend( v );   // yield the flat offset
-      }
+      forEachSubscriptCell( reg, sub, [&]( Number at ) { dataAppend( at ); } );
     }
 
     void parseHex( Char _char ) {

@@ -190,31 +190,38 @@ namespace ggg {
     std::vector<long>       count;   // resolved count per axis
     std::vector<long>       idx;     // odometer: current step per axis
     bool done = false;
+    // Coordinate mode (dims + strides): first/delta are per-axis COORDINATES,
+    // and a combination with any coordinate outside [0, dim) is skipped.
+    bool coordinate = false;
+    std::vector<Number> dimOf;
+    std::vector<Number> strideOf;
 
     // Register-less expansion: every axis resolves against dimension 1 and stride
-    // 1, matching Solve's register-less paths (the print compound and, faithfully,
-    // $name[subscript] -- Solve drops the register inside the subscript array, so
-    // the register's shape never sizes subscript ranges).
+    // 1, matching Solve's register-less paths (the print compound).
     // No open dimension in scope: an open axis has nothing to sweep to.
     explicit CompoundExpansionT( const std::vector<RangeAxisT<T>> &axes ) {
       init( axes, nullptr, nullptr, 0, false );
     }
 
     // openDim is the dimension an OPEN axis ("1:", "1>") sweeps to -- the size of
-    // the register a subscript was written against. Coordinates stay
-    // register-less (dimension/stride 1), so only the open END consults it.
+    // the register a one-axis (flat) subscript was written against.
     CompoundExpansionT( const std::vector<RangeAxisT<T>> &axes, Number openDim ) {
       init( axes, nullptr, nullptr, openDim, true );
     }
 
-    // Coordinate-aware expansion: per-axis dimensions + strides (mirrors
-    // Solve.solveRangeAxes with a register). Used by offset references
-    // ($x@[...]), where each axis contributes coord*stride to the flat offset.
+    // Coordinate expansion: per-axis dimensions + strides (mirrors
+    // Solve.coordinateOffsets). Used by multi-axis subscripts ($x[a|b] and
+    // $x@[a|b]): a lone value is that exact coordinate, an open axis sweeps its
+    // own dimension, and a coordinate outside its axis is skipped, never spilled
+    // into the next row. Each value is the flat offset sum of coord*stride.
     // dims/strides must be sized to axes.
     CompoundExpansionT( const std::vector<RangeAxisT<T>> &axes,
                         const std::vector<Number> &dims,
                         const std::vector<Number> &strides ) {
-      init( axes, &dims, &strides, 0, false );
+      coordinate = true;
+      dimOf = dims;
+      strideOf = strides;
+      init( axes, &dims, nullptr, 0, false );
     }
 
     void init( const std::vector<RangeAxisT<T>> &axes,
@@ -235,7 +242,7 @@ namespace ggg {
         // (ts/ggg/Solve.ts).
         RangeAxisT<T> axis = axes[k];
         const Number useDim = hasOpenDim ? openDim : dim;
-        if ( !axis.hasEnd && !( axis.open && hasOpenDim ) ) {
+        if ( !axis.hasEnd && !( axis.open && ( hasOpenDim || coordinate ) ) ) {
           axis.end = axis.start;
           // A blank START leaves the end blank too, so resolveAxis still runs it
           // out to the dimension. "$x[:]" -- no numbers at all -- sweeps the
@@ -252,23 +259,35 @@ namespace ggg {
     }
 
     bool next( Number &out ) {
-      if ( done ) return false;
-
-      Number value = 0;
-      for ( size_t k = 0; k < idx.size(); k++ ) {
-        value += first[k] + (Number) idx[k] * delta[k];
-      }
-      out = value;
-
-      // Advance the odometer: bump the innermost axis, carrying outward.
-      for ( size_t k = 0; k < idx.size(); k++ ) {
-        if ( ++idx[k] < count[k] ) {
+      while ( !done ) {
+        Number value = 0;
+        bool inside = true;
+        for ( size_t k = 0; k < idx.size(); k++ ) {
+          const Number v = first[k] + (Number) idx[k] * delta[k];
+          if ( coordinate ) {
+            if ( !( v >= 0 ) || !( v < dimOf[k] ) ) inside = false;
+            value += v * strideOf[k];
+          } else {
+            value += v;
+          }
+        }
+        advance();
+        if ( inside ) {
+          out = value;
           return true;
         }
-        idx[k] = 0;                  // overflow this axis, carry to the next
       }
-      done = true;                   // outermost axis overflowed: exhausted
-      return true;
+      return false;
+    }
+
+    // Bump the innermost axis, carrying outward; done once the outermost
+    // axis overflows.
+    void advance() {
+      for ( size_t k = 0; k < idx.size(); k++ ) {
+        if ( ++idx[k] < count[k] ) return;
+        idx[k] = 0;
+      }
+      done = true;
     }
   };
   using CompoundExpansion = CompoundExpansionT<>;

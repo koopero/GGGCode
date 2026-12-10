@@ -162,8 +162,10 @@ on each `G13` and therefore contains the most recent frame.
   P10 V1:           ; -> 1
   ```
 
-  Only the open *end* consults the matrix — coordinates stay register-less, so
-  `$q[a|b]` remains a flat coordinate-wise expansion.
+  In a multi-axis subscript each axis is a coordinate measured against the
+  matrix's own dimensions, so `$m[x|y]` reads the cell at (x, y), `$m[0:|y]` is
+  row y, and a coordinate past an axis reads nothing. `$m@[x|y]` gives the flat
+  offset of the same cells instead of their values.
 - **Count**: `1:10/4` (range divided into 4 points)
 - **Step**: `0:10:2`
 - **Multiplier**: `5*3`

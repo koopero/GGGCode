@@ -88,9 +88,10 @@ are conventionally ordered `C,X,Y,Z`.
 | `$image` | Entire register. |
 | `$image[1]` | Flat index 1. |
 | `$image[1,2]` | Flat indices 1 and 2. |
-| `$image[0\|10\|20]` | Component/x/y coordinate. |
+| `$image[0\|10\|20]` | Component/x/y coordinate, against the matrix's own dimensions; outside it reads nothing. |
+| `$image[0\|0:\|20]` | An open axis sweeps that axis: component 0 of row 20. |
 | `$image[0:3]` | Flat inclusive range. |
-| `$image@[0\|10\|20]` | Resolve the coordinate to a flat offset instead of reading its value. |
+| `$image@[0\|10\|20]` | The flat offset of the cell `$image[0\|10\|20]` reads, instead of its value. |
 
 ### Register addressing
 

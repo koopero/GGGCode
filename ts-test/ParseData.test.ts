@@ -8,6 +8,21 @@ function getRandomUnicodeChar(): string {
 }
 
 describe("ParseData",() => {
+  describe("after a subscript", () => {
+    test("a comma carries the list on", () => {
+      const [ data, remain ] = ParseData( "$r[0],7 X1" )
+      expect( data ).toEqual( [ { register: "r", subscript: [ 0 ], offset: false }, 7 ] )
+      expect( remain ).toEqual( " X1" )
+    })
+
+    test("a nested subscript closes both, then the list goes on", () => {
+      const [ data ] = ParseData( "$a[$b@[1|1]],7" )
+      expect( data ).toHaveLength( 2 )
+      expect( data[1] ).toEqual( 7 )
+      expect( ( data[0] as any ).subscript[0] ).toMatchObject( { register: "b", offset: true } )
+    })
+  })
+
   describe("basic", () => {
     test("will parse some data", () => {
       const str = "100"

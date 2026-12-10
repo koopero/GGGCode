@@ -7,9 +7,31 @@
 - Command metadata can publish command-relative source snippets. `D1` and `D4`
   emit them as `D-45` records with a `B` owner, quoted `V` source, and separate
   `A` explanation.
+- `gggcode/gggtx` exports flow control on its own: `Machine`, `GGG`, `Hooks`
+  and `gggtxFlowCommands`, without the graphics, PNG or stream code. The main
+  entry now also exports `gggtxFlowCommands`, `gggtxCodes` and `GXCommands`.
+
+### Fixed
+
+- A buffer of one value (`G30 S1`) is allocated; before, it stayed empty and
+  writes to it were lost.
+- A list goes on after a subscripted reference: `V$r[0],7` gives `10,7`, not
+  `10`. A nested subscript closes properly too (`$a[$b@[1|1]],7`).
 
 ### Breaking changes
 
+- Multi-axis subscripts read by coordinate, as the glossary always said. In
+  both engines `$m[x|y]` reads the cell at (x, y) using the matrix's own
+  dimensions and strides; before, it added the coordinates at stride 1
+  (`$m[1|1]` read index 2). `$m[S]` now reads exactly the cells whose offsets
+  `$m@[S]` gives:
+  - an open axis sweeps that axis, so `$m[0:|y]` is a row and `$m[x|:]` a
+    column (`$m@[0:|y]` used to pin to one point);
+  - a coordinate outside its axis, or a flat index outside the matrix, names
+    no cell, in `$m@[...]` too, instead of spilling into the next row.
+- A blank end or start next to `|` keeps its axis open (`0:|1`, `:|1`). The
+  TS parser lost the open mark, and the C++ subscript parser ran the axes
+  together.
 - The default C++ numeric traits are float-first again: `ggg::DefaultTraits`
   now resolves to `ggg::FloatTraits`. Fixed-point runtimes remain available
   explicitly through `FixedTraits` and the named fixed presets, or build-wide

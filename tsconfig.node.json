@@ -10,6 +10,7 @@
     "ts/index.ts",
     "ts/ggg.ts",
     "ts/ggggx.ts",
+    "ts/gggtx.ts",
     "ts/cli.ts",
     "ts/ggggx/SavePNG.ts",
     "ts/ggggx/LoadPNG.ts",

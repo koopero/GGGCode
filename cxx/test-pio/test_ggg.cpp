@@ -968,12 +968,12 @@ void test_references() {
   TEST_ASSERT_EQUAL_STRING( "V10,20,30\nOK\n", m.out.c_str() );
 
   m.out.clear();
-  m.run( "P10 V$r[0:1|0:1]\n" );                // multi-axis -> flat indices 0,1,1,2
-  TEST_ASSERT_EQUAL_STRING( "V10,20,20,30\nOK\n", m.out.c_str() );
+  m.run( "P10 V$r[0:1|0:1]\n" );                // coordinates; r's second axis is 1 wide
+  TEST_ASSERT_EQUAL_STRING( "V10,20\nOK\n", m.out.c_str() );
 
   m.out.clear();
-  m.run( "P10 V$r[1|1]\n" );                     // lone coords -> flat index 1+1=2 -> $r[2]
-  TEST_ASSERT_EQUAL_STRING( "V30\nOK\n", m.out.c_str() );
+  m.run( "P10 V$r[1|1]\n" );                     // (1,1) is outside a 1-D register
+  TEST_ASSERT_EQUAL_STRING( "\nOK\n", m.out.c_str() );
 
   delete mat;
 }

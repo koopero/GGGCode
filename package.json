@@ -74,6 +74,12 @@
       "import": "./dist/node/ggg/Format.js",
       "require": "./dist/node/ggg/Format.js"
     },
+    "./gggtx": {
+      "types": "./dist/node/gggtx.d.ts",
+      "browser": "./dist/browser/gggtx.js",
+      "import": "./dist/node/gggtx.js",
+      "require": "./dist/node/gggtx.js"
+    },
     "./ggggx": {
       "types": "./dist/node/ggggx.d.ts",
       "browser": "./dist/browser/ggggx.js",

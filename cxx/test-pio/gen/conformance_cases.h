@@ -115,13 +115,19 @@ namespace ggg_conformance {
   static const double values_ref_sub_open_excl[] = { 20.0, 30.0 };
   static const double values_ref_sub_open_full[] = { 10.0, 20.0, 30.0 };
   static const double values_ref_sub_bare_open[] = { 10.0, 20.0, 30.0 };
-  static const double values_ref_sub_multi[] = { 10.0, 20.0, 20.0, 30.0 };
-  static const double values_ref_sub_multi_lone[] = { 30.0 };
+  static const double values_ref_sub_then_list[] = { 10.0, 7.0 };
+  static const double values_ref_sub_multi[] = { 10.0, 11.0, 12.0, 13.0 };
+  static const double values_ref_sub_multi_lone[] = { 15.0 };
+  static const double values_ref_sub_multi_list[] = { 11.0, 12.0 };
+  static const double values_ref_sub_multi_row[] = { 12.0, 13.0 };
+  static const double values_ref_sub_multi_column[] = { 11.0, 13.0, 15.0 };
+  static const double values_ref_sub_multi_1d[] = { 20.0 };
   static const double values_off_origin[] = { 0.0 };
   static const double values_off_coord[] = { 5.0 };
   static const double values_off_coord_list[] = { 1.0, 2.0 };
   static const double values_off_range[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 };
   static const double values_off_bare[] = { 4.0 };
+  static const double values_off_row[] = { 2.0, 3.0 };
   static const double values_unicode_snowman[] = { 9731.0 };
   static const double values_unicode_cjk[] = { 20320.0 };
   static const double values_unicode_greek[] = { 945.0 };
@@ -282,13 +288,21 @@ namespace ggg_conformance {
     { "ref_sub_open_excl", "P10 V$r[1>]\n", "OK", 1u, values_ref_sub_open_excl, 2, nullptr, false, nullptr, 0 },
     { "ref_sub_open_full", "P10 V$r[0:]\n", "OK", 1u, values_ref_sub_open_full, 3, nullptr, false, nullptr, 0 },
     { "ref_sub_bare_open", "P10 V$r[:]\n", "OK", 1u, values_ref_sub_bare_open, 3, nullptr, false, nullptr, 0 },
-    { "ref_sub_multi", "P10 V$r[0:1|0:1]\n", "OK", 1u, values_ref_sub_multi, 4, nullptr, false, nullptr, 0 },
-    { "ref_sub_multi_lone", "P10 V$r[1|1]\n", "OK", 1u, values_ref_sub_multi_lone, 1, nullptr, false, nullptr, 0 },
+    { "ref_sub_then_list", "P10 V$r[0],7\n", "OK", 1u, values_ref_sub_then_list, 2, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi", "P10 V$m[0:1|0:1]\n", "OK", 1u, values_ref_sub_multi, 4, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_lone", "P10 V$m[1|2]\n", "OK", 1u, values_ref_sub_multi_lone, 1, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_list", "P10 V$m[1|0,0|1]\n", "OK", 1u, values_ref_sub_multi_list, 2, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_row", "P10 V$m[0:|1]\n", "OK", 1u, values_ref_sub_multi_row, 2, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_column", "P10 V$m[1|:]\n", "OK", 1u, values_ref_sub_multi_column, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_outside", "P10 V$m[2|0]\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_1d", "P10 V$r[1|0,1|1]\n", "OK", 1u, values_ref_sub_multi_1d, 1, nullptr, false, nullptr, 0 },
     { "off_origin", "P10 V$m@[0|0]\n", "OK", 1u, values_off_origin, 1, nullptr, false, nullptr, 0 },
     { "off_coord", "P10 V$m@[1|2]\n", "OK", 1u, values_off_coord, 1, nullptr, false, nullptr, 0 },
     { "off_coord_list", "P10 V$m@[1|0,0|1]\n", "OK", 1u, values_off_coord_list, 2, nullptr, false, nullptr, 0 },
     { "off_range", "P10 V$m@[0:1|0:2]\n", "OK", 1u, values_off_range, 6, nullptr, false, nullptr, 0 },
     { "off_bare", "P10 V$m@[4]\n", "OK", 1u, values_off_bare, 1, nullptr, false, nullptr, 0 },
+    { "off_row", "P10 V$m@[0:|1]\n", "OK", 1u, values_off_row, 2, nullptr, false, nullptr, 0 },
+    { "off_outside", "P10 V$m@[2|0,9]\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "unicode_snowman", "P10 V☃\n", "OK", 1u, values_unicode_snowman, 1, nullptr, false, nullptr, 0 },
     { "unicode_cjk", "P10 V你\n", "OK", 1u, values_unicode_cjk, 1, nullptr, false, nullptr, 0 },
     { "unicode_greek", "P10 Vα\n", "OK", 1u, values_unicode_greek, 1, nullptr, false, nullptr, 0 },
