@@ -342,7 +342,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::ControlsListT<T>() );
     }
     // A fixed register "r" = [10,20,30] so reference cases ($r) have data.
-    auto *reg = new Matrix( {1,3} );
+    auto *reg = new Matrix( {3} );
     reg->allocate();
     reg->name = "r";
     reg->writeScalarFloat( 10, 0 );
