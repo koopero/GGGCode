@@ -10,6 +10,20 @@
 - `gggcode/gggtx` exports flow control on its own: `Machine`, `GGG`, `Hooks`
   and `gggtxFlowCommands`, without the graphics, PNG or stream code. The main
   entry now also exports `gggtxFlowCommands`, `gggtxCodes` and `GXCommands`.
+- A reference can stand anywhere a number can inside a subscript: an index
+  (`$r[$i[0]]`), a range start, end, step or count (`$r[$i[1]:$i[0]]`), or an
+  axis of a coordinate (`$m[0|$x|$y]`), in `$m@[...]` too and nested to any
+  depth. A reference that yields several values gives one index, range or
+  coordinate per value: `$r[$i]` reads one cell per value of `i`.
+- A reference can also be a range bound or axis in a plain value list:
+  `V0:$n` counts up to the value in `n`, `V0:4/$c[0]` takes its count from
+  `c`, and `V1|$x` adds as `V1|2` does. `V0:$i` gives one range per value of
+  `i`. A reference straight after a number or subscript is a new value
+  (`V5$r[1]` is `5,20`).
+- `npm run check:bun` checks that npm's `bun` works, and every script with a
+  `bun` step runs it first. A `bun` devDependency installed without its
+  postinstall is an empty placeholder that let those steps "pass" without
+  running; repair it with `npm rebuild bun`.
 
 ### Fixed
 
@@ -17,6 +31,12 @@
   writes to it were lost.
 - A list goes on after a subscripted reference: `V$r[0],7` gives `10,7`, not
   `10`. A nested subscript closes properly too (`$a[$b@[1|1]],7`).
+- C++: a nested subscript is read whole. `$r[$i[0]]` read `$r[0]`, because the
+  subscript ended at the first `]` and the inner reference was dropped.
+- C++: a hex value can bound a range. `V0x2:5` swept `2..37` (the end was
+  read as more hex digits), `V2:0x5` read its `x` as a new argument, and
+  `V0x2,K` pushed the hex value twice (`2,1,2`). A signed end such as the
+  `-2` in `V1:-2` is read as the range's end, as in TS.
 
 ### Breaking changes
 

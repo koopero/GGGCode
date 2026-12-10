@@ -65,6 +65,11 @@ A range lazily expands into values:
 
 An open range outside a matrix context has no extent and remains one point.
 
+Any component can be a [reference](#reference) instead of a number: `0:$n`
+counts up to the value in register `n`, and `0:10/$c[0]` takes its count from
+`c`. A reference that yields several values gives one range per value, so with
+`i = 2,0,1`, `0:$i` is `0:2`, then `0:0`, then `0:1`.
+
 ### Multi-axis value
 
 `|` separates coordinate axes. Lone axes combine coordinate-wise, while ranges
@@ -79,6 +84,9 @@ $image[0|10|20]
 The first matrix axis is component/stride-1, so image dimensions and positions
 are conventionally ordered `C,X,Y,Z`.
 
+An axis can be a reference (`V1|$x`, `$image[0|$x|$y]`); one that yields several
+values gives one coordinate per value.
+
 ### Reference
 
 `$name` reads values from a named matrix register:
@@ -92,6 +100,13 @@ are conventionally ordered `C,X,Y,Z`.
 | `$image[0\|0:\|20]` | An open axis sweeps that axis: component 0 of row 20. |
 | `$image[0:3]` | Flat inclusive range. |
 | `$image@[0\|10\|20]` | The flat offset of the cell `$image[0\|10\|20]` reads, instead of its value. |
+| `$image[$i[0]]` | The flat index read from register `i`. |
+| `$image[$i]` | One flat index per value of `i`, read in turn. |
+| `$image[0\|$x\|$y]` | A coordinate whose axes are read from `x` and `y`. |
+
+Inside a subscript a reference can stand anywhere a number can: an index, a
+range start, end, step or count, or one axis of a coordinate. References nest
+to any depth (`$r[$i[$j[0]]]`).
 
 ### Register addressing
 

@@ -134,7 +134,10 @@ on each `G13` and therefore contains the most recent frame.
   letters — `α` is `945` and `β` is `946`, but `γ` is a named constant, so it
   gives `0.5772…` rather than `947`. A sign negates a code point too: `-☃` is
   `-9731`.
-- **References** into named buffers: `$name`, indexed `$name[1]`, ranged `$name[0:2]`, multi-axis `$name[a|b]`, or offsets `$name@[...]`
+- **References** into named buffers: `$name`, indexed `$name[1]`, ranged `$name[0:2]`, multi-axis `$name[a|b]`, or offsets `$name@[...]`.
+  A reference can stand in for any number, inside a subscript or out: `$name[$i[0]]`,
+  `$m[0|$x|$y]`, `V0:$n`. One that yields several values gives one index, range or
+  coordinate per value.
 - **Registers** are always addressed by `R` — `R0` by index or `R"img"` by name, for matrix
   buffers and procedure bodies alike. `L` never selects; it only assigns a name where one is
   created or edited (`G30`, `T10`).
@@ -174,7 +177,15 @@ on each `G13` and therefore contains the most recent frame.
 
 Each component is routed by the symbol in front of it rather than by position, so
 components can be skipped: `2*10` is a multiplier with no range, and `10:30:4:3`
-fills end, step and multiplier in turn.
+fills end, step and multiplier in turn. Any component can be a reference, read when
+the range is expanded:
+
+```ggg
+G30 L"n" S1
+G20 R"n" V3
+P10 V0:$n         ; -> 0,1,2,3
+P10 V0:9/$n       ; -> 0,4.5,9
+```
 
 ## Extensions
 
@@ -266,7 +277,12 @@ npm run build:conformance # regenerate golden.json, cases.md, commands.md, C++ h
 npm run build:docs        # regenerate docs/cases.md + docs/img/*.svg
 npm run build:commands    # regenerate docs/commands.md
 npm run check:codegen     # CI: verify all generated artifacts are fresh
+npm run check:bun         # verify npm's bun works (run first by every bun step)
 ```
+
+The `bun` devDependency's binary is installed by its postinstall. If that was
+skipped (for example `npm install --ignore-scripts`), every `bun` step fails with a
+hint; repair it with `npm rebuild bun`.
 
 Cases live in `cases/*.yaml`; each is simultaneously a spec, a doc example, and a cross-engine conformance test. Add or edit a case there and regenerate.
 

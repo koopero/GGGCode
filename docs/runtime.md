@@ -62,6 +62,10 @@ pulls it:
 - a `RangeAxes` (multi-axis, `a|b`) expands coordinate-wise;
 - a `Reference` reads values (or, with `@`, flat offsets) from a register.
 
+Any component of a range or axis may itself be a `Reference` (`0:$n`, `$m[0|$y]`,
+`$r[$i[0]]`). `Solve` reads it first and expands the axis once per value it yields, so
+a multi-valued reference gives one range or coordinate per value.
+
 Because `Solve` is lazy, a sweep like `$frame[0:640|0:480]` never builds an intermediate
 array — values flow one at a time into the command's `Value` hook.
 
