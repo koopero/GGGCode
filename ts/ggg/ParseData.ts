@@ -58,8 +58,8 @@ enum AxisSymbol {
 }
 const { Start, End, Step, Multiplier } = AxisSymbol
 
-// Inside a subscript a reference fills a number slot ($m[0|$x], $r[$i:2]), so a
-// slot holds either a number or a Reference. Only a NaN number is blank: isNaN()
+// A reference fills a number slot ($m[0|$x], $r[$i:2], V0:$n), so a slot holds
+// either a number or a Reference. Only a NaN number is blank: isNaN()
 // alone would call every Reference blank too.
 const isReferenceSlot = ( v ) => !!v && typeof v === "object" && "register" in v
 const isBlankSlot = ( v ) => typeof v === "number" && isNaN( v )
@@ -221,6 +221,13 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
 
 
   function pushNumber( value:number|Reference, encoding: string, finish:boolean ) {
+    // A value with no separator recorded before it starts a new expression. The
+    // token loop already finishes one when a non-separator follows a value; a
+    // subscript's `]` is the one place a value can end with nothing finished
+    // ($r[0]5, $r[0]$r).
+    if ( numbers.length && symbols.length <= numbers.length ) {
+      finishExpression()
+    }
     numbers.push( value )
     encodings.push( encoding )
     if ( !symbols.length ) {
@@ -316,14 +323,10 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const subscriptStart = match[3]
       const reference = { register, subscript: [], offset }
 
-      // Inside a subscript the reference is a number slot of the expression
-      // being built, so it can be an axis coordinate or a range component
-      // ($m[0|$x], $r[$i[0]:2]). At the top level it stays a list item.
-      if ( subscriptStack.length ) {
-        pushNumber( reference as Reference, "", false )
-      } else {
-        currentList.push( reference as Reference )
-      }
+      // The reference is a number slot of the expression being built, so it can
+      // be an axis coordinate or a range component ($m[0|$x], $r[$i[0]:2],
+      // V0:$n). On its own it is just the reference.
+      pushNumber( reference as Reference, "", false )
 
       if ( subscriptStart ) {
         subscriptStack.push( reference )
@@ -362,9 +365,10 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
 
     if ( !match ) {
       const tail = str[0]
-      // Straight after a subscript closed: another `]` closes the enclosing
-      // subscript ($a[$b[0]]), and a comma carries the list on ($r[0],7).
-      if ( afterSubscript && tail == GGG.SubscriptEnd && subscriptStack.length ) {
+      // A `]` with no value before it closes the open subscript: straight after
+      // another one closed ($a[$b[0]]) or after a trailing symbol ($r[1:]).
+      // Straight after a subscript closed, a comma carries the list on ($r[0],7).
+      if ( tail == GGG.SubscriptEnd && subscriptStack.length ) {
         str = str.substring(1)
         closeSubscript()
         continue
@@ -375,9 +379,9 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
         str = str.substring(1)
         continue
       }
-      // A nested subscript just closed inside another one: its reference is the
-      // number before this separator ($r[$i[0]:2]), so no blank goes in.
-      if ( afterSubscript && subscriptStack.length && (
+      // A subscript just closed: its reference is the number before this
+      // separator ($r[$i[0]:2], V$r[0]:5), so no blank goes in.
+      if ( afterSubscript && (
         tail == GGG.Range ||
         tail == GGG.Uninclusive ||
         tail == GGG.Multiplier ||
@@ -441,8 +445,13 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     } else {
       finishExpression()
     }
-  } 
+  }
 
+  // An unterminated subscript ($r[1) still ends with its reference: close every
+  // one still open, which also returns the outer expression it sits in.
+  while ( subscriptStack.length ) {
+    closeSubscript()
+  }
   finishExpression()
 
   return [ data, str ]

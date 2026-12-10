@@ -58,6 +58,19 @@ namespace ggg {
     std::vector<Number> numbers;
     std::vector<Char> symbols;
 
+    // References written into the compound (V$r, V0:$n, V$x|$y). Each holds a
+    // placeholder in numbers at `at` and is read when the compound is emitted:
+    // a lone reference then streams straight from its register, and one inside
+    // a range or axes fills its slot with every value it yields.
+    struct PendingReference {
+      size_t at;
+      String name;
+      bool hasSub;
+      bool offset;
+      String sub;
+    };
+    std::vector<PendingReference> refs;
+
     unsigned long hexAccum;
     Index hexDigit;
     Index hexDigitCount;
@@ -414,6 +427,13 @@ namespace ggg {
     }
 
     void parseAfterZero( Char _char ) {
+      if ( _char == GGG::Reference ) {
+        // As in parseData: a reference after "0" or "0:" (V0:$n) is a value.
+        finishNumber();
+        state.expressionMode = GGG::Encoding;
+        parseEncoding( _char );
+        return;
+      }
       switch( toupper( _char ) ) {
         case HexNumber: startHex( 0, false ); break;
         case HexList1: startHex( 1, false ); break;
@@ -481,6 +501,12 @@ namespace ggg {
           // same code (an implicit list): "1.2.3" is 1.2 then .3.
           finishCompound();
           resetEncoding();
+          parseEncoding( _char );
+        } else if ( _char == GGG::Reference ) {
+          // A reference is a value too, after a range symbol or axis (V0:$n,
+          // V1|$x) as anywhere: complete any number, then start it in place.
+          finishNumber();
+          state.expressionMode = GGG::Encoding;
           parseEncoding( _char );
         } else {
           bufferAppend( _char );
@@ -559,17 +585,19 @@ namespace ggg {
       parseEndOfNumber( _char );             // handle space/comma/range terminator
     }
 
+    // A finished reference joins the compound as one value, so it can be a range
+    // bound or an axis (V0:$n, V$x|$y) like any number. What it reads is
+    // resolved when the compound is emitted (emitCompound).
     void finishReference() {
       state.expressionMode = GGG::Encoding;
-      if ( !state.argBuffer.empty() ) {
-        if ( state.refHasSub && state.refOffset ) {
-          resolveOffsetSubscript( state.argBuffer, state.refSub );
-        } else if ( state.refHasSub ) {
-          resolveReferenceSubscript( state.argBuffer, state.refSub );
-        } else {
-          resolveReference( state.argBuffer );
-        }
+      // As pushCompoundNumber: with no separator before it, a value starts a new
+      // compound ($r[0]$r).
+      if ( !state.numbers.empty() && state.symbols.size() < state.numbers.size() ) {
+        emitCompound();
       }
+      state.refs.push_back( typename MachineStateT<T>::PendingReference{
+        state.numbers.size(), state.argBuffer, state.refHasSub, state.refOffset, state.refSub } );
+      state.numbers.push_back( Number( 0 ) );
       state.argBuffer.clear();
       state.refSub.clear();
       state.refInSub = false;
@@ -616,10 +644,6 @@ namespace ggg {
         Number val;
         if ( reg->readScalarChecked( (Index) at, val ) ) fn( val );
       } );
-    }
-
-    void resolveReference( const String & name ) {
-      forEachReferenceValue( name, false, false, String(), [&]( Number v ) { dataAppend( v ); } );
     }
 
     // One subscript axis as every plain axis it stands for. Any component of an
@@ -813,16 +837,6 @@ namespace ggg {
       }
     }
 
-    // Resolve $name[subscript]: read the value of every cell it names.
-    void resolveReferenceSubscript( const String & name, const String & sub ) {
-      forEachReferenceValue( name, true, false, sub, [&]( Number v ) { dataAppend( v ); } );
-    }
-
-    // Resolve $name@[subscript]: an OFFSET reference, yielding the flat offset
-    // of every cell $name[subscript] would read.
-    void resolveOffsetSubscript( const String & name, const String & sub ) {
-      forEachReferenceValue( name, true, true, sub, [&]( Number v ) { dataAppend( v ); } );
-    }
 
     void parseHex( Char _char ) {
       bool wasHex = false;
@@ -913,9 +927,12 @@ namespace ggg {
     // adjacency guard can flush without re-running finishNumber.
     void emitCompound() {
       if ( state.numbers.empty() && state.symbols.empty() ) {
+        state.refs.clear();
         return;
       }
-      if ( state.numbers.size() == 1 && state.symbols.empty() ) {
+      if ( !state.refs.empty() ) {
+        emitReferenceCompound();
+      } else if ( state.numbers.size() == 1 && state.symbols.empty() ) {
         // Plain bare number -- no range / axis modifiers.
         dataAppend( state.numbers[0] );
       } else {
@@ -934,6 +951,64 @@ namespace ggg {
       }
       state.numbers.clear();
       state.symbols.clear();
+      state.refs.clear();
+    }
+
+    // A compound holding references. A lone reference streams its values straight
+    // from the register. Otherwise each reference's values fill the slot it was
+    // written in, one axis per value (Solve.expandAxisReferences), and the axes
+    // are walked register-less as emitCompound's expansion walks them.
+    void emitReferenceCompound() {
+      if ( state.numbers.size() == 1 && state.symbols.empty() ) {
+        const auto & ref = state.refs[0];
+        forEachReferenceValue( ref.name, ref.hasSub, ref.offset, ref.sub,
+                               [&]( Number v ) { dataAppend( v ); } );
+        return;
+      }
+      std::vector<std::vector<Number>> slots;
+      for ( Number v : state.numbers ) slots.push_back( std::vector<Number>{ v } );
+      for ( const auto & ref : state.refs ) {
+        std::vector<Number> & values = slots[ ref.at ];
+        values.clear();
+        forEachReferenceValue( ref.name, ref.hasSub, ref.offset, ref.sub,
+                               [&]( Number v ) { values.push_back( v ); } );
+      }
+      // Split at '|' exactly where buildAxes would: numbers[i] opens a new axis
+      // when the symbol before it (symbols[i-1]) is NextAxis. An axis over
+      // numbers [a, b] keeps the symbols after each of its numbers, symbols[a..b];
+      // the last of those is its trailing symbol, which only an open range reads.
+      const std::vector<Char> & symbols = state.symbols;
+      const size_t n = state.numbers.size();
+      SubscriptSegment axes;
+      size_t a = 0;
+      for ( size_t i = 1; i <= n; i++ ) {
+        if ( i < n && !( i - 1 < symbols.size() && symbols[i-1] == GGG::NextAxis ) ) continue;
+        std::vector<std::vector<Number>> axisSlots( slots.begin() + a, slots.begin() + i );
+        std::vector<Char> axisSymbols;
+        for ( size_t k = a; k < i && k < symbols.size(); k++ ) axisSymbols.push_back( symbols[k] );
+        axes.push_back( expandAxis( axisSlots, axisSymbols ) );
+        a = i;
+      }
+      emitAxes( axes, axes.size() - 1, Number( 0 ) );
+    }
+
+    // Walk register-less axes from the last down to axis 0, appending the sum of
+    // one value from each (Solve.solveRangeAxes with no register). Stops, and
+    // returns false, once skipData ends the argument.
+    bool emitAxes( const SubscriptSegment & axes, size_t k, Number offset ) {
+      Number v;
+      for ( auto & axis : axes[k] ) {
+        CompoundExpansionT<T> expansion( AxisAlternatives{ axis } );
+        while ( expansion.next( v ) ) {
+          if ( k == 0 ) {
+            dataAppend( offset + v );
+            if ( state.skipData ) return false;
+          } else if ( !emitAxes( axes, k - 1, offset + v ) ) {
+            return false;
+          }
+        }
+      }
+      return true;
     }
 
     void finishArg() {

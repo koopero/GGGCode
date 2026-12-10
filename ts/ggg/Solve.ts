@@ -16,8 +16,8 @@ const isBlank = ( v ) => isUndefined( v ) || v === null || isNaN( v )
 const pinBlankEnd = ( a:RangeAxis ):RangeAxis =>
   isBlank( a.end ) ? { ...a, end: a.start, inclusive: true } : a
 
-// Inside a subscript any axis component may be a reference ($m[0|$x],
-// $r[$i:2]). These are the slots it can fill, in the order references expand.
+// Any axis component may be a reference ($m[0|$x], $r[$i:2], V0:$n). These
+// are the slots it can fill, in the order references expand.
 const AXIS_SLOTS = [ "start", "end", "step", "count", "multiplier" ] as const
 const isReference = ( v ):v is Reference => !!v && typeof v === "object" && "register" in v
 
@@ -246,11 +246,13 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       const stride = strides[ index ]
 
       const hasDim = openDim !== undefined || !!register
-      for ( const val of solveOneAxis( axes[ index ], openDim !== undefined ? openDim : dim, hasDim, !!register, stride ) ) {
-        if ( index == 0 ) {
-          yield val + offset
-        } else {
-          yield* solveAxis( index - 1, val + offset )
+      for ( const axis of expandAxisReferences( axes[ index ] ) ) {
+        for ( const val of solveOneAxis( axis, openDim !== undefined ? openDim : dim, hasDim, !!register, stride ) ) {
+          if ( index == 0 ) {
+            yield val + offset
+          } else {
+            yield* solveAxis( index - 1, val + offset )
+          }
         }
       }
     }

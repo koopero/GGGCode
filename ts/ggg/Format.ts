@@ -67,9 +67,20 @@ export function FormatRangeAxes( data:RangeAxes, encoding?:EncodingArg ) : strin
 }
 
 export function FormatReference( data:Reference ) : string {
-  const { register, subscript } = data
+  const { register, subscript, offset } = data
+  const hasSubscript = isArray( subscript ) ? subscript.length > 0 : !!subscript
+  const at = offset ? GGG.At : ""
 
-  return `${GGG.Reference}${register}[${FormatData(subscript)}]`
+  return hasSubscript
+    ? `${GGG.Reference}${register}${at}[${FormatData(subscript)}]`
+    : `${GGG.Reference}${register}`
+}
+
+// An axis component: a number, or a reference written in its place (V0:$n).
+function FormatAxisSlot( value:any, encoding?:EncodingArg ) : string {
+  return isObject( value ) && "register" in value
+    ? FormatReference( value as Reference )
+    : FormatNumber( value, encoding )
 }
 
 export function FormatRangeAxis( data:RangeAxis, encoding?:EncodingArg ) : string {
@@ -83,7 +94,7 @@ export function FormatRangeAxis( data:RangeAxis, encoding?:EncodingArg ) : strin
   } = data
   let result = ""
 
-  result += FormatNumber( start, encoding )
+  result += FormatAxisSlot( start, encoding )
 
   if ( inclusive ) {
     result += GGG.Range
@@ -91,19 +102,19 @@ export function FormatRangeAxis( data:RangeAxis, encoding?:EncodingArg ) : strin
     result += GGG.Uninclusive
   }
 
-  result += FormatNumber( end, encoding )
+  result += FormatAxisSlot( end, encoding )
 
   if ( step ) {
     result += GGG.Range
-    result += FormatNumber( step, encoding )
+    result += FormatAxisSlot( step, encoding )
   } else if ( count ) {
     result += GGG.Count
-    result += FormatNumber( count, encoding )
+    result += FormatAxisSlot( count, encoding )
   }
 
   if ( isDefined( multiplier ) ) {
     result += GGG.Multiplier
-    result += FormatNumber( multiplier, encoding )
+    result += FormatAxisSlot( multiplier, encoding )
   }
 
   return result

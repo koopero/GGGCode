@@ -145,6 +145,17 @@ namespace ggg_conformance {
   static const double values_ref_nested_coord_outside[] = { 10.0, 11.0 };
   static const double values_ref_nested_coord_row[] = { 11.0, 13.0, 15.0 };
   static const double values_off_nested_coord[] = { 5.0 };
+  static const double values_ref_range_end[] = { 0.0, 1.0, 2.0 };
+  static const double values_ref_range_start[] = { 1.0, 2.0, 3.0 };
+  static const double values_ref_range_exclusive[] = { 0.0, 1.0 };
+  static const double values_ref_range_each[] = { 0.0, 1.0, 2.0, 0.0, 0.0, 1.0 };
+  static const double values_ref_range_count[] = { 0.0, 4.0 };
+  static const double values_ref_range_multiplier[] = { 10.0 };
+  static const double values_ref_range_register_end[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0 };
+  static const double values_ref_axes_sum[] = { 3.0 };
+  static const double values_ref_axes_each[] = { 3.0, 1.0, 2.0 };
+  static const double values_ref_after_value[] = { 5.0, 20.0, 10.0 };
+  static const double values_ref_in_list[] = { 1.0, 2.0, 0.0, 1.0, 5.0 };
   static const double values_unicode_snowman[] = { 9731.0 };
   static const double values_unicode_cjk[] = { 20320.0 };
   static const double values_unicode_greek[] = { 945.0 };
@@ -341,6 +352,18 @@ namespace ggg_conformance {
     { "ref_nested_coord_row", "P10 V$m[$i[2]|0:]\n", "OK", 1u, values_ref_nested_coord_row, 3, nullptr, false, nullptr, 0 },
     { "ref_nested_unknown", "P10 V$m[0|$nope]\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "off_nested_coord", "P10 V$m@[$i[2]|$i[0]]\n", "OK", 1u, values_off_nested_coord, 1, nullptr, false, nullptr, 0 },
+    { "ref_range_end", "P10 V0:$i[0]\n", "OK", 1u, values_ref_range_end, 3, nullptr, false, nullptr, 0 },
+    { "ref_range_start", "P10 V$i[2]:3\n", "OK", 1u, values_ref_range_start, 3, nullptr, false, nullptr, 0 },
+    { "ref_range_exclusive", "P10 V0>$i[0]\n", "OK", 1u, values_ref_range_exclusive, 2, nullptr, false, nullptr, 0 },
+    { "ref_range_each", "P10 V0:$i\n", "OK", 1u, values_ref_range_each, 6, nullptr, false, nullptr, 0 },
+    { "ref_range_count", "P10 V0:4/$i[0]\n", "OK", 1u, values_ref_range_count, 2, nullptr, false, nullptr, 0 },
+    { "ref_range_multiplier", "P10 V$i[0]*5\n", "OK", 1u, values_ref_range_multiplier, 1, nullptr, false, nullptr, 0 },
+    { "ref_range_register_end", "P10 V1:$r[0]\n", "OK", 1u, values_ref_range_register_end, 10, nullptr, false, nullptr, 0 },
+    { "ref_axes_sum", "P10 V$i[2]|$i[0]\n", "OK", 1u, values_ref_axes_sum, 1, nullptr, false, nullptr, 0 },
+    { "ref_axes_each", "P10 V1|$i\n", "OK", 1u, values_ref_axes_each, 3, nullptr, false, nullptr, 0 },
+    { "ref_range_unknown", "P10 V0:$nope\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "ref_after_value", "P10 V5$r[1]$r[0]\n", "OK", 1u, values_ref_after_value, 3, nullptr, false, nullptr, 0 },
+    { "ref_in_list", "P10 V1,$i,5\n", "OK", 1u, values_ref_in_list, 5, nullptr, false, nullptr, 0 },
     { "unicode_snowman", "P10 V☃\n", "OK", 1u, values_unicode_snowman, 1, nullptr, false, nullptr, 0 },
     { "unicode_cjk", "P10 V你\n", "OK", 1u, values_unicode_cjk, 1, nullptr, false, nullptr, 0 },
     { "unicode_greek", "P10 Vα\n", "OK", 1u, values_unicode_greek, 1, nullptr, false, nullptr, 0 },

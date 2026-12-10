@@ -91,8 +91,9 @@ P10 V$r[$i]       ; -> 30, 10, 20   (one index per value)
 [ref_nested_index](cases.md#ref_nested_index). Subscripts take ranges and multi-axis too
 (`$r[0:2]`, `$r[a|b]`), and `$name@[...]` yields flat *offsets* instead of values — see the
 [references](cases.md#references) and [offset](cases.md#offset) tags. A reference can stand
-anywhere a number can inside a subscript: an index, a range end, step or count, or one axis of
-a coordinate (`$m[0|$y]`, `$r[$a:$b]`).
+anywhere a number can: inside a subscript as an index, a range end, step or count, or one axis
+of a coordinate (`$m[0|$y]`, `$r[$a:$b]`); and in a plain value list as a range bound or axis
+(`V0:$n` counts up to the value in `n`) — see [ref_range_end](cases.md#ref_range_end).
 
 ---
 

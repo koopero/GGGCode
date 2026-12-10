@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-183 cases across 33 tags.
+195 cases across 33 tags.
 
 ## Tags
 
@@ -27,15 +27,15 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [lists](#lists) (11)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
-- [multiaxis](#multiaxis) (4)
+- [multiaxis](#multiaxis) (6)
 - [normalized](#normalized) (2)
 - [offset](#offset) (12)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (15)
+- [ranges](#ranges) (23)
 - [reference](#reference) (2)
-- [references](#references) (38)
+- [references](#references) (50)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
@@ -2308,6 +2308,32 @@ P10 V1|2*10|3*100
 - values: `[321]`
 - needs: `gggpx`
 
+### ref_axes_sum
+
+References can be the axes of a top-level compound.
+
+```
+P10 V$i[2]|$i[0]
+```
+
+![ref_axes_sum: 3](img/ref_axes_sum.svg)
+
+- values: `[3]`
+- needs: `gggpx`
+
+### ref_axes_each
+
+A reference yielding several values on an axis gives one sum per value.
+
+```
+P10 V1|$i
+```
+
+![ref_axes_each: 3, 1, 2](img/ref_axes_each.svg)
+
+- values: `[3,1,2]`
+- needs: `gggpx`
+
 ### unicode_range_multi
 
 Unicode code points combine on multiple axes.
@@ -3013,6 +3039,108 @@ P10 V1:
 - values: `[1]`
 - needs: `gggpx`
 
+### ref_range_end
+
+A reference can be the end of a top-level range.
+
+```
+P10 V0:$i[0]
+```
+
+![ref_range_end: 0, 1, 2](img/ref_range_end.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### ref_range_start
+
+A reference can be the start of a top-level range.
+
+```
+P10 V$i[2]:3
+```
+
+![ref_range_start: 1, 2, 3](img/ref_range_start.svg)
+
+- values: `[1,2,3]`
+- needs: `gggpx`
+
+### ref_range_exclusive
+
+An exclusive range stops before the referenced end.
+
+```
+P10 V0>$i[0]
+```
+
+![ref_range_exclusive: 0, 1](img/ref_range_exclusive.svg)
+
+- values: `[0,1]`
+- needs: `gggpx`
+
+### ref_range_each
+
+A reference yielding several values gives one range per value.
+
+```
+P10 V0:$i
+```
+
+![ref_range_each: 0, 1, 2, 0, 0, 1](img/ref_range_each.svg)
+
+- values: `[0,1,2,0,0,1]`
+- needs: `gggpx`
+
+### ref_range_count
+
+A reference can be a range's count.
+
+```
+P10 V0:4/$i[0]
+```
+
+![ref_range_count: 0, 4](img/ref_range_count.svg)
+
+- values: `[0,4]`
+- needs: `gggpx`
+
+### ref_range_multiplier
+
+A reference can be the multiplied value.
+
+```
+P10 V$i[0]*5
+```
+
+![ref_range_multiplier: 10](img/ref_range_multiplier.svg)
+
+- values: `[10]`
+- needs: `gggpx`
+
+### ref_range_register_end
+
+A subscripted reference can end a range.
+
+```
+P10 V1:$r[0]
+```
+
+![ref_range_register_end: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10](img/ref_range_register_end.svg)
+
+- values: `[1,2,3,4,5,6,7,8,9,10]`
+- needs: `gggpx`
+
+### ref_range_unknown
+
+A range ending at an unknown register yields nothing.
+
+```
+P10 V0:$nope
+```
+
+- values: `[]`
+- needs: `gggpx`
+
 ### unicode_range
 
 A Unicode character can be the start of a range.
@@ -3511,6 +3639,156 @@ P10 V$m@[$i[2]|$i[0]]
 ```
 
 - values: `[5]`
+- needs: `gggpx`
+
+### ref_range_end
+
+A reference can be the end of a top-level range.
+
+```
+P10 V0:$i[0]
+```
+
+![ref_range_end: 0, 1, 2](img/ref_range_end.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### ref_range_start
+
+A reference can be the start of a top-level range.
+
+```
+P10 V$i[2]:3
+```
+
+![ref_range_start: 1, 2, 3](img/ref_range_start.svg)
+
+- values: `[1,2,3]`
+- needs: `gggpx`
+
+### ref_range_exclusive
+
+An exclusive range stops before the referenced end.
+
+```
+P10 V0>$i[0]
+```
+
+![ref_range_exclusive: 0, 1](img/ref_range_exclusive.svg)
+
+- values: `[0,1]`
+- needs: `gggpx`
+
+### ref_range_each
+
+A reference yielding several values gives one range per value.
+
+```
+P10 V0:$i
+```
+
+![ref_range_each: 0, 1, 2, 0, 0, 1](img/ref_range_each.svg)
+
+- values: `[0,1,2,0,0,1]`
+- needs: `gggpx`
+
+### ref_range_count
+
+A reference can be a range's count.
+
+```
+P10 V0:4/$i[0]
+```
+
+![ref_range_count: 0, 4](img/ref_range_count.svg)
+
+- values: `[0,4]`
+- needs: `gggpx`
+
+### ref_range_multiplier
+
+A reference can be the multiplied value.
+
+```
+P10 V$i[0]*5
+```
+
+![ref_range_multiplier: 10](img/ref_range_multiplier.svg)
+
+- values: `[10]`
+- needs: `gggpx`
+
+### ref_range_register_end
+
+A subscripted reference can end a range.
+
+```
+P10 V1:$r[0]
+```
+
+![ref_range_register_end: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10](img/ref_range_register_end.svg)
+
+- values: `[1,2,3,4,5,6,7,8,9,10]`
+- needs: `gggpx`
+
+### ref_axes_sum
+
+References can be the axes of a top-level compound.
+
+```
+P10 V$i[2]|$i[0]
+```
+
+![ref_axes_sum: 3](img/ref_axes_sum.svg)
+
+- values: `[3]`
+- needs: `gggpx`
+
+### ref_axes_each
+
+A reference yielding several values on an axis gives one sum per value.
+
+```
+P10 V1|$i
+```
+
+![ref_axes_each: 3, 1, 2](img/ref_axes_each.svg)
+
+- values: `[3,1,2]`
+- needs: `gggpx`
+
+### ref_range_unknown
+
+A range ending at an unknown register yields nothing.
+
+```
+P10 V0:$nope
+```
+
+- values: `[]`
+- needs: `gggpx`
+
+### ref_after_value
+
+A reference straight after a number or a subscript starts a new value.
+
+```
+P10 V5$r[1]$r[0]
+```
+
+- values: `[5,20,10]`
+- needs: `gggpx`
+
+### ref_in_list
+
+A reference sits in a comma list like any value.
+
+```
+P10 V1,$i,5
+```
+
+- values: `[1,2,0,1,5]`
 - needs: `gggpx`
 
 ## region

@@ -167,8 +167,8 @@ export type Command = CommandDescribed & {
 
 
 
-// Inside a subscript any of the numeric components may instead hold a
-// Reference ($m[0|$x], $r[$i:2]); Solve expands those to plain numbers first.
+// Any of the numeric components may instead hold a Reference ($m[0|$x],
+// $r[$i:2], V0:$n); Solve expands those to plain numbers first.
 export type RangeAxis = {
   start:number
   end:number

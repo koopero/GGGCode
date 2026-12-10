@@ -306,3 +306,97 @@
   tags: [ references, offset ]
   program: "P10 V$m@[$i[2]|$i[0]]"
   values: [ 5 ]
+
+# References as values of a top-level compound. Outside a subscript there is no
+# register to measure against, so a reference fills a range bound or an axis of
+# a register-less compound exactly as a number would (V0:$n, V1|$x): a lone end
+# pins, axes add coordinate-wise. A reference yielding several values gives one
+# range or sum per value.
+- name: ref_range_end
+  # $i[0] is 2: the range 0:2.
+  description: "A reference can be the end of a top-level range."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V0:$i[0]"
+  values: [ 0, 1, 2 ]
+
+- name: ref_range_start
+  description: "A reference can be the start of a top-level range."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V$i[2]:3"
+  values: [ 1, 2, 3 ]
+
+- name: ref_range_exclusive
+  description: "An exclusive range stops before the referenced end."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V0>$i[0]"
+  values: [ 0, 1 ]
+
+- name: ref_range_each
+  # i is 2,0,1: the ranges 0:2, 0:0 and 0:1 in turn.
+  description: "A reference yielding several values gives one range per value."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V0:$i"
+  values: [ 0, 1, 2, 0, 0, 1 ]
+
+- name: ref_range_count
+  description: "A reference can be a range's count."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V0:4/$i[0]"
+  values: [ 0, 4 ]
+
+- name: ref_range_multiplier
+  description: "A reference can be the multiplied value."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V$i[0]*5"
+  values: [ 10 ]
+
+- name: ref_range_register_end
+  # $r[0] is 10.
+  description: "A subscripted reference can end a range."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V1:$r[0]"
+  values: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ]
+
+- name: ref_axes_sum
+  # Register-less axes add: 1 + 2.
+  description: "References can be the axes of a top-level compound."
+  needs: [ gggpx ]
+  tags: [ references, multiaxis ]
+  program: "P10 V$i[2]|$i[0]"
+  values: [ 3 ]
+
+- name: ref_axes_each
+  description: "A reference yielding several values on an axis gives one sum per value."
+  needs: [ gggpx ]
+  tags: [ references, multiaxis ]
+  program: "P10 V1|$i"
+  values: [ 3, 1, 2 ]
+
+- name: ref_range_unknown
+  description: "A range ending at an unknown register yields nothing."
+  needs: [ gggpx ]
+  tags: [ references, ranges ]
+  program: "P10 V0:$nope"
+  values: []
+
+- name: ref_after_value
+  # No separator between them: each is its own value, in order.
+  description: "A reference straight after a number or a subscript starts a new value."
+  needs: [ gggpx ]
+  tags: [ references ]
+  program: "P10 V5$r[1]$r[0]"
+  values: [ 5, 20, 10 ]
+
+- name: ref_in_list
+  description: "A reference sits in a comma list like any value."
+  needs: [ gggpx ]
+  tags: [ references ]
+  program: "P10 V1,$i,5"
+  values: [ 1, 2, 0, 1, 5 ]

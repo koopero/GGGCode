@@ -3430,6 +3430,258 @@
     "expected": "V5\nOK"
   },
   {
+    "name": "ref_range_end",
+    "description": "A reference can be the end of a top-level range.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V0:$i[0]",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK"
+  },
+  {
+    "name": "ref_range_start",
+    "description": "A reference can be the start of a top-level range.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V$i[2]:3",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3\nOK"
+  },
+  {
+    "name": "ref_range_exclusive",
+    "description": "An exclusive range stops before the referenced end.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V0>$i[0]",
+    "status": "OK",
+    "values": [
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1\nOK"
+  },
+  {
+    "name": "ref_range_each",
+    "description": "A reference yielding several values gives one range per value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V0:$i",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2,
+      0,
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2,0,0,1\nOK"
+  },
+  {
+    "name": "ref_range_count",
+    "description": "A reference can be a range's count.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V0:4/$i[0]",
+    "status": "OK",
+    "values": [
+      0,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,4\nOK"
+  },
+  {
+    "name": "ref_range_multiplier",
+    "description": "A reference can be the multiplied value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V$i[0]*5",
+    "status": "OK",
+    "values": [
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10\nOK"
+  },
+  {
+    "name": "ref_range_register_end",
+    "description": "A subscripted reference can end a range.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V1:$r[0]",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,4,5,6,7,8,9,10\nOK"
+  },
+  {
+    "name": "ref_axes_sum",
+    "description": "References can be the axes of a top-level compound.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "multiaxis"
+    ],
+    "program": "P10 V$i[2]|$i[0]",
+    "status": "OK",
+    "values": [
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V3\nOK"
+  },
+  {
+    "name": "ref_axes_each",
+    "description": "A reference yielding several values on an axis gives one sum per value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "multiaxis"
+    ],
+    "program": "P10 V1|$i",
+    "status": "OK",
+    "values": [
+      3,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V3,1,2\nOK"
+  },
+  {
+    "name": "ref_range_unknown",
+    "description": "A range ending at an unknown register yields nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "P10 V0:$nope",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "\nOK"
+  },
+  {
+    "name": "ref_after_value",
+    "description": "A reference straight after a number or a subscript starts a new value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references"
+    ],
+    "program": "P10 V5$r[1]$r[0]",
+    "status": "OK",
+    "values": [
+      5,
+      20,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V5,20,10\nOK"
+  },
+  {
+    "name": "ref_in_list",
+    "description": "A reference sits in a comma list like any value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references"
+    ],
+    "program": "P10 V1,$i,5",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      0,
+      1,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,0,1,5\nOK"
+  },
+  {
     "name": "unicode_snowman",
     "description": "A Unicode character decodes to its code point.",
     "needs": [
