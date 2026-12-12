@@ -218,7 +218,50 @@ T10 L"p"
 T0
 T11 R"p"          ; -> 42
 ```
-→ [flow_define_run](cases.md#flow_define_run). More under the [flow](cases.md#flow) tag.
+→ [flow_define_run](cases.md#flow_define_run).
+
+**Labels and jumps** work inside a block. `T20` marks a place and `T21` jumps to it,
+forward or back:
+
+```ggg
+T9 A1
+  T21 R"skip"
+  P10 V1
+  T20 L"skip"
+  P10 V2
+T0                ; -> 2
+```
+→ [jump_in_conditional_block](cases.md#jump_in_conditional_block).
+
+`T21` takes the same `A`/`Y`/`N` conditions as `T9`, so a conditional jump back is a loop:
+
+```ggg
+G30 L"n" S2
+T10 L"count"
+  T20 L"top"
+  P10 V$n[0]
+  G20 R"n" P0 Q"add" V1
+  G20 R"n" P1 V$n[0]
+  G20 R"n" P1 Q"lt" V3
+  T21 R"top" A$n[1]
+T0
+T11 R"count"      ; -> 0, 1, 2
+```
+→ [jump_back_loop](cases.md#jump_back_loop).
+
+A block here means a procedure run, the half of a conditional that ran, or one pass of
+an iteration. The rules:
+
+- **Only inside a block.** At the top level `T20` and `T21` fail: the program as it
+  streams in keeps no lines to jump back to.
+- **Only the block's own labels.** A label inside a nested block can't be a target,
+  so a jump never lands inside a block. If the label isn't found, `T21` fails with `F10`.
+- **The first matching label wins**, and with no condition `T21` always jumps.
+- **Loops are bounded.** Every line a loop runs counts against the machine's work
+  budget, so an endless loop stops with `F2`. See the
+  [runtime guide](runtime.md#blocks-labels-and-jumps).
+
+More under the [flow](cases.md#flow) tag.
 
 ---
 

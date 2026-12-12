@@ -130,6 +130,10 @@ T10 L"blink"
 Matrix and procedure registers are separate `NamedList` instances but share
 the same index/name addressing rule.
 
+`T20 L"x"` / `T21 R"x"` follow the same convention for labels: `L` names a
+place in the running block, `R` selects it. Labels are not registers. They
+belong to the block they appear in.
+
 ### Number and encoded-list formats
 
 | prefix | grouping | result |

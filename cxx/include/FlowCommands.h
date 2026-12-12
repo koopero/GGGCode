@@ -10,6 +10,8 @@
 //   ...           following lines are stored as raw source until the matching T0
 //   T0            end block: commit the body, pop the frame (T0 itself not saved)
 //   T11 R"name"   run a procedure: re-enqueue its source lines
+//   T20 L"x"      label a place in the running block
+//   T21 R"x"      jump to it: restart the block and pass over lines to the label
 //
 // The capture frame carries a depth counter so a nested T10/T0 pair is captured
 // as text rather than terminating the outer definition.
@@ -24,6 +26,8 @@ namespace ggg {
   constexpr const char* FlowConditional   = "T9";
   constexpr const char* FlowProcedureInit = "T10";
   constexpr const char* FlowAsyncExport   = "T12";
+  constexpr const char* FlowLabel         = "T20";
+  constexpr const char* FlowJump          = "T21";
 
   // Shared capture frame: buffers every command's raw source into `body`,
   // tracking nested block depth so an inner T0 does not close the outer frame.
@@ -254,6 +258,146 @@ namespace ggg {
     }
   };
   using Conditional = ConditionalT<>;
+
+  // --- Labels and jumps (T20 / T21) -------------------------------------
+  //
+  // Both live inside a block: a procedure run, the half of a conditional that
+  // ran, one iteration pass, one async fire. T20 L"x" marks a place; T21 R"x"
+  // restarts the block and passes over its lines up to the first T20 L"x" at
+  // the block's own depth, then carries on from there. One rule covers jumping
+  // back and jumping ahead. Only depth-0 labels match, so a jump can never land
+  // inside a nested block. At the top level there is no block -- the stream
+  // keeps no lines to search -- so both fail. Mirrors ts/gggtx/gggtxCommands.ts.
+
+  // The frame T21 leaves on the stack while the restarted block replays.
+  // Everything is passed over except a T20 at depth 0, which runs so its own
+  // hookFinish can compare names with the real parser (the gate only sees the
+  // command). Passed-over lines are free against the work budget. `alive` lets
+  // the end-of-block check tell whether this frame still exists without
+  // holding a pointer that may have been freed.
+  template <class T = DefaultTraits>
+  class SeekFrameT : public ControlFrameT<T> {
+  public:
+    String label;
+    int depth = 0;
+    std::shared_ptr<bool> alive = std::make_shared<bool>( true );
+    SeekFrameT( const String & _label ) : label( _label ) {}
+    ~SeekFrameT() override { *alive = false; }
+    bool free() const override { return true; }
+    bool seeksLabel( const String & name ) const override { return name == label; }
+    CommandDecision beforeCommand( MachineT<T> &, const CommandViewT<T> & view ) override {
+      if ( view.command == FlowBlockEnd ) {
+        if ( depth ) depth--;
+        return CommandDecision::Skip;
+      }
+      if ( view.command == FlowProcedureInit || view.command == FlowConditional ) {
+        depth++;
+        return CommandDecision::Skip;
+      }
+      if ( view.command == FlowLabel && depth == 0 ) return CommandDecision::Run;
+      return CommandDecision::Skip;
+    }
+  };
+  using SeekFrame = SeekFrameT<>;
+
+  // T20: a label. Run normally it only checks it is inside a block; run during
+  // a seek it ends the seek when its name is the one sought.
+  template <class T = DefaultTraits>
+  class LabelT : public CommandTypeT<T> {
+  public:
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    String label;
+    bool hasLabel = false;
+    LabelT() {
+      name = FlowLabel;
+      describe( "Label: a place in the running block that T21 can jump to" );
+      addArg( GGG::Alias, "label name", "", ArgumentKind::String );
+    }
+    void hookCommand() override { label.clear(); hasLabel = false; }
+    void hookString() override { if ( code == GGG::Alias ) { label = string; hasLabel = true; } }
+    void hookNumber() override {
+      if ( code == GGG::Alias ) { label = std::to_string( (long) number ); hasLabel = true; }
+    }
+    void hookFinish() override {
+      if ( !machine->currentBlock ) {
+        machine->outputFail( (Int) GGGFail::StackError );
+        return;
+      }
+      if ( hasLabel && !machine->frames.empty() && machine->frames.back()->seeksLabel( label ) ) {
+        machine->popFrame();
+      }
+    }
+  };
+  using Label = LabelT<>;
+
+  // T21: jump to a label in the running block. A/Y/N make it conditional, as
+  // on T9; with no condition it always jumps.
+  template <class T = DefaultTraits>
+  class JumpT : public CommandTypeT<T> {
+  public:
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    String label;
+    bool hasLabel, allTruthy, anyTruthy, noneTruthy, hasY;
+    JumpT() {
+      name = FlowJump;
+      describe( "Jump to a label in the running block; A/Y/N make it conditional" );
+      addArg( GGG::Register, "label to jump to" );
+      addArg( 'A', "only if all values are truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( 'Y', "only if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( 'N', "only if no value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+    }
+    void hookCommand() override {
+      label.clear(); hasLabel = false;
+      allTruthy = true; anyTruthy = false; noneTruthy = true; hasY = false;
+    }
+    void hookString() override { if ( code == GGG::Register ) { label = string; hasLabel = true; } }
+    void hookNumber() override {
+      bool truthy = number != 0;
+      if ( code == 'A' ) allTruthy = allTruthy && truthy;
+      else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
+      else if ( code == 'N' ) noneTruthy = noneTruthy && !truthy;
+      else if ( code == GGG::Register ) { label = std::to_string( (long) number ); hasLabel = true; }
+    }
+    void hookFinish() override {
+      MachineT<T> * m = machine;
+      if ( !m->currentBlock ) {
+        m->outputFail( (Int) GGGFail::StackError );
+        return;
+      }
+      const bool holds = allTruthy && ( !hasY || anyTruthy ) && noneTruthy;
+      if ( !holds ) return;
+      if ( !hasLabel ) {
+        m->outputFail( (Int) GGGFail::LabelNotFound );
+        return;
+      }
+      auto * frame = new SeekFrameT<T>( label );
+      std::shared_ptr<bool> alive = frame->alive;
+      // Runs once the restarted block has replayed. A seek still on the stack
+      // never met its label.
+      auto notFound = [m, frame, alive]() {
+        if ( !*alive ) return;
+        for ( size_t i = 0; i < m->frames.size(); i++ ) {
+          if ( m->frames[i] == frame ) {
+            delete frame;
+            m->frames.erase( m->frames.begin() + i );
+            break;
+          }
+        }
+        m->outputFail( (Int) GGGFail::LabelNotFound );
+      };
+      if ( m->restartBlock( notFound ) ) m->pushFrame( frame );
+      else delete frame;
+    }
+  };
+  using Jump = JumpT<>;
 
   // T11: run a procedure by name; re-enqueues its captured source lines.
   // T12: export a procedure as asynchronous. The body is not run here -- it is

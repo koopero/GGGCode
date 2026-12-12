@@ -112,6 +112,8 @@ export enum GGGFail {
   // A program, line, value stream or buffer went past one of the machine's
   // limits; the run stops there.
   LimitExceeded = 9,
+  // A T21 jump named a label its block does not have.
+  LabelNotFound = 10,
 }
 
 export type CommandArgDescribed = {

@@ -193,7 +193,7 @@ The core language (`ts/ggg/`) is data + dispatch only; behaviour comes from comm
 
 - **ggggx** — graphics / matrix buffers (init, read, write, blit)
 - **gggpx** — print / processing
-- **gggtx** — flow control (procedures, conditionals, iteration, async export)
+- **gggtx** — flow control (procedures, conditionals, iteration, labels and jumps, async export)
 - **gggdx** — structured protocol self-description (`D1` complete, `D2` basics, `D4` commands, `D5` enums, `D6` controls)
 
 `D2` returns `D-20` stable core grammar rules and `D-21` complete valid or

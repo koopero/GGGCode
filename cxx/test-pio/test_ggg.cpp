@@ -328,6 +328,8 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::ProcedureRunT<T>() );
       this->addCommand( new ggg::ConditionalT<T>() );
       this->addCommand( new ggg::AsyncExportT<T>() );
+      this->addCommand( new ggg::LabelT<T>() );
+      this->addCommand( new ggg::JumpT<T>() );
     }
     if ( subsystemMask & ggg_conformance::GGGGX ) {
       this->addCommand( new ggg::MatrixWriteT<T>() );
@@ -847,6 +849,8 @@ struct FlowMachine : public ggg::MachineT<ggg::FloatTraits> {
     addCommand( new ggg::BlockEndT<ggg::FloatTraits>() );
     addCommand( new ggg::ProcedureRunT<ggg::FloatTraits>() );
     addCommand( new ggg::ConditionalT<ggg::FloatTraits>() );
+    addCommand( new ggg::LabelT<ggg::FloatTraits>() );
+    addCommand( new ggg::JumpT<ggg::FloatTraits>() );
   }
 };
 
@@ -984,6 +988,63 @@ void test_references() {
   TEST_ASSERT_EQUAL_STRING( "\nOK\n", m.out.c_str() );
 
   delete mat;
+}
+
+// T20/T21 jumps. The language cases live in the corpus (cases/flow.yaml
+// jump_*); these pin the work budget, asserted identically in
+// ts-test/gggtxFlow.test.ts.
+void test_flow_jumps() {
+  // An endless jump loop terminates at the work budget.
+  {
+    FlowMachine m; m.setup();
+    m.limits.maxQueue = 10;
+    m.run( "T9 A1\nT20 L\"a\"\nP10 V1\nT21 R\"a\"\nT0\n" );
+    TEST_ASSERT_EQUAL_STRING(
+      "V1\nOK\nV1\nOK\nV1\nOK\nV1\nOK\nV1\nOK\nOK F2\n", m.out.c_str() );
+  }
+
+  // Lines passed over on the way to a label cost nothing: the 15 lines before
+  // the jump run once (15 of the budget); replayed and passed over, they would
+  // cost 32 more and trip a budget of 40.
+  {
+    FlowMachine m; m.setup();
+    m.limits.maxQueue = 40;
+    std::string program = "T9 A1\n";
+    for ( int i = 0; i < 15; i++ ) program += "P10 V9\n";
+    program += "T21 R\"end\"\n";
+    for ( int i = 0; i < 15; i++ ) program += "P10 V8\n";
+    program += "T20 L\"end\"\nP10 V2\nT0\n";
+    m.run( program );
+    std::string expected;
+    for ( int i = 0; i < 15; i++ ) expected += "V9\nOK\n";
+    expected += "V2\nOK\n";
+    TEST_ASSERT_EQUAL_STRING( expected.c_str(), m.out.c_str() );
+  }
+
+  // A jump in a procedure leaves the caller's remaining lines alone.
+  {
+    FlowMachine m; m.setup();
+    m.run( "T10 L\"p\"\nT21 R\"end\"\nP10 V1\nT20 L\"end\"\nT0\n"
+           "T9 A1\nT11 R\"p\"\nP10 V2\nT0\n" );
+    TEST_ASSERT_EQUAL_STRING( "V2\nOK\n", m.out.c_str() );
+  }
+
+  // A label that never comes ends the seek at the block's end with F10, and
+  // the machine carries on.
+  {
+    FlowMachine m; m.setup();
+    m.run( "T9 A1\nT21 R\"nope\"\nP10 V1\nT0\nP10 V2\n" );
+    TEST_ASSERT_EQUAL_STRING( "OK F10\nV2\nOK\n", m.out.c_str() );
+  }
+
+  // A procedure redefined while it runs keeps jumping in the body it started
+  // with: the block owns its lines.
+  {
+    FlowMachine m; m.setup();
+    m.run( "T10 L\"p\"\nT9 A1\nT10 L\"p\"\nP10 V9\nT0\nT0\n"
+           "T21 R\"end\"\nP10 V1\nT20 L\"end\"\nP10 V2\nT0\nT11 R\"p\"\n" );
+    TEST_ASSERT_EQUAL_STRING( "V2\nOK\n", m.out.c_str() );
+  }
 }
 
 // Flow control: T9 one-shot conditionals (A=all truthy, O=any truthy).
@@ -1247,6 +1308,7 @@ int main() {
   RUN_TEST(test_string_arg);
   RUN_TEST(test_references);
   RUN_TEST(test_flow_procedures);
+  RUN_TEST(test_flow_jumps);
   RUN_TEST(test_flow_conditionals);
   RUN_TEST(test_flow_iteration);
   RUN_TEST(test_sample);

@@ -261,3 +261,91 @@ describe( "gggtx iteration", () => {
     expect( out ).toEqual( "V1\nOK\nV2\nOK" )
   } )
 } )
+
+// T20/T21 jumps. The corpus holds the language cases (cases/flow.yaml jump_*);
+// these pin the work budget, which the corpus cannot express.
+describe( "gggtx jumps and the work budget", () => {
+  async function runJumps( program: string, maxQueue: number ): Promise<string> {
+    const machine = new Machine( {
+      commands: { ...PrintCommands, ...gggtxFlowCommands },
+      limits: { maxQueue },
+    } )
+    let out = ""
+    machine.on( "output", ( line: any ) => { out += Format( line ) } )
+    await machine.run( program )
+    return out
+  }
+
+  test( "an endless jump loop terminates at the work budget", async () => {
+    const out = await runJumps( [
+      "T9 A1",
+      'T20 L"a"',
+      "P10 V1",
+      'T21 R"a"',
+      "T0",
+    ].join( "\n" ), 10 )
+    expect( out ).toEqual( "V1\nOK\nV1\nOK\nV1\nOK\nV1\nOK\nV1\nOK\nOK F2\n" )
+  } )
+
+  test( "lines passed over on the way to a label cost nothing", async () => {
+    // A jump replays the block from its start. The 15 lines before the jump run
+    // once (15 of the budget); replayed and passed over, they would cost 32 more
+    // and trip a budget of 40.
+    const before = Array( 15 ).fill( "P10 V9" )
+    const after = Array( 15 ).fill( "P10 V8" )
+    const out = await runJumps( [
+      "T9 A1",
+      ...before,
+      'T21 R"end"',
+      ...after,
+      'T20 L"end"',
+      "P10 V2",
+      "T0",
+    ].join( "\n" ), 40 )
+    expect( out ).toEqual( "V9\nOK\n".repeat( 15 ) + "V2\nOK\n" )
+  } )
+
+  test( "a jump in a procedure leaves the caller's remaining lines alone", async () => {
+    const out = await runFlow( [
+      'T10 L"p"',
+      'T21 R"end"',
+      "P10 V1",
+      'T20 L"end"',
+      "T0",
+      "T9 A1",
+      'T11 R"p"',
+      "P10 V2",
+      "T0",
+    ].join( "\n" ) )
+    expect( out ).toEqual( "V2\nOK" )
+  } )
+
+  test( "a label that never comes fails at the block's end, and the machine carries on", async () => {
+    const out = await runFlow( [
+      "T9 A1",
+      'T21 R"nope"',
+      "P10 V1",
+      "T0",
+      "P10 V2",
+    ].join( "\n" ) )
+    expect( out ).toEqual( "OK F10\nV2\nOK" )
+  } )
+
+  test( "a procedure redefined while it runs keeps jumping in the body it started with", async () => {
+    const out = await runFlow( [
+      'T10 L"p"',
+      "T9 A1",
+      'T10 L"p"',
+      "P10 V9",
+      "T0",
+      "T0",
+      'T21 R"end"',
+      "P10 V1",
+      'T20 L"end"',
+      "P10 V2",
+      "T0",
+      'T11 R"p"',
+    ].join( "\n" ) )
+    expect( out ).toEqual( "V2\nOK" )
+  } )
+} )

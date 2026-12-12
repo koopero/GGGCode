@@ -8,22 +8,23 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-208 cases across 33 tags.
+219 cases across 34 tags.
 
 ## Tags
 
 - [async](#async) (6)
 - [blit](#blit) (29)
-- [conditionals](#conditionals) (14)
+- [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
 - [decimals](#decimals) (15)
 - [enum](#enum) (4)
 - [failure](#failure) (4)
 - [flip](#flip) (3)
-- [flow](#flow) (31)
+- [flow](#flow) (42)
 - [hex](#hex) (20)
 - [irrational](#irrational) (3)
-- [iteration](#iteration) (5)
+- [iteration](#iteration) (6)
+- [jumps](#jumps) (11)
 - [lists](#lists) (14)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
@@ -746,6 +747,22 @@ T0
 
 - values: `[]`
 - status: `OZ`
+- needs: `gggpx`, `gggtx`
+
+### jump_in_conditional_block
+
+A conditional's block is a block, so jumps work in it even in the top-level program.
+
+```
+T9 A1
+T21 R"skip"
+P10 V1
+T20 L"skip"
+P10 V2
+T0
+```
+
+- values: `[2]`
 - needs: `gggpx`, `gggtx`
 
 ## controls
@@ -1543,6 +1560,187 @@ T11 L"p"
 - status: `OZ`
 - needs: `gggpx`, `gggtx`
 
+### jump_forward
+
+T21 jumps ahead to a label, passing over the lines between.
+
+```
+T10 L"p"
+P10 V1
+T21 R"end"
+P10 V2
+T20 L"end"
+P10 V3
+T0
+T11 R"p"
+```
+
+- values: `[1,3]`
+- needs: `gggpx`, `gggtx`
+
+### jump_back_loop
+
+A conditional T21 back to a label is a loop.
+
+```
+T10 L"count"
+T20 L"top"
+P10 V$r[0]
+G20 R0 P0 Q"add" V1
+G20 R0 P1 V$r[0]
+G20 R0 P1 Q"lt" V12
+T21 R"top" A$r[1]
+T0
+T11 R"count"
+```
+
+- values: `[10,11]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
+### jump_condition_unmet
+
+A T21 whose condition does not hold does nothing.
+
+```
+T10 L"p"
+P10 V1
+T21 R"end" A0
+P10 V2
+T20 L"end"
+P10 V3
+T0
+T11 R"p"
+```
+
+- values: `[1,2,3]`
+- needs: `gggpx`, `gggtx`
+
+### jump_in_conditional_block
+
+A conditional's block is a block, so jumps work in it even in the top-level program.
+
+```
+T9 A1
+T21 R"skip"
+P10 V1
+T20 L"skip"
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_past_other_label
+
+Labels with other names are passed over on the way to the target.
+
+```
+T9 A1
+T21 R"b"
+T20 L"a"
+P10 V1
+T20 L"b"
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_in_iteration_pass
+
+Each iteration pass is its own block: a jump stays in its pass and keeps the pass's value.
+
+```
+T9 V1,2 R"it"
+T21 R"end"
+P10 V0
+T20 L"end"
+P10 V$it
+T0
+```
+
+- values: `[1,2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_skips_nested_label
+
+A label inside a nested block is not a target; the jump lands on the block's own label.
+
+```
+T10 L"p"
+T21 R"x"
+T9 A1
+T20 L"x"
+P10 V1
+T0
+T20 L"x"
+P10 V2
+T0
+T11 R"p"
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_label_not_found
+
+Jumping to a label the block does not have fails with F10.
+
+```
+T10 L"p"
+T21 R"nope"
+T0
+T11 R"p"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### jump_into_nested_block
+
+A jump cannot reach a label inside a nested block: F10.
+
+```
+T10 L"p"
+T21 R"x"
+T9 A1
+T20 L"x"
+T0
+T0
+T11 R"p"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### jump_top_level
+
+The top-level program is not a block: T21 there fails.
+
+```
+T21 R"x"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### label_top_level
+
+The top-level program is not a block: T20 there fails.
+
+```
+T20 L"x"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
 ## hex
 
 ### hex_1f
@@ -1913,6 +2111,205 @@ T0
 
 - values: `[10,7,30,10,8,30]`
 - needs: `gggpx`, `gggtx`
+
+### jump_in_iteration_pass
+
+Each iteration pass is its own block: a jump stays in its pass and keeps the pass's value.
+
+```
+T9 V1,2 R"it"
+T21 R"end"
+P10 V0
+T20 L"end"
+P10 V$it
+T0
+```
+
+- values: `[1,2]`
+- needs: `gggpx`, `gggtx`
+
+## jumps
+
+### jump_forward
+
+T21 jumps ahead to a label, passing over the lines between.
+
+```
+T10 L"p"
+P10 V1
+T21 R"end"
+P10 V2
+T20 L"end"
+P10 V3
+T0
+T11 R"p"
+```
+
+- values: `[1,3]`
+- needs: `gggpx`, `gggtx`
+
+### jump_back_loop
+
+A conditional T21 back to a label is a loop.
+
+```
+T10 L"count"
+T20 L"top"
+P10 V$r[0]
+G20 R0 P0 Q"add" V1
+G20 R0 P1 V$r[0]
+G20 R0 P1 Q"lt" V12
+T21 R"top" A$r[1]
+T0
+T11 R"count"
+```
+
+- values: `[10,11]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
+### jump_condition_unmet
+
+A T21 whose condition does not hold does nothing.
+
+```
+T10 L"p"
+P10 V1
+T21 R"end" A0
+P10 V2
+T20 L"end"
+P10 V3
+T0
+T11 R"p"
+```
+
+- values: `[1,2,3]`
+- needs: `gggpx`, `gggtx`
+
+### jump_in_conditional_block
+
+A conditional's block is a block, so jumps work in it even in the top-level program.
+
+```
+T9 A1
+T21 R"skip"
+P10 V1
+T20 L"skip"
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_past_other_label
+
+Labels with other names are passed over on the way to the target.
+
+```
+T9 A1
+T21 R"b"
+T20 L"a"
+P10 V1
+T20 L"b"
+P10 V2
+T0
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_in_iteration_pass
+
+Each iteration pass is its own block: a jump stays in its pass and keeps the pass's value.
+
+```
+T9 V1,2 R"it"
+T21 R"end"
+P10 V0
+T20 L"end"
+P10 V$it
+T0
+```
+
+- values: `[1,2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_skips_nested_label
+
+A label inside a nested block is not a target; the jump lands on the block's own label.
+
+```
+T10 L"p"
+T21 R"x"
+T9 A1
+T20 L"x"
+P10 V1
+T0
+T20 L"x"
+P10 V2
+T0
+T11 R"p"
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
+### jump_label_not_found
+
+Jumping to a label the block does not have fails with F10.
+
+```
+T10 L"p"
+T21 R"nope"
+T0
+T11 R"p"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### jump_into_nested_block
+
+A jump cannot reach a label inside a nested block: F10.
+
+```
+T10 L"p"
+T21 R"x"
+T9 A1
+T20 L"x"
+T0
+T0
+T11 R"p"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### jump_top_level
+
+The top-level program is not a block: T21 there fails.
+
+```
+T21 R"x"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### label_top_level
+
+The top-level program is not a block: T20 there fails.
+
+```
+T20 L"x"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
 
 ## lists
 

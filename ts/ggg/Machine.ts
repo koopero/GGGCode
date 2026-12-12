@@ -6,6 +6,14 @@ import NamedList, { NamedListItem } from "./NamedList"
 import { SolveOptions, Solve } from "./Solve"
 import type { EnumDomain } from "./EnumRepository"
 
+// One run of a body the machine queued: a procedure call, the half of a
+// conditional that ran, one pass of an iteration, one async fire. Its lines are
+// kept so the run can be restarted (T21 jumps). Host input belongs to no block:
+// the stream keeps no lines to go back to.
+export type Block = {
+  lines:string[]
+}
+
 type QueueItem = {
   callback?: () => void
   line?: Token
@@ -15,6 +23,9 @@ type QueueItem = {
   // both engines: C++ feeds host input straight to parse(), so its counter
   // never sees it either.
   work?: boolean
+  // The block this line is part of (machine-enqueued lines only). A callback
+  // tagged with a block is dropped when that block restarts.
+  block?: Block
 }
 
 type StackItem = {
@@ -23,6 +34,9 @@ type StackItem = {
   pointer?: QueueItem,
   capture?: string[],
   depth?: number,
+  // Lines dispatched while this frame is on top are passed over, not run, so
+  // they cost nothing against the work budget (the T21 label seek).
+  free?: boolean,
 }
 
 type gggRegister = NamedListItem
@@ -124,6 +138,8 @@ export default class Machine extends EventEmitter  {
   // catches a procedure that runs itself -- the total-work budget does. Reset
   // per drive (run/poll); mirrors the `processed` counter in C++ drainPending.
   queueWork:number = 0
+  // The block of the line now running; undefined for host input.
+  currentBlock:Block|undefined = undefined
   runningCommand:Command|null = null
   // Request id (the O<id> arg) echoed on this line's return so it can be
   // correlated; defaults to 1, which renders the terminator as OK.
@@ -249,7 +265,9 @@ export default class Machine extends EventEmitter  {
           continue
         }
 
-        if ( line && item.work && limits.maxQueue && ++this.queueWork > limits.maxQueue ) {
+        const top = this.stack[this.stack.length-1]
+        const free = !!( top && top.free )
+        if ( line && item.work && !free && limits.maxQueue && ++this.queueWork > limits.maxQueue ) {
           // Budget spent: drop the queued WORK and report, rather than letting a
           // self-running procedure spin forever. Callbacks are kept -- run()/poll()
           // resolve through a sentinel callback, so removing those would swap a
@@ -263,7 +281,14 @@ export default class Machine extends EventEmitter  {
           continue
         }
 
-        if ( line ) await this.execLine( line )
+        if ( line ) {
+          this.currentBlock = item.block
+          try {
+            await this.execLine( line )
+          } finally {
+            this.currentBlock = undefined
+          }
+        }
         this.queuePointer++
       }
     } finally {
@@ -289,18 +314,43 @@ export default class Machine extends EventEmitter  {
   // Splice parsed source lines into the queue so they run immediately after the
   // current item. Bounded by limits.maxQueue to keep recursion/queue growth in
   // check; on overflow the lines are dropped and a failure return is emitted.
-  enqueueLines( lines:string[] ) {
+  // The lines run as one block (see Block) unless the caller names the block.
+  enqueueLines( lines:string[], block:Block = { lines } ) : boolean {
     const { queue, queuePointer, limits } = this
     const parsed = ParseLines( lines.join( GGG.End ) )
-    const items:QueueItem[] = parsed.map( line => ( { line, work: true } ) )
+    const items:QueueItem[] = parsed.map( line => ( { line, work: true, block } ) )
     // Outstanding depth, not queue.length: consumed items are never removed from
     // the array (queuePointer just advances), so length is a lifetime total and
     // would cap a long session. Mirrors the C++ pending.size() check.
     if ( limits.maxQueue && ( queue.length - queuePointer ) + items.length > limits.maxQueue ) {
       this.outputFail( GGGFail.QueueOverflow )
-      return
+      return false
     }
     queue.splice( queuePointer + 1, 0, ...items )
+    return true
+  }
+
+  // Restart the block of the running line: drop what is left of it (its lines,
+  // and a check left by an earlier restart) and queue
+  // all of its lines again, to run next. `after` runs once they have. The
+  // block's remaining lines sit right after the current item (the queue runs
+  // depth-first), but they are found by identity, not position. Returns false
+  // when the running line belongs to no block (host input) or the queue is full.
+  restartBlock( after?: () => void ) : boolean {
+    const block = this.currentBlock
+    if ( !block ) return false
+    const { queue } = this
+    for ( let i = queue.length - 1; i > this.queuePointer; i-- ) {
+      if ( queue[i].block === block ) queue.splice( i, 1 )
+    }
+    if ( !this.enqueueLines( block.lines, block ) ) return false
+    if ( after ) {
+      let end = this.queuePointer + 1
+      while ( queue[end] && queue[end].block === block ) end++
+      // Tagged with the block, so a later restart drops it with the lines.
+      queue.splice( end, 0, { callback: after, block } )
+    }
+    return true
   }
 
   // Stop the run: drop every line queued after the current one, close any open
@@ -359,6 +409,9 @@ export default class Machine extends EventEmitter  {
     const bodyLines = ParseLines( body.join( GGG.End ) )
     const items:QueueItem[] = []
     values.forEach( ( value, pass ) => {
+      // Each pass is its own block, so a jump restarts only the pass it is in
+      // and the pass keeps its value.
+      const block:Block = { lines: body }
       if ( onPass ) items.push( { callback: () => onPass( pass, value ) } )
       if ( id !== undefined ) {
         const regId = id
@@ -366,7 +419,7 @@ export default class Machine extends EventEmitter  {
         items.push( { callback: () => this.setIterRegister( regId, value, regOffset ) } )
       }
       for ( const line of bodyLines ) {
-        items.push( { line, work: true } )
+        items.push( { line, work: true, block } )
       }
     } )
     if ( limits.maxQueue && ( queue.length - queuePointer ) + items.length > limits.maxQueue ) {

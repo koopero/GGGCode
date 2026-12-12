@@ -117,6 +117,8 @@ namespace ggg {
     List<TProcedure> *procedures = new List<TProcedure>();
     std::vector<PendingItem> pending;
     bool draining = false;
+    // The block of the line now running; null for host input.
+    BlockRef currentBlock;
 
     // Procedures exported as asynchronous (T12), fired by the host via poll().
     // Insertion-ordered: due procedures run in the order they were exported.
@@ -1367,14 +1369,46 @@ namespace ggg {
     // Queue procedure source lines to run after the current line. Inserting at
     // the front keeps nested calls (a body that runs another procedure) in the
     // right order, mirroring the TS splice-after-current. Bounded by maxQueue.
-    void enqueueLines( const std::vector<String> & lines ) {
-      if ( limits.maxQueue && (Int)( pending.size() + lines.size() ) > limits.maxQueue ) {
+    // The lines run as one block (see Block).
+    bool enqueueLines( const std::vector<String> & lines ) {
+      BlockRef block = std::make_shared<Block>();
+      block->lines = lines;
+      return enqueueBlock( block );
+    }
+
+    bool enqueueBlock( const BlockRef & block ) {
+      const size_t count = block->lines.size();
+      if ( limits.maxQueue && (Int)( pending.size() + count ) > limits.maxQueue ) {
         outputFail( (Int) GGGFail::QueueOverflow );
-        return;
+        return false;
       }
       std::vector<PendingItem> items;
-      for ( const String & l : lines ) items.push_back( { false, l, {} } );
+      for ( size_t i = 0; i < count; i++ ) items.push_back( { false, block, i, {} } );
       pending.insert( pending.begin(), items.begin(), items.end() );
+      return true;
+    }
+
+    // Restart the block of the running line: drop what is left of it (its
+    // lines, and a check left by an earlier restart) and queue all of its lines
+    // again, to run next. `after` runs once they have. Returns false when the
+    // running line belongs to no block (host input) or the queue is full.
+    // Mirrors the TS Machine.restartBlock.
+    bool restartBlock( std::function<void()> after ) {
+      BlockRef block = currentBlock;
+      if ( !block ) return false;
+      for ( size_t i = 0; i < pending.size(); ) {
+        if ( pending[i].block == block ) pending.erase( pending.begin() + i );
+        else i++;
+      }
+      if ( !enqueueBlock( block ) ) return false;
+      if ( after ) {
+        PendingItem check;
+        check.isCallback = true;
+        check.block = block;
+        check.callback = after;
+        pending.insert( pending.begin() + block->lines.size(), check );
+      }
+      return true;
     }
 
     // Run a captured body once per value, writing each value into the iteration
@@ -1387,11 +1421,15 @@ namespace ggg {
       std::vector<PendingItem> items;
       for ( Number v : values ) {
         if ( hasReg ) {
-          items.push_back( { true, "", [this, v, regByName, regName, regIndex, regOffset]() {
+          items.push_back( { true, nullptr, 0, [this, v, regByName, regName, regIndex, regOffset]() {
             this->setIterRegister( regByName, regName, regIndex, v, regOffset );
           } } );
         }
-        for ( const String & l : body ) items.push_back( { false, l, {} } );
+        // Each pass is its own block, so a jump restarts only the pass it is
+        // in and the pass keeps its value.
+        BlockRef block = std::make_shared<Block>();
+        block->lines = body;
+        for ( size_t i = 0; i < body.size(); i++ ) items.push_back( { false, block, i, {} } );
       }
       if ( limits.maxQueue && (Int)( pending.size() + items.size() ) > limits.maxQueue ) {
         outputFail( (Int) GGGFail::LoopOverflow );
@@ -1430,9 +1468,13 @@ namespace ggg {
       // the enqueueLines guard never trips on self-recursion -- a procedure that
       // runs itself would spin here forever, which on embedded means until
       // reset. (The TS queue accumulates instead, so its guard catches this.)
+      // Only lines count, as in TS (callbacks do no work of their own), and not
+      // lines a seek frame is passing over.
       Index processed = 0;
       while ( !pending.empty() ) {
-        if ( limits.maxQueue && ++processed > limits.maxQueue ) {
+        const bool free = pending.front().isCallback
+          || ( !frames.empty() && frames.back()->free() );
+        if ( !free && limits.maxQueue && ++processed > limits.maxQueue ) {
           pending.clear();
           outputFail( (Int) GGGFail::QueueOverflow );
           break;
@@ -1442,8 +1484,10 @@ namespace ggg {
         if ( item.isCallback ) {
           if ( item.callback ) item.callback();
         } else {
-          String line = item.line + (char) GGG::End;
+          String line = item.line() + (char) GGG::End;
+          currentBlock = item.block;
           for ( Char c : line ) parse( c );
+          currentBlock = nullptr;
         }
       }
       draining = false;

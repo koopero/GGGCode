@@ -3,6 +3,7 @@
 #include "./List.h"
 #include <cctype>
 #include <functional>
+#include <memory>
 
 namespace ggg {
   template <class T> class MachineT;
@@ -33,6 +34,12 @@ namespace ggg {
     virtual ~ControlFrameT() {}
     virtual CommandDecision beforeCommand( MachineT<T>&, const CommandViewT<T>& ) = 0;
     virtual void captureLine( const String& ) {}
+    // Lines dispatched while this frame is on top are passed over, not run, so
+    // they cost nothing against the work budget (the T21 label seek).
+    virtual bool free() const { return false; }
+    // True for a T21 seek frame looking for this label: T20 asks, rather than
+    // casting, so the build needs no RTTI.
+    virtual bool seeksLabel( const String& ) const { return false; }
   };
   using ControlFrame = ControlFrameT<>;
 
@@ -43,13 +50,27 @@ namespace ggg {
     std::vector<String> lines;
   };
 
-  // An item in the machine's pending queue: either a source line to re-feed
-  // through the parser, or a callback (used to set the iteration register
-  // between loop-body copies). Mirrors the TS QueueItem { line | callback }.
+  // One run of a body the machine queued: a procedure call, the half of a
+  // conditional that ran, one pass of an iteration, one async fire. It owns its
+  // lines so the run can be restarted (T21 jumps) even if T10 redefines the
+  // procedure meanwhile. Host input belongs to no block: the stream keeps no
+  // lines to go back to. Mirrors the TS Block.
+  struct Block {
+    std::vector<String> lines;
+  };
+  using BlockRef = std::shared_ptr<Block>;
+
+  // An item in the machine's pending queue: either line `index` of `block`, to
+  // re-feed through the parser, or a callback (setting the iteration register
+  // between loop-body copies; the end-of-seek check after a T21 restart). A
+  // callback tagged with a block is dropped when that block restarts. Mirrors
+  // the TS QueueItem { line | callback }.
   struct PendingItem {
     bool isCallback = false;
-    String line;
+    BlockRef block;
+    size_t index = 0;
     std::function<void()> callback;
+    const String & line() const { return block->lines[index]; }
   };
 
   // A procedure exported as asynchronous (T12), fired by the host through

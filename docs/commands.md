@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +140 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +147 more
 
 ### P13
 
@@ -22,7 +22,7 @@ Print data as comment string.
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +20 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +29 more
 
 ### T1
 
@@ -41,7 +41,7 @@ Arguments:
 | `R` | `reference` | `gggtx.procedure` |  | procedure to (re)define (index or name) |
 | `L` | `string` |  |  | name to give the procedure |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +4 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +10 more
 
 ### T11
 
@@ -53,7 +53,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `gggtx.procedure` |  | procedure to run (index or name) |
 
-Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select)
+Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +5 more
 
 ### T12
 
@@ -68,6 +68,33 @@ Arguments:
 | `G` | `number` |  |  | run count; omit for unbounded, 0 cancels |
 
 Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown)
+
+### T20
+
+Label: a place in the running block that T21 can jump to
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `L` | `string` |  |  | label name |
+
+Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_into_nested_block](cases.md#jump_into_nested_block), +1 more
+
+### T21
+
+Jump to a label in the running block; A/Y/N make it conditional
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `data` |  |  | label to jump to |
+| `A` | `number` |  | `comma-list:number;one-or-more` | only if all values are truthy |
+| `Y` | `number` |  | `comma-list:number;one-or-more` | only if any value is truthy |
+| `N` | `number` |  | `comma-list:number;one-or-more` | only if no value is truthy |
+
+Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_label_not_found](cases.md#jump_label_not_found), +2 more
 
 ### T9
 
@@ -84,7 +111,7 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | iteration matrix register (name or index) |
 | `P` | `number` |  |  | scalar offset in the iteration register |
 
-Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), [cond_none_false](cases.md#cond_none_false), +8 more
+Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), [cond_none_false](cases.md#cond_none_false), +13 more
 
 ## ggggx — graphics / matrix buffers
 
@@ -145,7 +172,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), [op_clamp_index](cases.md#op_clamp_index), +11 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), +12 more
 
 ### G25
 
@@ -394,4 +421,5 @@ Every command returns a control line. By default it is `OK` (an `O`-prefixed oka
 | `F7` | BadOperator |
 | `F8` | BlitFailed |
 | `F9` | LimitExceeded |
+| `F10` | LabelNotFound |
 

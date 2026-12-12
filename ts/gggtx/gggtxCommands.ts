@@ -14,6 +14,8 @@ export enum gggtxCodes {
   ProcedureInit = `${gggtxFlowPrefix}10`,
   ProcedureRun = `${gggtxFlowPrefix}11`,
   AsyncExport = `${gggtxFlowPrefix}12`,
+  Label = `${gggtxFlowPrefix}20`,
+  Jump = `${gggtxFlowPrefix}21`,
 }
 
 // --- Flow control: procedures via the command gate ---------------------
@@ -127,6 +129,36 @@ const ProcedureInitCommand : Command = {
 // none), whose block a T1 at its own depth splits: the lines before T1 run when
 // the condition holds, the lines after it when it doesn't. The body is always
 // captured first (so nested blocks compose).
+// The A/Y/N condition shared by T9 and T21: A = all values truthy, Y = any,
+// N = none. Each code given is ANDed with the others; a code not given is null.
+const conditionArgs = {
+  "A": { description: "only if all values are truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+  "Y": { description: "only if any value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+  "N": { description: "only if no value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+}
+
+const conditionReset = ( state:any ) => {
+  state.condA = null
+  state.condY = null
+  state.condN = null
+}
+
+// Fold one value into the condition; true if the code was a condition code.
+const conditionValue = ( state:any, code:string|undefined, value:any ) : boolean => {
+  const truthy = ( typeof value === "number" ) && value !== 0
+  if ( code === "A" ) state.condA = ( state.condA === null ? true : state.condA ) && truthy
+  else if ( code === "Y" ) state.condY = ( state.condY === null ? false : state.condY ) || truthy
+  else if ( code === "N" ) state.condN = ( state.condN === null ? true : state.condN ) && !truthy
+  else return false
+  return true
+}
+
+const conditionGiven = ( state:any ) =>
+  state.condA !== null || state.condY !== null || state.condN !== null
+
+const conditionHolds = ( state:any ) =>
+  ( state.condA ?? true ) && ( state.condY ?? true ) && ( state.condN ?? true )
+
 const ConditionalCommand : Command = {
   description: "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise",
   args: {
@@ -139,20 +171,15 @@ const ConditionalCommand : Command = {
   },
   [Hooks.Command]: ( args ) => {
     const { state } = args
-    state.condA = null
-    state.condY = null
-    state.condN = null
+    conditionReset( state )
     state.iterValues = []
     state.iterReg = undefined
     state.iterOffset = 0
   },
   [Hooks.Value]: ( args ) => {
     const { state, code, value } = args
-    const truthy = ( typeof value === "number" ) && value !== 0
-    if ( code === "A" ) state.condA = ( state.condA === null ? true : state.condA ) && truthy
-    else if ( code === "Y" ) state.condY = ( state.condY === null ? false : state.condY ) || truthy
-    else if ( code === "N" ) state.condN = ( state.condN === null ? true : state.condN ) && !truthy
-    else if ( code === GGG.Value && typeof value === "number" ) state.iterValues.push( value )
+    if ( conditionValue( state, code, value ) ) return
+    if ( code === GGG.Value && typeof value === "number" ) state.iterValues.push( value )
     else if ( code === GGG.Register ) state.iterReg = value
     else if ( code === GGG.Offset && typeof value === "number" ) state.iterOffset = Math.trunc( value )
   },
@@ -177,11 +204,7 @@ const ConditionalCommand : Command = {
       return
     }
     // Conditional mode.
-    let bool = true
-    if ( state.condA !== null ) bool = bool && state.condA
-    if ( state.condY !== null ) bool = bool && state.condY
-    if ( state.condN !== null ) bool = bool && state.condN
-    if ( state.condA === null && state.condY === null && state.condN === null ) bool = false  // no condition → skip
+    const bool = conditionGiven( state ) && conditionHolds( state )   // no condition → skip
     machine.emit( MachineEvents.Block, { requestId, ran: bool } as BlockEvent )
     machine.pushFrame( {
       command: ConditionalCommand,
@@ -213,6 +236,101 @@ const closeConditional = ( machine:any, frame:any ) => {
     const lines = state.bool ? frame.capture.slice( 0, split ) : frame.capture.slice( split )
     if ( lines.length ) machine.enqueueLines( lines )
   }
+}
+
+// --- Labels and jumps (T20 / T21) ---------------------------------------
+//
+// Both live inside a block: a procedure run, the half of a conditional that ran,
+// one iteration pass, one async fire. T20 L"x" marks a place; T21 R"x" restarts
+// the block and passes over its lines up to the first T20 L"x" at the block's
+// own depth, then carries on from there. One rule covers jumping back and
+// jumping ahead. Only depth-0 labels match, so a jump can never land inside a
+// nested block. At the top level there is no block -- the stream keeps no lines
+// to search -- so both fail.
+
+const labelName = ( value:any ) : string|undefined =>
+  ( isString( value ) || isNumber( value ) ) ? String( value ) : undefined
+
+// The seek frame T21 leaves on the stack while the restarted block's lines
+// replay. Everything is passed over except a T20 at depth 0, which runs so its
+// own End can compare names (with the real parser: the gate only sees the
+// command). Passed-over lines are free against the work budget.
+const SeekCommand : Command = {
+  description: "Passing over a block's lines to reach a T21 jump's label",
+  [Hooks.Stack]: ( args ) => {
+    const { command, frame } = args
+    if ( command === gggtxCodes.BlockEnd ) {
+      if ( frame.depth ) frame.depth--
+      return CommandDecision.Skip
+    }
+    if ( isBlockOpener( command ) ) {
+      frame.depth = ( frame.depth || 0 ) + 1
+      return CommandDecision.Skip
+    }
+    if ( command === gggtxCodes.Label && !frame.depth ) return CommandDecision.Run
+    return CommandDecision.Skip
+  },
+}
+
+const LabelCommand : Command = {
+  description: "Label: a place in the running block that T21 can jump to",
+  args: {
+    [GGG.Alias]: { description: "label name", type: ArgType.String },
+  },
+  [Hooks.Command]: ( args ) => { args.state.label = undefined },
+  [Hooks.Value]: ( args ) => {
+    if ( args.code === GGG.Alias ) args.state.label = labelName( args.value )
+  },
+  [Hooks.End]: ( args ) => {
+    const { machine, state } = args
+    if ( !machine.currentBlock ) {
+      machine.outputFail( GGGFail.StackError )
+      return
+    }
+    const top = machine.stack[machine.stack.length-1]
+    if ( top && top.command === SeekCommand && state.label !== undefined && top.state.label === state.label ) {
+      machine.popFrame()
+    }
+  },
+}
+
+const JumpCommand : Command = {
+  description: "Jump to a label in the running block; A/Y/N make it conditional",
+  args: {
+    [GGG.Register]: { description: "label to jump to" },
+    ...conditionArgs,
+  },
+  [Hooks.Command]: ( args ) => {
+    conditionReset( args.state )
+    args.state.label = undefined
+  },
+  [Hooks.Value]: ( args ) => {
+    const { state, code, value } = args
+    if ( conditionValue( state, code, value ) ) return
+    if ( code === GGG.Register ) state.label = labelName( value )
+  },
+  [Hooks.End]: ( args ) => {
+    const { machine, state } = args
+    if ( !machine.currentBlock ) {
+      machine.outputFail( GGGFail.StackError )
+      return
+    }
+    if ( !conditionHolds( state ) ) return          // no condition → always jump
+    if ( state.label === undefined ) {
+      machine.outputFail( GGGFail.LabelNotFound )
+      return
+    }
+    const frame = { command: SeekCommand, state: { label: state.label }, depth: 0, free: true }
+    // Runs once the restarted block has replayed. A seek still on the stack
+    // never met its label.
+    const notFound = () => {
+      const at = machine.stack.indexOf( frame )
+      if ( at < 0 ) return
+      machine.stack.splice( at, 1 )
+      machine.outputFail( GGGFail.LabelNotFound )
+    }
+    if ( machine.restartBlock( notFound ) ) machine.pushFrame( frame )
+  },
 }
 
 // T1, met outside a conditional's block: an otherwise with nothing to belong to.
@@ -285,6 +403,8 @@ export const gggtxFlowCommands : Commands = {
   [gggtxCodes.ProcedureInit]: ProcedureInitCommand,
   [gggtxCodes.ProcedureRun]: ProcedureRunCommand,
   [gggtxCodes.AsyncExport]: AsyncExportCommand,
+  [gggtxCodes.Label]: LabelCommand,
+  [gggtxCodes.Jump]: JumpCommand,
 }
 
 const gggtxCommands = {

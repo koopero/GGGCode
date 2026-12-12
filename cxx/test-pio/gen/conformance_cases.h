@@ -57,6 +57,13 @@ namespace ggg_conformance {
   static const double values_async_no_catchup[] = { 7.0 };
   static const double values_proc_by_index[] = { 1.0 };
   static const double values_proc_rename[] = { 2.0 };
+  static const double values_jump_forward[] = { 1.0, 3.0 };
+  static const double values_jump_back_loop[] = { 10.0, 11.0 };
+  static const double values_jump_condition_unmet[] = { 1.0, 2.0, 3.0 };
+  static const double values_jump_in_conditional_block[] = { 2.0 };
+  static const double values_jump_past_other_label[] = { 2.0 };
+  static const double values_jump_in_iteration_pass[] = { 1.0, 2.0 };
+  static const double values_jump_skips_nested_label[] = { 2.0 };
   static const double values_hex_1f[] = { 31.0 };
   static const double values_hex_ff[] = { 255.0 };
   static const double values_hex_zero[] = { 0.0 };
@@ -100,8 +107,8 @@ namespace ggg_conformance {
   static const double values_number_hex_prefix_not_absorbed[] = { 0.0 };
   static const double values_number_leading_dot[] = { 0.50000000000000000, 1.0 };
   static const double values_number_second_dot[] = { 1.2000000000000000, 0.29999999999999999 };
-  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
-  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_range_incl[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_excl[] = { 1.0, 2.0, 3.0, 4.0 };
   static const double values_range_count[] = { 0.0, 2.5000000000000000, 5.0, 7.5000000000000000, 10.0 };
@@ -265,6 +272,17 @@ namespace ggg_conformance {
     { "proc_rename", "T10 L\"old\"\nP10 V1\nT0\nT10 R\"old\" L\"new\"\nP10 V2\nT0\nT11 R\"new\"\n", "OK", 3u, values_proc_rename, 1, nullptr, false, nullptr, 0 },
     { "proc_rename_old_gone", "T10 L\"old\"\nP10 V1\nT0\nT10 R\"old\" L\"new\"\nP10 V2\nT0\nT11 R\"old\"\n", "OZ", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "proc_alias_does_not_select", "T10 L\"p\"\nP10 V1\nT0\nT11 L\"p\"\n", "OZ", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "jump_forward", "T10 L\"p\"\nP10 V1\nT21 R\"end\"\nP10 V2\nT20 L\"end\"\nP10 V3\nT0\nT11 R\"p\"\n", "OK", 3u, values_jump_forward, 2, nullptr, false, nullptr, 0 },
+    { "jump_back_loop", "T10 L\"count\"\nT20 L\"top\"\nP10 V$r[0]\nG20 R0 P0 Q\"add\" V1\nG20 R0 P1 V$r[0]\nG20 R0 P1 Q\"lt\" V12\nT21 R\"top\" A$r[1]\nT0\nT11 R\"count\"\n", "OK", 7u, values_jump_back_loop, 2, nullptr, false, nullptr, 0 },
+    { "jump_condition_unmet", "T10 L\"p\"\nP10 V1\nT21 R\"end\" A0\nP10 V2\nT20 L\"end\"\nP10 V3\nT0\nT11 R\"p\"\n", "OK", 3u, values_jump_condition_unmet, 3, nullptr, false, nullptr, 0 },
+    { "jump_in_conditional_block", "T9 A1\nT21 R\"skip\"\nP10 V1\nT20 L\"skip\"\nP10 V2\nT0\n", "OK", 3u, values_jump_in_conditional_block, 1, nullptr, false, nullptr, 0 },
+    { "jump_past_other_label", "T9 A1\nT21 R\"b\"\nT20 L\"a\"\nP10 V1\nT20 L\"b\"\nP10 V2\nT0\n", "OK", 3u, values_jump_past_other_label, 1, nullptr, false, nullptr, 0 },
+    { "jump_in_iteration_pass", "T9 V1,2 R\"it\"\nT21 R\"end\"\nP10 V0\nT20 L\"end\"\nP10 V$it\nT0\n", "OK", 3u, values_jump_in_iteration_pass, 2, nullptr, false, nullptr, 0 },
+    { "jump_skips_nested_label", "T10 L\"p\"\nT21 R\"x\"\nT9 A1\nT20 L\"x\"\nP10 V1\nT0\nT20 L\"x\"\nP10 V2\nT0\nT11 R\"p\"\n", "OK", 3u, values_jump_skips_nested_label, 1, nullptr, false, nullptr, 0 },
+    { "jump_label_not_found", "T10 L\"p\"\nT21 R\"nope\"\nT0\nT11 R\"p\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "jump_into_nested_block", "T10 L\"p\"\nT21 R\"x\"\nT9 A1\nT20 L\"x\"\nT0\nT0\nT11 R\"p\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "jump_top_level", "T21 R\"x\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "label_top_level", "T20 L\"x\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "hex_1f", "P10 V0X1F\n", "OK", 1u, values_hex_1f, 1, nullptr, false, nullptr, 0 },
     { "hex_ff", "P10 V0XFF\n", "OK", 1u, values_hex_ff, 1, nullptr, false, nullptr, 0 },
     { "hex_zero", "P10 V0X0\n", "OK", 1u, values_hex_zero, 1, nullptr, false, nullptr, 0 },
@@ -312,10 +330,10 @@ namespace ggg_conformance {
     { "number_hex_prefix_not_absorbed", "P10 V-0x10\n", "OK", 1u, values_number_hex_prefix_not_absorbed, 1, "V0 X10\nOK", false, nullptr, 0 },
     { "number_leading_dot", "P10 V.5,1\n", "OK", 1u, values_number_leading_dot, 2, nullptr, false, nullptr, 0 },
     { "number_second_dot", "P10 V1.2.3\n", "OK", 1u, values_number_second_dot, 2, nullptr, false, nullptr, 0 },
-    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 45, nullptr, false, nullptr, 0 },
+    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 46, nullptr, false, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
-    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 45, nullptr, false, nullptr, 0 },
+    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 46, nullptr, false, nullptr, 0 },
     { "d6_control_catalog", "D6\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "range_incl", "P10 V1:5\n", "OK", 1u, values_range_incl, 5, nullptr, false, nullptr, 0 },
     { "range_excl", "P10 V1>5\n", "OK", 1u, values_range_excl, 4, nullptr, false, nullptr, 0 },

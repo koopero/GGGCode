@@ -68,6 +68,9 @@ namespace ggg {
     { 8, "BlitFailed", "" },
   #endif
     { 9, "LimitExceeded", "" },
+  #if GGGTX_ENABLE
+    { 10, "LabelNotFound", "" },
+  #endif
   };
 
   constexpr EnumValueDescriptor EnumValues_MessageKind[] = {

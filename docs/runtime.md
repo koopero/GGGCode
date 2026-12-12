@@ -20,9 +20,9 @@ is the execution engine. It holds:
 
 `run(code)` parses the source into line tokens, pushes them onto the queue, and ticks
 through it. Because items execute from a queue with a moving pointer, a command can splice
-*new* lines in to run next — `enqueueLines()` (procedure bodies) and `enqueueLoop()`
-(iteration) do exactly this, which is how flow control composes without the core language
-having loops. Growth is bounded by `limits.maxQueue`.
+*new* lines in to run next — `enqueueLines()` (procedure bodies), `enqueueLoop()`
+(iteration) and `restartBlock()` (jumps) do exactly this, which is how flow control
+composes without the core language having loops. Growth is bounded by `limits.maxQueue`.
 
 Each command returns a control line. By default that is `OK`; a request id set with
 `O<id>` on the line is captured (`requestId`) and echoed back; a failure is emitted by
@@ -87,7 +87,8 @@ hookEnd       once, after all arguments
 
 `hookStack` is what flow control uses: a `T10`/`T9` frame returns `Capture` to swallow
 following lines into a block body, `Skip` to drop them, or `Run` to let them dispatch
-normally (see
+normally. A `T21` jump's seek frame uses `Skip` to pass over lines on the way to its label
+(see
 [gggtxCommands.ts](https://github.com/koopero/GGGCode/blob/main/ts/gggtx/gggtxCommands.ts)).
 The other hooks let a
 command stream-process values without buffering — e.g. `P10` formats each value as it
@@ -114,12 +115,60 @@ their own marker, so different subsystems share the addressing without colliding
 reads a buffer back as a replayable `G20` write, which makes matrices round-trippable as
 source text.
 
+## Blocks, labels and jumps
+
+Every body the machine queues runs as a **block**: a procedure run (`T11`), the half of a
+conditional that ran (`T9`), one pass of an iteration (`T9 V`), one async fire (`T12`).
+Each queued line carries its block, and the block keeps its lines. Lines the host feeds
+belong to no block. The C++ engine never stores them, and a stream has no end to search
+to, which is why labels and jumps exist only inside blocks.
+
+```ggg
+T10 L"p"
+  P10 V1
+  T21 R"end"      ; jump ahead
+  P10 V2          ; passed over
+  T20 L"end"
+  P10 V3
+T0
+T11 R"p"          ; -> 1, 3
+```
+
+`T21 R"x"` does the same thing whichever way the label lies:
+
+1. It drops whatever is left of its block and queues the block's lines again from the
+   start (`restartBlock`).
+2. It pushes a **seek frame**. The seek frame's `hookStack` returns `Skip` for every line
+   except a `T20` at the block's own depth. It counts `T9`/`T10` openers against `T0`,
+   so a label inside a nested block never matches.
+3. Each `T20` the seek lets through compares its own name with the target and removes
+   the frame on a match. The comparison runs in `T20`'s own hook because the gate sees
+   only the command, not its arguments. Execution carries on from the line after the label.
+4. A check queued after the replayed block catches a seek that never matched. It removes
+   the frame and fails with `LabelNotFound` (`F10`).
+
+Rules that follow from this:
+
+- **First label wins.** Labels are found by reading the block's text from the top.
+- **Each iteration pass is its own block.** A jump restarts only the pass it is in, and
+  the pass keeps its value.
+- **A block owns its lines.** A procedure redefined while it runs keeps jumping within
+  the body it started with.
+- **`T20` or `T21` outside a block fails** with `StackError` (`F4`).
+- **Passed-over lines are free.** They don't count against the work budget, because
+  every restart still needs a `T21` that does count. A jump loop therefore spends the
+  budget at the same rate however far back its label is.
+
+`A`/`Y`/`N` make a jump conditional, as on `T9`. A conditional jump back is a loop,
+bounded like any other machine work by the [recursion guard](#the-recursion-guard).
+
 ## Async procedures: repetition lives in the host
 
-`T9 V` provides bounded, materialized iteration. GGG deliberately has no
-unbounded in-language loop: one on embedded hardware could monopolize the
-device until reset. Open-ended repetition instead comes from exporting a
-procedure and letting the **host** run it.
+Loops written in the language, whether `T9 V` iteration, a `T21` jump back or a procedure
+that runs itself, are bounded: together they get at most `maxQueue` lines of work each
+time the host drives the machine. GGG deliberately has no loop that runs past that. On
+embedded hardware such a loop could monopolize the device until reset. Open-ended
+repetition instead comes from exporting a procedure and letting the **host** run it.
 
 ```ggg
 T10 L"blink"          ; define
@@ -151,8 +200,9 @@ The host owns the clock and the cadence — `machine.poll( millis() )` from an A
 
 ### The recursion guard
 
-A procedure may run itself (`T11` inside its own body, directly or through a cycle), so
-both engines bound it — and bound it *identically*:
+A procedure may run itself (`T11` inside its own body, directly or through a cycle), and a
+block may jump back to its own label, so both engines bound such work — and bound it
+*identically*:
 
 - **`maxQueue` (default 1024) is a budget of machine-enqueued work per host drive**, not a
   queue depth. Depth is useless here: both engines splice a body in at the *front* to keep
@@ -169,7 +219,8 @@ both engines bound it — and bound it *identically*:
   rather than an empty object.
 
 Given the same `maxQueue`, both engines produce byte-identical output for a self-running
-procedure, asserted in `ts-test/gggtxFlow.test.ts` and cxx `test_flow_procedures`.
+procedure and for an endless jump loop, asserted in `ts-test/gggtxFlow.test.ts` and cxx
+`test_flow_procedures` / `test_flow_jumps`.
 
 This is what makes the language Turing complete — an unbounded export that reads and
 writes registers and conditionally re-exports itself is a Turing machine — while keeping

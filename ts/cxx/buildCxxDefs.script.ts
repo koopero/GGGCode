@@ -309,7 +309,7 @@ function domainFeature( domain:EnumDomain ) {
 
 function valueFeature( domain:EnumDomain, name:string ) {
   if ( domain.index !== GGGEnumGroupIndex.Failure ) return ""
-  if ( [ "QueueOverflow", "LoopOverflow", "StackError", "ProcedureNotFound" ].includes( name ) )
+  if ( [ "QueueOverflow", "LoopOverflow", "StackError", "ProcedureNotFound", "LabelNotFound" ].includes( name ) )
     return "GGGTX_ENABLE"
   if ( [ "BufferNotFound", "BadOperator", "BlitFailed" ].includes( name ) )
     return "GGGGX_ENABLE"

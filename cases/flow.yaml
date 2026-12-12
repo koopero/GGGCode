@@ -377,3 +377,156 @@
     T0
     T11 L"p"
   values: []
+
+# --- T20 labels / T21 jumps ---
+# Both live inside a block: a procedure run, the half of a conditional that ran,
+# one iteration pass, one async fire. T21 R"x" restarts its block and passes over
+# lines up to the first T20 L"x" at the block's own depth. Back and forward are
+# the same rule. A/Y/N make the jump conditional, as on T9.
+
+- name: jump_forward
+  description: "T21 jumps ahead to a label, passing over the lines between."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps ]
+  program: |
+    T10 L"p"
+    P10 V1
+    T21 R"end"
+    P10 V2
+    T20 L"end"
+    P10 V3
+    T0
+    T11 R"p"
+  values: [ 1, 3 ]
+
+- name: jump_back_loop
+  # r = [10,20,30]: count r[0] up, set r[1] to (r[0] < 12), loop while it holds.
+  description: "A conditional T21 back to a label is a loop."
+  needs: [ gggpx, gggtx, ggggx ]
+  tags: [ flow, jumps ]
+  program: |
+    T10 L"count"
+    T20 L"top"
+    P10 V$r[0]
+    G20 R0 P0 Q"add" V1
+    G20 R0 P1 V$r[0]
+    G20 R0 P1 Q"lt" V12
+    T21 R"top" A$r[1]
+    T0
+    T11 R"count"
+  values: [ 10, 11 ]
+
+- name: jump_condition_unmet
+  description: "A T21 whose condition does not hold does nothing."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps ]
+  program: |
+    T10 L"p"
+    P10 V1
+    T21 R"end" A0
+    P10 V2
+    T20 L"end"
+    P10 V3
+    T0
+    T11 R"p"
+  values: [ 1, 2, 3 ]
+
+- name: jump_in_conditional_block
+  description: "A conditional's block is a block, so jumps work in it even in the top-level program."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps, conditionals ]
+  program: |
+    T9 A1
+    T21 R"skip"
+    P10 V1
+    T20 L"skip"
+    P10 V2
+    T0
+  values: [ 2 ]
+
+- name: jump_past_other_label
+  description: "Labels with other names are passed over on the way to the target."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps ]
+  program: |
+    T9 A1
+    T21 R"b"
+    T20 L"a"
+    P10 V1
+    T20 L"b"
+    P10 V2
+    T0
+  values: [ 2 ]
+
+- name: jump_in_iteration_pass
+  description: "Each iteration pass is its own block: a jump stays in its pass and keeps the pass's value."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps, iteration ]
+  program: |
+    T9 V1,2 R"it"
+    T21 R"end"
+    P10 V0
+    T20 L"end"
+    P10 V$it
+    T0
+  values: [ 1, 2 ]
+
+- name: jump_skips_nested_label
+  description: "A label inside a nested block is not a target; the jump lands on the block's own label."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, jumps ]
+  program: |
+    T10 L"p"
+    T21 R"x"
+    T9 A1
+    T20 L"x"
+    P10 V1
+    T0
+    T20 L"x"
+    P10 V2
+    T0
+    T11 R"p"
+  values: [ 2 ]
+
+- name: jump_label_not_found
+  description: "Jumping to a label the block does not have fails with F10."
+  needs: [ gggtx ]
+  tags: [ flow, jumps ]
+  status: "OZ"
+  program: |
+    T10 L"p"
+    T21 R"nope"
+    T0
+    T11 R"p"
+  values: []
+
+- name: jump_into_nested_block
+  description: "A jump cannot reach a label inside a nested block: F10."
+  needs: [ gggtx ]
+  tags: [ flow, jumps ]
+  status: "OZ"
+  program: |
+    T10 L"p"
+    T21 R"x"
+    T9 A1
+    T20 L"x"
+    T0
+    T0
+    T11 R"p"
+  values: []
+
+- name: jump_top_level
+  description: "The top-level program is not a block: T21 there fails."
+  needs: [ gggtx ]
+  tags: [ flow, jumps ]
+  status: "OZ"
+  program: 'T21 R"x"'
+  values: []
+
+- name: label_top_level
+  description: "The top-level program is not a block: T20 there fails."
+  needs: [ gggtx ]
+  tags: [ flow, jumps ]
+  status: "OZ"
+  program: 'T20 L"x"'
+  values: []

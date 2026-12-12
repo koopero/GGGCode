@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Labels and jumps inside blocks, in both engines. `T20 L"x"` marks a place in
+  the running block; `T21 R"x"` jumps to it, forward or back, and takes the
+  same `A`/`Y`/`N` conditions as `T9`, so a conditional jump back is a loop. A
+  block is a procedure run, the half of a conditional that ran, one iteration
+  pass or one async fire. Only the block's own labels are targets, never one
+  inside a nested block, and the first match wins. Outside a block both fail
+  with `F4`; a missing label fails with the new `LabelNotFound` (`F10`). Jump
+  loops count against the work budget like any machine work; lines passed
+  over on the way to a label are free.
+
+### Fixed
+
+- The C++ work budget counted callback queue items (iteration register
+  writes) as well as lines, so it could trip earlier than TS. It now counts
+  lines only, as TS does.
+
 ## 0.4.0 — 2026-12-10
 
 GGGCode 0.4.0 lets a reference stand in for any number, inside a subscript or
