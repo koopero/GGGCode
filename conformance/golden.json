@@ -773,6 +773,418 @@
     "expected": "OK\nG20 R3 P0 V1,3,3,5.5,7.5,7.5,7,9,9\nOK"
   },
   {
+    "name": "convolve_add_loop",
+    "description": "The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V45,45,45,45,45,45,45,45,45\nOK"
+  },
+  {
+    "name": "convolve_add_zero_edge",
+    "description": "With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      12,
+      21,
+      16,
+      27,
+      45,
+      33,
+      24,
+      39,
+      28
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+  },
+  {
+    "name": "convolve_separable",
+    "description": "A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"kx\" S3\nG20 R\"kx\" GK V1\nG30 L\"ky\" S1,3\nG20 R\"ky\" GK V1\nG30 L\"tmp\" S3,3\nG41 R\"bs\" W\"tmp\" M\"kx\" E3\nG41 R\"tmp\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      12,
+      21,
+      16,
+      27,
+      45,
+      33,
+      24,
+      39,
+      28
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+  },
+  {
+    "name": "convolve_is_correlation",
+    "description": "An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3\nG20 R\"k\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"k\" E1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V1,2,1,1,2,1,1,2,1\nOK"
+  },
+  {
+    "name": "convolve_mirror_edge",
+    "description": "The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" E2\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      4,
+      6,
+      8,
+      13,
+      15,
+      17,
+      22,
+      24,
+      26
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V4,6,8,13,15,17,22,24,26\nOK"
+  },
+  {
+    "name": "convolve_channels",
+    "description": "D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"c\" S2,3\nG20 R\"c\" V1,10,2,20,3,30\nG30 L\"o\" S2,3\nG30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"c\" W\"o\" M\"k\" D1 E3\nG10 R\"o\"",
+    "status": "OK",
+    "values": [
+      3,
+      30,
+      6,
+      60,
+      5,
+      50
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nG20 R6 P0 V3,30,6,60,5,50\nOK"
+  },
+  {
+    "name": "convolve_normalized_zero_edge",
+    "description": "Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      3,
+      3.5,
+      4,
+      4.5,
+      5,
+      5.5,
+      6,
+      6.5,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V3,3.5,4,4.5,5,5.5,6,6.5,7\nOK"
+  },
+  {
+    "name": "convolve_normalized_weighted",
+    "description": "A [1,2,1] kernel in normalized mode is a weighted average; the hold edge repeats the border cell.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3\nG20 R\"k\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"k\" T1 E1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1.25,
+      2,
+      2.75,
+      4.25,
+      5,
+      5.75,
+      7.25,
+      8,
+      8.75
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V1.25,2,2.75,4.25,5,5.75,7.25,8,8.75\nOK"
+  },
+  {
+    "name": "convolve_max_dilate",
+    "description": "max with an all-ones 3x3 is a flat dilation; outside taps are excluded.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      5,
+      6,
+      6,
+      8,
+      9,
+      9,
+      8,
+      9,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V5,6,6,8,9,9,8,9,9\nOK"
+  },
+  {
+    "name": "convolve_min_erode",
+    "description": "min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1,
+      1,
+      2,
+      1,
+      1,
+      2,
+      4,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V1,1,2,1,1,2,4,4,5\nOK"
+  },
+  {
+    "name": "convolve_mask",
+    "description": "Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      8,
+      9,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V4,5,6,7,8,9,8,9,9\nOK"
+  },
+  {
+    "name": "convolve_anchor_forward",
+    "description": "V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" V0 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      6,
+      5,
+      3,
+      15,
+      11,
+      6,
+      24,
+      17,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V6,5,3,15,11,6,24,17,9\nOK"
+  },
+  {
+    "name": "convolve_anchor_shift",
+    "description": "A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S1\nG20 R\"k\" V1\nG41 R\"bs\" W\"bd\" M\"k\" V1 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2,
+      0,
+      4,
+      5,
+      0,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V0,1,2,0,4,5,0,7,8\nOK"
+  },
+  {
+    "name": "convolve_region",
+    "description": "P and S limit the destination region; cells outside it are left as they were.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      45,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V0,0,0,0,45,0,0,0,0\nOK"
+  },
+  {
+    "name": "convolve_in_place",
+    "description": "A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bs\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_normalized_zero_sum",
+    "description": "Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"m\" M\"bd\" T\"normalized\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_missing_kernel",
+    "description": "A kernel register that does not exist fails with BufferNotFound.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5"
+  },
+  {
     "name": "flow_define_only",
     "description": "Defining a procedure runs nothing and emits no response.",
     "needs": [

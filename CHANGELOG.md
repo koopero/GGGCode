@@ -13,6 +13,18 @@
   with `F4`; a missing label fails with the new `LabelNotFound` (`F10`). Jump
   loops count against the work budget like any machine work; lines passed
   over on the way to a label are free.
+- `G41` MatrixConvolve, in TypeScript. It slides a kernel buffer (`M`) over a
+  source (`R`) into a destination (`W`); the kernel's dims are its size, and
+  kernel axes past its rank count as size 1, so 1-D kernels make separable
+  passes. It is correlation (no flip). `T` picks the mode: `add` (default
+  weighted sum), `normalized` (divided by the weight of the taps that took
+  part), `min` or `max`; zero weights are skipped, so a 0/1 kernel is a mask.
+  `V` sets the kernel anchor (default the centre). `P`/`S`/`D`/`Q`/`E` work as
+  in `G40`, except that the zero edge (`E3`) leaves outside taps out instead of
+  reading 0. Convolving into the source or kernel, or a normalized kernel whose
+  weights sum to 0, fails with `BlitFailed` (`F8`). The C++ port is still to
+  come; conformance cases that use a command C++ lacks are now left out of the
+  C++ suite by command, not only by subsystem.
 
 ### Fixed
 

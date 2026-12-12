@@ -12,3 +12,4 @@ export { SavePNG }
 export * from "./ggggx/Domains"
 export { BlitModes } from "./ggggx/Blit"
 export { FilterList, EdgeList } from "./ggggx/Sample"
+export { Convolve, ConvolveModes } from "./ggggx/Convolve"

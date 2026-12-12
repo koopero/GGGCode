@@ -4,6 +4,7 @@ import {
   enumDomain,
 } from "../ggg/EnumRepository"
 import { BlitModes } from "./Blit"
+import { ConvolveModes } from "./Convolve"
 import { ggggxEncodingOptions } from "./GXLanguage"
 import Operators from "./Operators"
 import { FilterList, EdgeList } from "./Sample"
@@ -17,6 +18,7 @@ export enum GGGGXEnumGroupIndex {
   Transform = 14,
   Filter = 15,
   Edge = 16,
+  ConvolveMode = 18,
 }
 
 export const MatrixRegisterDomain = enumDomain(
@@ -73,4 +75,12 @@ export const EdgeDomain = enumDomain(
   EnumDomainKind.Enum,
   EdgeList,
   "G40 per-axis edge modes.",
+)
+
+export const ConvolveModeDomain = enumDomain(
+  GGGGXEnumGroupIndex.ConvolveMode,
+  "ggggx.convolve",
+  EnumDomainKind.Enum,
+  ConvolveModes,
+  "G41 kernel reduction modes.",
 )

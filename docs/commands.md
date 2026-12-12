@@ -142,7 +142,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +40 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +54 more
 
 ### G13
 
@@ -172,7 +172,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), +12 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +26 more
 
 ### G25
 
@@ -200,6 +200,8 @@ Arguments:
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
 
+Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +6 more
+
 ### G40
 
 Blit (transform-copy) between buffers.
@@ -220,6 +222,27 @@ Arguments:
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero. |
 
 Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +21 more
+
+### G41
+
+Convolve (correlate) a buffer with a kernel buffer.
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `ggggx.register` |  | buffer specifier |
+| `W` | `reference` | `ggggx.register` |  | Destination buffer (index or name); must differ from the source and kernel. |
+| `M` | `reference` | `ggggx.register` |  | Kernel buffer (index or name); its dims are the kernel size per spatial axis. |
+| `T` | `enum` | `ggggx.convolve` |  | Mode: add (default) / normalized / min / max (index or name). |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Kernel anchor per axis: the kernel cell over each destination cell (default floor(size/2)). |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
+| `S` | `number` |  |  | Size |
+| `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
+| `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
+| `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part). |
+
+Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +9 more
 
 ## gggdx — protocol self-description
 

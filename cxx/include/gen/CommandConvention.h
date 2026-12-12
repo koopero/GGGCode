@@ -11,6 +11,7 @@ namespace ggg {
     Output = 15,
     Watch = 25,
     Blit = 40,
+    Convolve = 41,
     Display = 13,
     DisplayResponse = -13
   };

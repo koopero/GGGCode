@@ -60,7 +60,7 @@ export interface SampleOptions {
 }
 
 // Continue-last pick from a per-axis list (a single value broadcasts to all axes).
-function pick( list: string[] | undefined, a: IntT, dflt: string ): string {
+export function pick( list: string[] | undefined, a: IntT, dflt: string ): string {
   if ( !list || !list.length ) return dflt
   return list[ min( a, list.length - 1 ) ]
 }

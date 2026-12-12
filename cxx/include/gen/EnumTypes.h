@@ -22,6 +22,7 @@ namespace ggg {
     Filter = 15,
     Edge = 16,
     ControlResultRecord = 17,
+    ConvolveMode = 18,
     ProcedureRegister = 20
   };
 

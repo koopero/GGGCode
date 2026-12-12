@@ -12,10 +12,12 @@ import { MatrixDisplayHooks } from "./MatrixDisplay"
 import { GXCommandNumbers, GXNamespace, GXNamespaceArg } from "./GXLanguage"
 import { MatrixWriteHooks } from "./MatrixWrite"
 import { MatrixBlitHooks } from "./MatrixBlit"
+import { MatrixConvolveHooks } from "./MatrixConvolve"
 import {
   ArgumentKind,
 } from "../ggg/EnumRepository"
 import {
+  ConvolveModeDomain,
   EdgeDomain,
   FilterDomain,
   MatrixRegisterDomain,
@@ -36,6 +38,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
     MatrixRead,
     MatrixWrite,
     MatrixBlit,
+    MatrixConvolve,
     MatrixDisplay,
     MatrixWatch
   } = namespace.index || GXCommandNumbers
@@ -162,6 +165,45 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
         },
       },
       ...MatrixBlitHooks,
+    }
+  }
+
+  if ( MatrixConvolve ) {
+    commands[ `${code}${MatrixConvolve}` ] = {
+      description: "Convolve (correlate) a buffer with a kernel buffer.",
+      args: {
+        [GGG.Register]: ArgsBufferRef,
+        [GGG.Target]: {
+          description: "Destination buffer (index or name); must differ from the source and kernel.",
+          domain: MatrixRegisterDomain,
+        },
+        [GGG.Transform]: {
+          description: "Kernel buffer (index or name); its dims are the kernel size per spatial axis.",
+          domain: MatrixRegisterDomain,
+        },
+        [GGG.Storage]: {
+          description: "Mode: add (default) / normalized / min / max (index or name).",
+          domain: ConvolveModeDomain,
+        },
+        [GGG.Value]: {
+          description: "Kernel anchor per axis: the kernel cell over each destination cell (default floor(size/2)).",
+          type: ArgType.Number,
+          format: "comma-list:number;one-or-more",
+        },
+        [GGG.Offset]: ArgsPosition,
+        [GGG.Size]: ArgsSize,
+        [GGG.Dimension]: ArgsDimension,
+        [GGG.Operator]: {
+          description: "Combine operator into the destination cell.",
+          domain: OperatorDomain,
+        },
+        [GGG.Encoding]: {
+          description: "Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part).",
+          domain: EdgeDomain,
+          format: "comma-list:enum;continue-last",
+        },
+      },
+      ...MatrixConvolveHooks,
     }
   }
 

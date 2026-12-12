@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-219 cases across 34 tags.
+236 cases across 35 tags.
 
 ## Tags
 
@@ -16,9 +16,10 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [blit](#blit) (29)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
+- [convolve](#convolve) (17)
 - [decimals](#decimals) (15)
 - [enum](#enum) (4)
-- [failure](#failure) (4)
+- [failure](#failure) (7)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (20)
@@ -778,6 +779,273 @@ D6
 - output: structured GGG records ending in `OK`; see the [self-description protocol](protocol.md)
 - needs: `gggdx`
 
+## convolve
+
+### convolve_add_loop
+
+The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k"
+G10 R"bd"
+```
+
+![convolve_add_loop: convolve source to result](img/convolve_add_loop.svg)
+
+- values: `[45,45,45,45,45,45,45,45,45]`
+- needs: `ggggx`
+
+### convolve_add_zero_edge
+
+With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" E3
+G10 R"bd"
+```
+
+![convolve_add_zero_edge: convolve source to result](img/convolve_add_zero_edge.svg)
+
+- values: `[12,21,16,27,45,33,24,39,28]`
+- needs: `ggggx`
+
+### convolve_separable
+
+A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1.
+
+```
+G30 L"kx" S3
+G20 R"kx" GK V1
+G30 L"ky" S1,3
+G20 R"ky" GK V1
+G30 L"tmp" S3,3
+G41 R"bs" W"tmp" M"kx" E3
+G41 R"tmp" W"bd" M"ky" E3
+G10 R"bd"
+```
+
+![convolve_separable: convolve source to result](img/convolve_separable.svg)
+
+- values: `[12,21,16,27,45,33,24,39,28]`
+- needs: `ggggx`
+
+### convolve_is_correlation
+
+An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient.
+
+```
+G30 L"k" S3
+G20 R"k" V-1,0,1
+G41 R"bs" W"bd" M"k" E1
+G10 R"bd"
+```
+
+![convolve_is_correlation: convolve source to result](img/convolve_is_correlation.svg)
+
+- values: `[1,2,1,1,2,1,1,2,1]`
+- needs: `ggggx`
+
+### convolve_mirror_edge
+
+The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again.
+
+```
+G30 L"k" S3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" E2
+G10 R"bd"
+```
+
+![convolve_mirror_edge: convolve source to result](img/convolve_mirror_edge.svg)
+
+- values: `[4,6,8,13,15,17,22,24,26]`
+- needs: `ggggx`
+
+### convolve_channels
+
+D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only.
+
+```
+G30 L"c" S2,3
+G20 R"c" V1,10,2,20,3,30
+G30 L"o" S2,3
+G30 L"k" S3
+G20 R"k" GK V1
+G41 R"c" W"o" M"k" D1 E3
+G10 R"o"
+```
+
+- values: `[3,30,6,60,5,50]`
+- needs: `ggggx`
+
+### convolve_normalized_zero_edge
+
+Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" T"normalized" E3
+G10 R"bd"
+```
+
+![convolve_normalized_zero_edge: convolve source to result](img/convolve_normalized_zero_edge.svg)
+
+- values: `[3,3.5,4,4.5,5,5.5,6,6.5,7]`
+- needs: `ggggx`
+
+### convolve_normalized_weighted
+
+A [1,2,1] kernel in normalized mode is a weighted average; the hold edge repeats the border cell.
+
+```
+G30 L"k" S3
+G20 R"k" V1,2,1
+G41 R"bs" W"bd" M"k" T1 E1
+G10 R"bd"
+```
+
+![convolve_normalized_weighted: convolve source to result](img/convolve_normalized_weighted.svg)
+
+- values: `[1.25,2,2.75,4.25,5,5.75,7.25,8,8.75]`
+- needs: `ggggx`
+
+### convolve_max_dilate
+
+max with an all-ones 3x3 is a flat dilation; outside taps are excluded.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" T"max" E3
+G10 R"bd"
+```
+
+![convolve_max_dilate: convolve source to result](img/convolve_max_dilate.svg)
+
+- values: `[5,6,6,8,9,9,8,9,9]`
+- needs: `ggggx`
+
+### convolve_min_erode
+
+min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" T"min" E3
+G10 R"bd"
+```
+
+![convolve_min_erode: convolve source to result](img/convolve_min_erode.svg)
+
+- values: `[1,1,2,1,1,2,4,4,5]`
+- needs: `ggggx`
+
+### convolve_mask
+
+Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only.
+
+```
+G30 L"k" S3,3
+G20 R"k" V0,1,0,1,1,1,0,1,0
+G41 R"bs" W"bd" M"k" T3 E3
+G10 R"bd"
+```
+
+![convolve_mask: convolve source to result](img/convolve_mask.svg)
+
+- values: `[4,5,6,7,8,9,8,9,9]`
+- needs: `ggggx`
+
+### convolve_anchor_forward
+
+V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells.
+
+```
+G30 L"k" S3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" V0 E3
+G10 R"bd"
+```
+
+![convolve_anchor_forward: convolve source to result](img/convolve_anchor_forward.svg)
+
+- values: `[6,5,3,15,11,6,24,17,9]`
+- needs: `ggggx`
+
+### convolve_anchor_shift
+
+A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1.
+
+```
+G30 L"k" S1
+G20 R"k" V1
+G41 R"bs" W"bd" M"k" V1 E3
+G10 R"bd"
+```
+
+![convolve_anchor_shift: convolve source to result](img/convolve_anchor_shift.svg)
+
+- values: `[0,1,2,0,4,5,0,7,8]`
+- needs: `ggggx`
+
+### convolve_region
+
+P and S limit the destination region; cells outside it are left as they were.
+
+```
+G30 L"k" S3,3
+G20 R"k" GK V1
+G41 R"bs" W"bd" M"k" P1,1 S1,1 E3
+G10 R"bd"
+```
+
+![convolve_region: convolve source to result](img/convolve_region.svg)
+
+- values: `[0,0,0,0,45,0,0,0,0]`
+- needs: `ggggx`
+
+### convolve_in_place
+
+A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G41 R"bs" W"bs" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_normalized_zero_sum
+
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+
+```
+G41 R"bs" W"m" M"bd" T"normalized"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_missing_kernel
+
+A kernel register that does not exist fails with BufferNotFound.
+
+```
+G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ## decimals
 
 ### print_single
@@ -1014,6 +1282,42 @@ G10 R0 P0 S2
 - needs: `ggggx`
 
 ## failure
+
+### convolve_in_place
+
+A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G41 R"bs" W"bs" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_normalized_zero_sum
+
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+
+```
+G41 R"bs" W"m" M"bd" T"normalized"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_missing_kernel
+
+A kernel register that does not exist fails with BufferNotFound.
+
+```
+G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ### matrix_write_missing
 

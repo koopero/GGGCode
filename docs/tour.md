@@ -175,6 +175,49 @@ Unlike a box, offset mode never stretches when the source and destination sizes
 differ. Missing `M` axes default to zero, while the usual filter (`F`) and edge
 (`E`) rules still apply.
 
+### Convolve — kernels
+
+`G41` slides a **kernel** over a buffer and writes one value per destination cell. The
+kernel is an ordinary buffer named by `M`, and its dimensions are the kernel size. Here a
+normalized 3×3 box blur uses the zero edge (`E3`), where taps outside the source take no
+part. The border renormalizes, so a linear ramp comes through unchanged:
+
+```ggg
+G30 L"source" S3,3
+G30 L"dest" S3,3
+G20 R"source" V1:9
+G30 L"kernel" S3,3
+G20 R"kernel" GK V1
+G41 R"source" W"dest" M"kernel" T"normalized" E3
+G10 R"dest" ; -> 3,3.5,4, 4.5,5,5.5, 6,6.5,7
+```
+
+![convolve_normalized_zero_edge](img/convolve_normalized_zero_edge.svg)
+
+→ [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge). `T` picks the
+mode: `add` (the default weighted sum), `normalized`, `min` or `max`. Every mode weights
+each tap and skips zero weights, so a 0/1 kernel works as a shape mask, and `min`/`max`
+with one give erosion and dilation. `V` moves the kernel's anchor away from its centre.
+
+A kernel with fewer axes than the source runs along the axes it has, so two 1-D passes
+make a separable filter. It is correlation: the kernel is not flipped, so an asymmetric
+kernel reads the way it is written:
+
+```ggg
+G30 L"source" S3,3
+G30 L"dest" S3,3
+G20 R"source" V1:9
+G30 L"kernel" S3
+G20 R"kernel" V-1,0,1
+G41 R"source" W"dest" M"kernel" E1
+G10 R"dest" ; -> 1,2,1, 1,2,1, 1,2,1
+```
+
+→ [convolve_is_correlation](cases.md#convolve_is_correlation). The destination must
+differ from the source and the kernel. The rest of the modes and edges are under the
+[convolve](cases.md#convolve) tag. `G41` is TypeScript-only for now; the C++ port is
+still to come.
+
 ---
 
 ## 6. Flow control

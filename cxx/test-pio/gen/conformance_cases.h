@@ -5,6 +5,25 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
+// C++-excluded (unsatisfied `needs` or a command not yet ported):
+//   convolve_add_loop: not yet in C++: G41
+//   convolve_add_zero_edge: not yet in C++: G41
+//   convolve_separable: not yet in C++: G41
+//   convolve_is_correlation: not yet in C++: G41
+//   convolve_mirror_edge: not yet in C++: G41
+//   convolve_channels: not yet in C++: G41
+//   convolve_normalized_zero_edge: not yet in C++: G41
+//   convolve_normalized_weighted: not yet in C++: G41
+//   convolve_max_dilate: not yet in C++: G41
+//   convolve_min_erode: not yet in C++: G41
+//   convolve_mask: not yet in C++: G41
+//   convolve_anchor_forward: not yet in C++: G41
+//   convolve_anchor_shift: not yet in C++: G41
+//   convolve_region: not yet in C++: G41
+//   convolve_in_place: not yet in C++: G41
+//   convolve_normalized_zero_sum: not yet in C++: G41
+//   convolve_missing_kernel: not yet in C++: G41
+//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
