@@ -13,6 +13,7 @@
 #include "FlowCommands.h"
 #include "Sample.h"
 #include "Blit.h"
+#include "Convolve.h"
 #include "ggg/ScaledMath.h"
 #include "gen/conformance_cases.h"
 
@@ -335,6 +336,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::MatrixWriteT<T>() );
       this->addCommand( new ggg::MatrixReadT<T>() );
       this->addCommand( new ggg::MatrixBlitT<T>() );
+      this->addCommand( new ggg::MatrixConvolveT<T>() );
     }
     if ( subsystemMask & ggg_conformance::GGGDX ) {
       this->addCommand( new ggg::LanguageDescriptionT<T>() );
@@ -377,6 +379,19 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
     ix->writeScalarFloat( 0, 1 );
     ix->writeScalarFloat( 1, 2 );
     this->addRegister( ix );
+    // Convolve (G41) fixtures, all zeroed and filled by G20 in each case (this
+    // machine has no G30): kernels "k" 3x3, "kx" [3], "ky" [1,3], "k1" [1];
+    // scratch "bt" 3x3; channel source/destination "cs"/"cd" 2x3.
+    const std::pair<const char *, ggg::DimType> zeroed[] = {
+      { "k", {3,3} }, { "kx", {3} }, { "ky", {1,3} }, { "k1", {1} },
+      { "bt", {3,3} }, { "cs", {2,3} }, { "cd", {2,3} },
+    };
+    for ( const auto &z : zeroed ) {
+      auto *zm = new Matrix( z.second );
+      zm->allocate();
+      zm->name = z.first;
+      this->addRegister( zm );
+    }
   }
 };
 
@@ -1262,6 +1277,37 @@ void test_blit() {
   delete dst;
 }
 
+// MatrixConvolve (G41) fixed-point accumulation. The language behaviour is in
+// cases/convolve.yaml (run under float, double and fixed by test_conformance);
+// this checks what the corpus cannot: Q8.8 (+/-127.99) partial sums that leave
+// the range on the way to a result that fits are kept in the wide accumulator,
+// not saturated at each step.
+void test_convolve() {
+  using Q = ggg::FixedQ8_8;
+  using M = ggg::Matrix<Q, false, ggg::FixedQ8_8Traits>;
+  M src( {3} ); src.allocate(); src.write( { 100, 100, -100 } );
+  M ker( {3} ); ker.allocate(); ker.write( { 1, 1, 1 } );
+  M dst( {3} ); dst.allocate();
+
+  ggg::ConvolveOptions o;
+  o.edges = { "zero" };
+  ggg::Convolve<ggg::FixedQ8_8Traits>( &dst, &src, &ker, o );
+  // centre: 100 + 100 - 100 = 100, although 100 + 100 overflows Q8.8
+  TEST_ASSERT_EQUAL_INT( 100 * 256, dst.readNumber( 1 ).raw() );
+  // left edge: 100 + 100 = 200 does not fit, so it clamps once, at the end
+  TEST_ASSERT_EQUAL_INT( 32767, dst.readNumber( 0 ).raw() );
+
+  // normalized: (100 + 100 - 100) / 3, rounded to the nearest Q8.8 step
+  o.mode = ggg::ConvolveOpt::Normalized;
+  ggg::Convolve<ggg::FixedQ8_8Traits>( &dst, &src, &ker, o );
+  TEST_ASSERT_EQUAL_INT( 8533, dst.readNumber( 1 ).raw() );   // 33.33 * 256
+
+  // the destination may not be the source or the kernel
+  TEST_ASSERT_FALSE( ggg::convolveCanRun<ggg::FixedQ8_8Traits>( &src, &src, &ker, o ) );
+  TEST_ASSERT_FALSE( ggg::convolveCanRun<ggg::FixedQ8_8Traits>( &ker, &src, &ker, o ) );
+  TEST_ASSERT_TRUE( ggg::convolveCanRun<ggg::FixedQ8_8Traits>( &dst, &src, &ker, o ) );
+}
+
 // Infinity is not a conformance case -- JSON has no Infinity literal, so
 // golden.json cannot carry it and the generated header would emit an undeclared
 // identifier. Asserted here (and in ts-test) instead.
@@ -1313,6 +1359,7 @@ int main() {
   RUN_TEST(test_flow_iteration);
   RUN_TEST(test_sample);
   RUN_TEST(test_blit);
+  RUN_TEST(test_convolve);
   RUN_TEST(test_conformance);
   RUN_TEST(test_conformance_double);
   RUN_TEST(test_conformance_fixed);

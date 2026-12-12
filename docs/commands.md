@@ -200,8 +200,6 @@ Arguments:
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
 
-Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +6 more
-
 ### G40
 
 Blit (transform-copy) between buffers.

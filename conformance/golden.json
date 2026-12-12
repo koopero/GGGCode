@@ -781,7 +781,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       45,
@@ -796,7 +796,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V45,45,45,45,45,45,45,45,45\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V45,45,45,45,45,45,45,45,45\nOK"
   },
   {
     "name": "convolve_add_zero_edge",
@@ -807,7 +807,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       12,
@@ -822,7 +822,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
   },
   {
     "name": "convolve_separable",
@@ -833,7 +833,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"kx\" S3\nG20 R\"kx\" GK V1\nG30 L\"ky\" S1,3\nG20 R\"ky\" GK V1\nG30 L\"tmp\" S3,3\nG41 R\"bs\" W\"tmp\" M\"kx\" E3\nG41 R\"tmp\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"",
+    "program": "G20 R\"kx\" V1,1,1\nG20 R\"ky\" V1,1,1\nG41 R\"bs\" W\"bt\" M\"kx\" E3\nG41 R\"bt\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       12,
@@ -848,7 +848,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+    "expected": "OK\nOK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
   },
   {
     "name": "convolve_is_correlation",
@@ -859,7 +859,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3\nG20 R\"k\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"k\" E1\nG10 R\"bd\"",
+    "program": "G20 R\"kx\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"kx\" E1\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       1,
@@ -874,7 +874,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V1,2,1,1,2,1,1,2,1\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V1,2,1,1,2,1,1,2,1\nOK"
   },
   {
     "name": "convolve_mirror_edge",
@@ -885,7 +885,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" E2\nG10 R\"bd\"",
+    "program": "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" E2\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       4,
@@ -900,7 +900,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V4,6,8,13,15,17,22,24,26\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V4,6,8,13,15,17,22,24,26\nOK"
   },
   {
     "name": "convolve_channels",
@@ -911,7 +911,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"c\" S2,3\nG20 R\"c\" V1,10,2,20,3,30\nG30 L\"o\" S2,3\nG30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"c\" W\"o\" M\"k\" D1 E3\nG10 R\"o\"",
+    "program": "G20 R\"cs\" V1,10,2,20,3,30\nG20 R\"kx\" V1,1,1\nG41 R\"cs\" W\"cd\" M\"kx\" D1 E3\nG10 R\"cd\"",
     "status": "OK",
     "values": [
       3,
@@ -923,7 +923,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nG20 R6 P0 V3,30,6,60,5,50\nOK"
+    "expected": "OK\nOK\nOK\nG20 R11 P0 V3,30,6,60,5,50\nOK"
   },
   {
     "name": "convolve_normalized_zero_edge",
@@ -934,7 +934,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       3,
@@ -949,18 +949,18 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V3,3.5,4,4.5,5,5.5,6,6.5,7\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V3,3.5,4,4.5,5,5.5,6,6.5,7\nOK"
   },
   {
     "name": "convolve_normalized_weighted",
-    "description": "A [1,2,1] kernel in normalized mode is a weighted average; the hold edge repeats the border cell.",
+    "description": "A [1,2,1] kernel in normalized mode (T1) is a weighted average; the hold edge repeats the border cell.",
     "needs": [
       "ggggx"
     ],
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3\nG20 R\"k\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"k\" T1 E1\nG10 R\"bd\"",
+    "program": "G20 R\"kx\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"kx\" T1 E1\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       1.25,
@@ -975,7 +975,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V1.25,2,2.75,4.25,5,5.75,7.25,8,8.75\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V1.25,2,2.75,4.25,5,5.75,7.25,8,8.75\nOK"
   },
   {
     "name": "convolve_max_dilate",
@@ -986,7 +986,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       5,
@@ -1001,7 +1001,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V5,6,6,8,9,9,8,9,9\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V5,6,6,8,9,9,8,9,9\nOK"
   },
   {
     "name": "convolve_min_erode",
@@ -1012,7 +1012,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       1,
@@ -1027,7 +1027,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V1,1,2,1,1,2,4,4,5\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V1,1,2,1,1,2,4,4,5\nOK"
   },
   {
     "name": "convolve_mask",
@@ -1038,7 +1038,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       4,
@@ -1053,7 +1053,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V4,5,6,7,8,9,8,9,9\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V4,5,6,7,8,9,8,9,9\nOK"
   },
   {
     "name": "convolve_anchor_forward",
@@ -1064,7 +1064,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" V0 E3\nG10 R\"bd\"",
+    "program": "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" V0 E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       6,
@@ -1079,7 +1079,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V6,5,3,15,11,6,24,17,9\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V6,5,3,15,11,6,24,17,9\nOK"
   },
   {
     "name": "convolve_anchor_shift",
@@ -1090,7 +1090,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S1\nG20 R\"k\" V1\nG41 R\"bs\" W\"bd\" M\"k\" V1 E3\nG10 R\"bd\"",
+    "program": "G20 R\"k1\" V1\nG41 R\"bs\" W\"bd\" M\"k1\" V1 E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       0,
@@ -1105,7 +1105,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V0,1,2,0,4,5,0,7,8\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V0,1,2,0,4,5,0,7,8\nOK"
   },
   {
     "name": "convolve_region",
@@ -1116,7 +1116,7 @@
     "tags": [
       "convolve"
     ],
-    "program": "G30 L\"k\" S3,3\nG20 R\"k\" GK V1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"",
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"",
     "status": "OK",
     "values": [
       0,
@@ -1131,7 +1131,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nOK\nOK\nG20 R3 P0 V0,0,0,0,45,0,0,0,0\nOK"
+    "expected": "OK\nOK\nG20 R3 P0 V0,0,0,0,45,0,0,0,0\nOK"
   },
   {
     "name": "convolve_in_place",
@@ -1152,7 +1152,7 @@
   },
   {
     "name": "convolve_normalized_zero_sum",
-    "description": "Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.",
+    "description": "Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.",
     "needs": [
       "ggggx"
     ],
@@ -1160,7 +1160,7 @@
       "convolve",
       "failure"
     ],
-    "program": "G41 R\"bs\" W\"m\" M\"bd\" T\"normalized\"",
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\"",
     "status": "OZ",
     "values": [],
     "exact": false,

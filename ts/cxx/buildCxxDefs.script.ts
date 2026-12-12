@@ -24,6 +24,7 @@ import {
 } from "../gggdx/Protocol"
 import { GrammarExamples, GrammarRules } from "../gggdx/LanguageBasics"
 import {
+  ConvolveModeDomain,
   EdgeDomain,
   EncodingDomain,
   FilterDomain,
@@ -264,6 +265,7 @@ const ProtocolDomains:EnumDomain[] = [
   TransformDomain,
   FilterDomain,
   EdgeDomain,
+  ConvolveModeDomain,
   ProcedureRegisterDomain,
 ].sort( ( a, b ) => a.index - b.index )
 
@@ -380,7 +382,7 @@ function emitEnumTypes() {
 }
 
 function emitGXRuntimeEnums() {
-  const domains = [ TransformDomain, FilterDomain, EdgeDomain ]
+  const domains = [ TransformDomain, FilterDomain, EdgeDomain, ConvolveModeDomain ]
   let str = BANNER
   str += "#include \"./EnumTypes.h\"\n\n"
   str += "namespace ggg {\n"

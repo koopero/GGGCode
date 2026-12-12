@@ -4,7 +4,7 @@
 
 Each case is one artifact wearing four hats: a behavioural **spec**, a piece of **documentation**, a runnable **example**, and a cross-engine conformance **test**. The contract is the decoded `values` stream within a global epsilon; `status` is the control response. Cases are grouped below by `tag` (a case appears under each tag it carries).
 
-Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`. The tour expands fixture-dependent cases into standalone CLI programs.
+Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`; `k` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `kx` dim `[3]` = `[0,0,0]`; `ky` dim `[1,3]` = `[0,0,0]`; `k1` dim `[1]` = `[0]`; `bt` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `cs` dim `[2,3]` = `[0,0,0,0,0,0]`; `cd` dim `[2,3]` = `[0,0,0,0,0,0]`. The tour expands fixture-dependent cases into standalone CLI programs.
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
@@ -786,8 +786,7 @@ D6
 The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k"
 G10 R"bd"
 ```
@@ -802,8 +801,7 @@ G10 R"bd"
 With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k" E3
 G10 R"bd"
 ```
@@ -818,13 +816,10 @@ G10 R"bd"
 A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1.
 
 ```
-G30 L"kx" S3
-G20 R"kx" GK V1
-G30 L"ky" S1,3
-G20 R"ky" GK V1
-G30 L"tmp" S3,3
-G41 R"bs" W"tmp" M"kx" E3
-G41 R"tmp" W"bd" M"ky" E3
+G20 R"kx" V1,1,1
+G20 R"ky" V1,1,1
+G41 R"bs" W"bt" M"kx" E3
+G41 R"bt" W"bd" M"ky" E3
 G10 R"bd"
 ```
 
@@ -838,9 +833,8 @@ G10 R"bd"
 An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient.
 
 ```
-G30 L"k" S3
-G20 R"k" V-1,0,1
-G41 R"bs" W"bd" M"k" E1
+G20 R"kx" V-1,0,1
+G41 R"bs" W"bd" M"kx" E1
 G10 R"bd"
 ```
 
@@ -854,9 +848,8 @@ G10 R"bd"
 The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again.
 
 ```
-G30 L"k" S3
-G20 R"k" GK V1
-G41 R"bs" W"bd" M"k" E2
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" E2
 G10 R"bd"
 ```
 
@@ -870,13 +863,10 @@ G10 R"bd"
 D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only.
 
 ```
-G30 L"c" S2,3
-G20 R"c" V1,10,2,20,3,30
-G30 L"o" S2,3
-G30 L"k" S3
-G20 R"k" GK V1
-G41 R"c" W"o" M"k" D1 E3
-G10 R"o"
+G20 R"cs" V1,10,2,20,3,30
+G20 R"kx" V1,1,1
+G41 R"cs" W"cd" M"kx" D1 E3
+G10 R"cd"
 ```
 
 - values: `[3,30,6,60,5,50]`
@@ -887,8 +877,7 @@ G10 R"o"
 Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k" T"normalized" E3
 G10 R"bd"
 ```
@@ -900,12 +889,11 @@ G10 R"bd"
 
 ### convolve_normalized_weighted
 
-A [1,2,1] kernel in normalized mode is a weighted average; the hold edge repeats the border cell.
+A [1,2,1] kernel in normalized mode (T1) is a weighted average; the hold edge repeats the border cell.
 
 ```
-G30 L"k" S3
-G20 R"k" V1,2,1
-G41 R"bs" W"bd" M"k" T1 E1
+G20 R"kx" V1,2,1
+G41 R"bs" W"bd" M"kx" T1 E1
 G10 R"bd"
 ```
 
@@ -919,8 +907,7 @@ G10 R"bd"
 max with an all-ones 3x3 is a flat dilation; outside taps are excluded.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k" T"max" E3
 G10 R"bd"
 ```
@@ -935,8 +922,7 @@ G10 R"bd"
 min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k" T"min" E3
 G10 R"bd"
 ```
@@ -951,7 +937,6 @@ G10 R"bd"
 Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only.
 
 ```
-G30 L"k" S3,3
 G20 R"k" V0,1,0,1,1,1,0,1,0
 G41 R"bs" W"bd" M"k" T3 E3
 G10 R"bd"
@@ -967,9 +952,8 @@ G10 R"bd"
 V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells.
 
 ```
-G30 L"k" S3
-G20 R"k" GK V1
-G41 R"bs" W"bd" M"k" V0 E3
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" V0 E3
 G10 R"bd"
 ```
 
@@ -983,9 +967,8 @@ G10 R"bd"
 A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1.
 
 ```
-G30 L"k" S1
-G20 R"k" V1
-G41 R"bs" W"bd" M"k" V1 E3
+G20 R"k1" V1
+G41 R"bs" W"bd" M"k1" V1 E3
 G10 R"bd"
 ```
 
@@ -999,8 +982,7 @@ G10 R"bd"
 P and S limit the destination region; cells outside it are left as they were.
 
 ```
-G30 L"k" S3,3
-G20 R"k" GK V1
+G20 R"k" V1,1,1,1,1,1,1,1,1
 G41 R"bs" W"bd" M"k" P1,1 S1,1 E3
 G10 R"bd"
 ```
@@ -1024,10 +1006,10 @@ G41 R"bs" W"bs" M"r"
 
 ### convolve_normalized_zero_sum
 
-Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
 
 ```
-G41 R"bs" W"m" M"bd" T"normalized"
+G41 R"bs" W"bd" M"k" T"normalized"
 ```
 
 - values: `[]`
@@ -1297,10 +1279,10 @@ G41 R"bs" W"bs" M"r"
 
 ### convolve_normalized_zero_sum
 
-Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero bd; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
 
 ```
-G41 R"bs" W"m" M"bd" T"normalized"
+G41 R"bs" W"bd" M"k" T"normalized"
 ```
 
 - values: `[]`

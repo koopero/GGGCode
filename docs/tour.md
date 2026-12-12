@@ -215,8 +215,7 @@ G10 R"dest" ; -> 1,2,1, 1,2,1, 1,2,1
 
 → [convolve_is_correlation](cases.md#convolve_is_correlation). The destination must
 differ from the source and the kernel. The rest of the modes and edges are under the
-[convolve](cases.md#convolve) tag. `G41` is TypeScript-only for now; the C++ port is
-still to come.
+[convolve](cases.md#convolve) tag.
 
 ---
 

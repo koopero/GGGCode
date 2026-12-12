@@ -5,25 +5,6 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
-// C++-excluded (unsatisfied `needs` or a command not yet ported):
-//   convolve_add_loop: not yet in C++: G41
-//   convolve_add_zero_edge: not yet in C++: G41
-//   convolve_separable: not yet in C++: G41
-//   convolve_is_correlation: not yet in C++: G41
-//   convolve_mirror_edge: not yet in C++: G41
-//   convolve_channels: not yet in C++: G41
-//   convolve_normalized_zero_edge: not yet in C++: G41
-//   convolve_normalized_weighted: not yet in C++: G41
-//   convolve_max_dilate: not yet in C++: G41
-//   convolve_min_erode: not yet in C++: G41
-//   convolve_mask: not yet in C++: G41
-//   convolve_anchor_forward: not yet in C++: G41
-//   convolve_anchor_shift: not yet in C++: G41
-//   convolve_region: not yet in C++: G41
-//   convolve_in_place: not yet in C++: G41
-//   convolve_normalized_zero_sum: not yet in C++: G41
-//   convolve_missing_kernel: not yet in C++: G41
-//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
@@ -58,6 +39,20 @@ namespace ggg_conformance {
   static const double values_blit_minify_mean[] = { 1.0, 2.7500000000000000, 3.0, 5.5000000000000000, 7.2500000000000000, 7.5000000000000000, 7.0, 8.7500000000000000, 9.0 };
   static const double values_blit_minify_max[] = { 1.0, 3.0, 3.0, 7.0, 9.0, 9.0, 7.0, 9.0, 9.0 };
   static const double values_blit_minify_pool[] = { 1.0, 3.0, 3.0, 5.5000000000000000, 7.5000000000000000, 7.5000000000000000, 7.0, 9.0, 9.0 };
+  static const double values_convolve_add_loop[] = { 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0 };
+  static const double values_convolve_add_zero_edge[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
+  static const double values_convolve_separable[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
+  static const double values_convolve_is_correlation[] = { 1.0, 2.0, 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 1.0 };
+  static const double values_convolve_mirror_edge[] = { 4.0, 6.0, 8.0, 13.0, 15.0, 17.0, 22.0, 24.0, 26.0 };
+  static const double values_convolve_channels[] = { 3.0, 30.0, 6.0, 60.0, 5.0, 50.0 };
+  static const double values_convolve_normalized_zero_edge[] = { 3.0, 3.5000000000000000, 4.0, 4.5000000000000000, 5.0, 5.5000000000000000, 6.0, 6.5000000000000000, 7.0 };
+  static const double values_convolve_normalized_weighted[] = { 1.2500000000000000, 2.0, 2.7500000000000000, 4.2500000000000000, 5.0, 5.7500000000000000, 7.2500000000000000, 8.0, 8.7500000000000000 };
+  static const double values_convolve_max_dilate[] = { 5.0, 6.0, 6.0, 8.0, 9.0, 9.0, 8.0, 9.0, 9.0 };
+  static const double values_convolve_min_erode[] = { 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 4.0, 4.0, 5.0 };
+  static const double values_convolve_mask[] = { 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 8.0, 9.0, 9.0 };
+  static const double values_convolve_anchor_forward[] = { 6.0, 5.0, 3.0, 15.0, 11.0, 6.0, 24.0, 17.0, 9.0 };
+  static const double values_convolve_anchor_shift[] = { 0.0, 1.0, 2.0, 0.0, 4.0, 5.0, 0.0, 7.0, 8.0 };
+  static const double values_convolve_region[] = { 0.0, 0.0, 0.0, 0.0, 45.0, 0.0, 0.0, 0.0, 0.0 };
   static const double values_flow_define_run[] = { 42.0 };
   static const double values_flow_nested[] = { 7.0 };
   static const double values_cond_all_true[] = { 42.0 };
@@ -260,6 +255,23 @@ namespace ggg_conformance {
     { "blit_minify_mean", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F2 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_mean, 9, nullptr, false, nullptr, 0 },
     { "blit_minify_max", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F4 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_max, 9, nullptr, false, nullptr, 0 },
     { "blit_minify_pool", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F4,2 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_pool, 9, nullptr, false, nullptr, 0 },
+    { "convolve_add_loop", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_loop, 9, nullptr, false, nullptr, 0 },
+    { "convolve_add_zero_edge", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_zero_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_separable", "G20 R\"kx\" V1,1,1\nG20 R\"ky\" V1,1,1\nG41 R\"bs\" W\"bt\" M\"kx\" E3\nG41 R\"bt\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_separable, 9, nullptr, false, nullptr, 0 },
+    { "convolve_is_correlation", "G20 R\"kx\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"kx\" E1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_is_correlation, 9, nullptr, false, nullptr, 0 },
+    { "convolve_mirror_edge", "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" E2\nG10 R\"bd\"\n", "OK", 4u, values_convolve_mirror_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_channels", "G20 R\"cs\" V1,10,2,20,3,30\nG20 R\"kx\" V1,1,1\nG41 R\"cs\" W\"cd\" M\"kx\" D1 E3\nG10 R\"cd\"\n", "OK", 4u, values_convolve_channels, 6, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_zero_edge", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_zero_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_weighted", "G20 R\"kx\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"kx\" T1 E1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_weighted, 9, nullptr, false, nullptr, 0 },
+    { "convolve_max_dilate", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_max_dilate, 9, nullptr, false, nullptr, 0 },
+    { "convolve_min_erode", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_min_erode, 9, nullptr, false, nullptr, 0 },
+    { "convolve_mask", "G20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_mask, 9, nullptr, false, nullptr, 0 },
+    { "convolve_anchor_forward", "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" V0 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_forward, 9, nullptr, false, nullptr, 0 },
+    { "convolve_anchor_shift", "G20 R\"k1\" V1\nG41 R\"bs\" W\"bd\" M\"k1\" V1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_shift, 9, nullptr, false, nullptr, 0 },
+    { "convolve_region", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_region, 9, nullptr, false, nullptr, 0 },
+    { "convolve_in_place", "G41 R\"bs\" W\"bs\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_zero_sum", "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_missing_kernel", "G41 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_only", "T10 L\"p\"\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_run", "T10 L\"p\"\nP10 V42\nT0\nT11 R\"p\"\n", "OK", 3u, values_flow_define_run, 1, nullptr, false, nullptr, 0 },
     { "flow_unknown", "T11 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
