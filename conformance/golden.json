@@ -1134,6 +1134,85 @@
     "expected": "OK\nOK\nG20 R3 P0 V0,0,0,0,45,0,0,0,0\nOK"
   },
   {
+    "name": "convolve_edge_per_axis",
+    "description": "Edges are per axis: E3,1 leaves outside taps out along axis 0 and holds the border row along axis 1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      15,
+      27,
+      21,
+      27,
+      45,
+      33,
+      39,
+      63,
+      45
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V15,27,21,27,45,33,39,63,45\nOK"
+  },
+  {
+    "name": "convolve_normalized_edge_per_axis",
+    "description": "With E3,1 only the axis-0 outside taps are absent, so normalized divides by 6 at the left and right columns and by 9 in the middle.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      2.5,
+      3,
+      3.5,
+      4.5,
+      5,
+      5.5,
+      6.5,
+      7,
+      7.5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V2.5,3,3.5,4.5,5,5.5,6.5,7,7.5\nOK"
+  },
+  {
+    "name": "convolve_operator_add",
+    "description": "Q combines the result into the destination cell: Q\"add\" adds each row sum to the 10 already there.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "operator"
+    ],
+    "program": "G20 R\"bd\" V10,10,10,10,10,10,10,10,10\nG20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" Q\"add\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      13,
+      16,
+      15,
+      19,
+      25,
+      21,
+      25,
+      34,
+      27
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V13,16,15,19,25,21,25,34,27\nOK"
+  },
+  {
     "name": "convolve_in_place",
     "description": "A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.",
     "needs": [
@@ -1183,6 +1262,58 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "OK F5"
+  },
+  {
+    "name": "convolve_unknown_mode",
+    "description": "A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" T\"bogus\"\nG41 R\"bs\" W\"bd\" M\"k\" T9",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "convolve_unknown_operator",
+    "description": "An unpublished Q operator fails with BlitFailed instead of falling back to set.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "operator",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" Q999",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_kernel_rank",
+    "description": "A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"i\" W\"r\" M\"k\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
   },
   {
     "name": "flow_define_only",

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-236 cases across 35 tags.
+242 cases across 35 tags.
 
 ## Tags
 
@@ -16,10 +16,10 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [blit](#blit) (29)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
-- [convolve](#convolve) (17)
+- [convolve](#convolve) (23)
 - [decimals](#decimals) (15)
 - [enum](#enum) (4)
-- [failure](#failure) (7)
+- [failure](#failure) (10)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (20)
@@ -32,7 +32,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [multiaxis](#multiaxis) (7)
 - [normalized](#normalized) (2)
 - [offset](#offset) (12)
-- [operator](#operator) (15)
+- [operator](#operator) (17)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (34)
@@ -992,6 +992,52 @@ G10 R"bd"
 - values: `[0,0,0,0,45,0,0,0,0]`
 - needs: `ggggx`
 
+### convolve_edge_per_axis
+
+Edges are per axis: E3,1 leaves outside taps out along axis 0 and holds the border row along axis 1.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" E3,1
+G10 R"bd"
+```
+
+![convolve_edge_per_axis: convolve source to result](img/convolve_edge_per_axis.svg)
+
+- values: `[15,27,21,27,45,33,39,63,45]`
+- needs: `ggggx`
+
+### convolve_normalized_edge_per_axis
+
+With E3,1 only the axis-0 outside taps are absent, so normalized divides by 6 at the left and right columns and by 9 in the middle.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" T"normalized" E3,1
+G10 R"bd"
+```
+
+![convolve_normalized_edge_per_axis: convolve source to result](img/convolve_normalized_edge_per_axis.svg)
+
+- values: `[2.5,3,3.5,4.5,5,5.5,6.5,7,7.5]`
+- needs: `ggggx`
+
+### convolve_operator_add
+
+Q combines the result into the destination cell: Q"add" adds each row sum to the 10 already there.
+
+```
+G20 R"bd" V10,10,10,10,10,10,10,10,10
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" Q"add" E3
+G10 R"bd"
+```
+
+![convolve_operator_add: convolve source to result](img/convolve_operator_add.svg)
+
+- values: `[13,16,15,19,25,21,25,34,27]`
+- needs: `ggggx`
+
 ### convolve_in_place
 
 A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
@@ -1022,6 +1068,43 @@ A kernel register that does not exist fails with BufferNotFound.
 
 ```
 G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_mode
+
+A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.
+
+```
+G41 R"bs" W"bd" M"k" T"bogus"
+G41 R"bs" W"bd" M"k" T9
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_kernel_rank
+
+A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.
+
+```
+G41 R"i" W"r" M"k"
 ```
 
 - values: `[]`
@@ -1295,6 +1378,43 @@ A kernel register that does not exist fails with BufferNotFound.
 
 ```
 G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_mode
+
+A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.
+
+```
+G41 R"bs" W"bd" M"k" T"bogus"
+G41 R"bs" W"bd" M"k" T9
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_kernel_rank
+
+A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.
+
+```
+G41 R"i" W"r" M"k"
 ```
 
 - values: `[]`
@@ -3427,6 +3547,34 @@ G10 R"bd"
 ![blit_operator_add_by_index: blit source to result](img/blit_operator_add_by_index.svg)
 
 - values: `[11,12,13,14,15,16,17,18,19]`
+- needs: `ggggx`
+
+### convolve_operator_add
+
+Q combines the result into the destination cell: Q"add" adds each row sum to the 10 already there.
+
+```
+G20 R"bd" V10,10,10,10,10,10,10,10,10
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" Q"add" E3
+G10 R"bd"
+```
+
+![convolve_operator_add: convolve source to result](img/convolve_operator_add.svg)
+
+- values: `[13,16,15,19,25,21,25,34,27]`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ### op_add

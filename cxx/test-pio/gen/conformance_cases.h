@@ -53,6 +53,9 @@ namespace ggg_conformance {
   static const double values_convolve_anchor_forward[] = { 6.0, 5.0, 3.0, 15.0, 11.0, 6.0, 24.0, 17.0, 9.0 };
   static const double values_convolve_anchor_shift[] = { 0.0, 1.0, 2.0, 0.0, 4.0, 5.0, 0.0, 7.0, 8.0 };
   static const double values_convolve_region[] = { 0.0, 0.0, 0.0, 0.0, 45.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_convolve_edge_per_axis[] = { 15.0, 27.0, 21.0, 27.0, 45.0, 33.0, 39.0, 63.0, 45.0 };
+  static const double values_convolve_normalized_edge_per_axis[] = { 2.5000000000000000, 3.0, 3.5000000000000000, 4.5000000000000000, 5.0, 5.5000000000000000, 6.5000000000000000, 7.0, 7.5000000000000000 };
+  static const double values_convolve_operator_add[] = { 13.0, 16.0, 15.0, 19.0, 25.0, 21.0, 25.0, 34.0, 27.0 };
   static const double values_flow_define_run[] = { 42.0 };
   static const double values_flow_nested[] = { 7.0 };
   static const double values_cond_all_true[] = { 42.0 };
@@ -269,9 +272,15 @@ namespace ggg_conformance {
     { "convolve_anchor_forward", "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" V0 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_forward, 9, nullptr, false, nullptr, 0 },
     { "convolve_anchor_shift", "G20 R\"k1\" V1\nG41 R\"bs\" W\"bd\" M\"k1\" V1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_shift, 9, nullptr, false, nullptr, 0 },
     { "convolve_region", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_region, 9, nullptr, false, nullptr, 0 },
+    { "convolve_edge_per_axis", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3,1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_edge_per_axis, 9, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_edge_per_axis", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3,1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_edge_per_axis, 9, nullptr, false, nullptr, 0 },
+    { "convolve_operator_add", "G20 R\"bd\" V10,10,10,10,10,10,10,10,10\nG20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" Q\"add\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_operator_add, 9, nullptr, false, nullptr, 0 },
     { "convolve_in_place", "G41 R\"bs\" W\"bs\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "convolve_normalized_zero_sum", "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "convolve_missing_kernel", "G41 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_unknown_mode", "G41 R\"bs\" W\"bd\" M\"k\" T\"bogus\"\nG41 R\"bs\" W\"bd\" M\"k\" T9\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_unknown_operator", "G41 R\"bs\" W\"bd\" M\"k\" Q999\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_kernel_rank", "G41 R\"i\" W\"r\" M\"k\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_only", "T10 L\"p\"\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_run", "T10 L\"p\"\nP10 V42\nT0\nT11 R\"p\"\n", "OK", 3u, values_flow_define_run, 1, nullptr, false, nullptr, 0 },
     { "flow_unknown", "T11 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },

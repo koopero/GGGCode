@@ -262,7 +262,7 @@ GGGCode is CommonJS-compatible and provides conditional browser exports.
 | --- | --- |
 | `gggcode` | Parsers, formatter, `Machine`, `Runner`, `NamedList`, protocol/enum domains, and storage helpers. |
 | `gggcode/ggg` | Core `Machine`, `NamedList`, and enum repository. |
-| `gggcode/ggggx` | `Matrix`, `Sample`, `GXContext`, `SavePNG`, blit/filter/edge domains. |
+| `gggcode/ggggx` | `Matrix`, `Sample`, `GXContext`, `SavePNG`, `Convolve`, blit/filter/edge/convolve domains. |
 | `gggcode/math` | Common scalar/vector math helpers. |
 | `gggcode/SavePNG` | PNG encoder. |
 | `gggcode/LoadPNG` | Node PNG decoder. |

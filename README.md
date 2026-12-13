@@ -191,7 +191,7 @@ P10 V0:9/$n       ; -> 0,4.5,9
 
 The core language (`ts/ggg/`) is data + dispatch only; behaviour comes from command sets:
 
-- **ggggx** — graphics / matrix buffers (init, read, write, blit)
+- **ggggx** — graphics / matrix buffers (init, read, write, blit, convolve)
 - **gggpx** — print / processing
 - **gggtx** — flow control (procedures, conditionals, iteration, labels and jumps, async export)
 - **gggdx** — structured protocol self-description (`D1` complete, `D2` basics, `D4` commands, `D5` enums, `D6` controls)
