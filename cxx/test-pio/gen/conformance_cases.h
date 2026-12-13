@@ -5,6 +5,20 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
+// C++-excluded (unsatisfied `needs` or a command not yet ported):
+//   matrix_list: not yet in C++: G1
+//   matrix_list_new: not yet in C++: G30, G1
+//   watch_first: not yet in C++: G25
+//   watch_idle: not yet in C++: G25
+//   watch_changed: not yet in C++: G25
+//   watch_same_value: not yet in C++: G25
+//   watch_regions: not yet in C++: G30, G25
+//   watch_merge: not yet in C++: G30, G25
+//   watch_reshape: not yet in C++: G25, G30
+//   watch_window: not yet in C++: G25
+//   watch_2d: not yet in C++: G25
+//   watch_missing: not yet in C++: G25
+//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
@@ -77,6 +91,7 @@ namespace ggg_conformance {
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_by_ref[] = { 10.0, 20.0, 30.0 };
+  static const double values_matrix_read_2d_offset[] = { 11.0, 12.0, 13.0, 14.0 };
   static const double values_matrix_write_read[] = { 7.0, 8.0, 9.0 };
   static const double values_op_add[] = { 15.0, 25.0, 35.0 };
   static const double values_op_compact_indexes[] = { -30.0, 50.0, -70.0 };
@@ -296,6 +311,7 @@ namespace ggg_conformance {
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_ref", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_ref, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
+    { "matrix_read_2d_offset", "G10 R\"m\" P1 S4\n", "OK", 4u, values_matrix_read_2d_offset, 4, nullptr, false, nullptr, 0 },
     { "matrix_write_read", "G20 R0 P0 V7,8,9\nG10 R0 P0 S3\n", "OK", 4u, values_matrix_write_read, 3, "OK\nG20 R0 P0 V7,8,9\nOK", false, nullptr, 0 },
     { "matrix_write_missing", "G20 R\"missing\" V1\n", "OZ", 4u, nullptr, 0, "OK F5", false, nullptr, 0 },
     { "matrix_read_alias_does_not_select", "G10 L\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },

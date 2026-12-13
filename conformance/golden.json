@@ -1845,6 +1845,28 @@
     "expected": "G20 R0 P0 V10,20,30\nOK"
   },
   {
+    "name": "matrix_read_2d_offset",
+    "description": "On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G10 R\"m\" P1 S4",
+    "status": "OK",
+    "values": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "G20 R1 P1 V11\nG20 R1 P0,1 V12,13,14\nOK"
+  },
+  {
     "name": "matrix_write_read",
     "description": "G20 writes values into the register; G10 reads them back.",
     "needs": [
@@ -2211,6 +2233,40 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "OK\nOK\nG20 R0 P0 V0.7853981633974483,2.356194490192345,-2.356194490192345\nOK"
+  },
+  {
+    "name": "matrix_list",
+    "description": "G1 answers with one replayable G30 header per buffer.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nOK"
+  },
+  {
+    "name": "matrix_list_new",
+    "description": "A buffer made by G30 joins the list with its name, size and storage.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G30 L\"w\" S2,2 T\"UNorm8\"\nG1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"w\" S2,2 T\"UNorm8\"\nOK"
   },
   {
     "name": "print_single",
@@ -4640,5 +4696,244 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1\nOK"
+  },
+  {
+    "name": "watch_first",
+    "description": "The first G25 on a buffer sends its header and all of its values.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK"
+  },
+  {
+    "name": "watch_idle",
+    "description": "With nothing written since, a second G25 answers with just OK.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK"
+  },
+  {
+    "name": "watch_changed",
+    "description": "After a write, G25 sends only the cells that changed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG20 R\"r\" P1 V7\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG20 R0 P1 V7\nOK"
+  },
+  {
+    "name": "watch_same_value",
+    "description": "Writing the value a cell already holds is not a change.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG20 R\"r\" P1 V20\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nOK"
+  },
+  {
+    "name": "watch_regions",
+    "description": "Separate changes come back as separate G20 lines, in order.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "region"
+    ],
+    "program": "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P5 V2,3\nG20 R\"w\" P1 V1\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R5 L\"w\" S8 T\"Array\"\nG20 R5 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nG20 R5 P1 V1\nG20 R5 P5 V2,3\nOK"
+  },
+  {
+    "name": "watch_merge",
+    "description": "Overlapping or touching changes merge into one G20.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "region"
+    ],
+    "program": "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P1 V1,2\nG20 R\"w\" P2 V3,4\nG20 R\"w\" P4 V5\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      3,
+      4,
+      5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R5 L\"w\" S8 T\"Array\"\nG20 R5 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nOK\nG20 R5 P1 V1,3,4,5\nOK"
+  },
+  {
+    "name": "watch_reshape",
+    "description": "When a buffer's shape changes, G25 restates its header and all of its values.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG30 R\"r\" S4\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG30 R0 L\"r\" S4 T\"Array\"\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "watch_window",
+    "description": "P/S limit a poll to a window; changes outside it wait for a later poll.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "offset"
+    ],
+    "program": "G25 R\"r\" P1 S1\nG20 R\"r\" P0 V1,2,3\nG25 R\"r\" P1 S1\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      20,
+      2,
+      1,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P1 V20\nOK\nOK\nG20 R0 P1 V2\nOK\nG20 R0 P0 V1\nG20 R0 P2 V3\nOK"
+  },
+  {
+    "name": "watch_2d",
+    "description": "On a 2-D buffer changes are tracked as flat runs and replay with coordinate P.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "offset"
+    ],
+    "program": "G25 R\"m\"\nG20 R\"m\" P1 V7,8\nG25 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      7,
+      8
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V7\nG20 R1 P1,1 V8\nOK"
+  },
+  {
+    "name": "watch_missing",
+    "description": "G25 reports BufferNotFound (F5) when R does not resolve.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "failure"
+    ],
+    "program": "G25 R\"missing\"",
+    "status": "OZ",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK F5; Buffer not found."
   }
 ]

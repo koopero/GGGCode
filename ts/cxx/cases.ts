@@ -56,8 +56,35 @@ export const SUBSYSTEMS: Record<Subsystem, Commands> = {
 // C++-excluded (replacing hand-typed `cxxSkip`).
 export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx" ]
 
+// Commands the TS reference has but the C++ port does not yet. A case whose
+// program uses one is C++-excluded until the port lands; this is a capability
+// gap like an unsatisfied `need`, just one command wide. Empty it as commands
+// are ported.
+// G1/G25/G30 (list, watch, init) manage buffers at runtime; the C++ port's
+// registers are fixed by the host, so these three are not there yet.
+export const CXX_MISSING_COMMANDS: string[] = [ "G1", "G25", "G30" ]
+
+// The first token of every program line is its command code.
+export function commandsIn( program: string ): Set<string> {
+  const used = new Set<string>()
+  for ( const line of program.split( "\n" ) ) {
+    const first = line.trim().split( /\s+/ )[0]
+    if ( first ) used.add( first )
+  }
+  return used
+}
+
+// Why a case cannot run in C++, or undefined when it can.
+export function cxxExclusion( c: Case ): string | undefined {
+  const needs = c.needs.filter( n => !CXX_SUBSYSTEMS.includes( n ) )
+  if ( needs.length ) return `needs [${needs.join( ", " )}]`
+  const missing = [ ...commandsIn( c.program ) ].filter( cmd => CXX_MISSING_COMMANDS.includes( cmd ) )
+  if ( missing.length ) return `not yet in C++: ${missing.join( ", " )}`
+  return undefined
+}
+
 export function cxxSupported( c: Case ): boolean {
-  return c.needs.every( n => CXX_SUBSYSTEMS.includes( n ) )
+  return cxxExclusion( c ) === undefined
 }
 
 const casesDir = resolve( __dirname, "../../cases" )

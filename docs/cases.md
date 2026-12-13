@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-219 cases across 34 tags.
+232 cases across 36 tags.
 
 ## Tags
 
@@ -18,26 +18,27 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [controls](#controls) (1)
 - [decimals](#decimals) (15)
 - [enum](#enum) (4)
-- [failure](#failure) (4)
+- [failure](#failure) (5)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (20)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
+- [list](#list) (2)
 - [lists](#lists) (14)
 - [map](#map) (6)
-- [matrix](#matrix) (22)
+- [matrix](#matrix) (35)
 - [multiaxis](#multiaxis) (7)
 - [normalized](#normalized) (2)
-- [offset](#offset) (12)
+- [offset](#offset) (15)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (34)
 - [reference](#reference) (2)
 - [references](#references) (50)
-- [region](#region) (1)
+- [region](#region) (3)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
@@ -46,6 +47,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
+- [watch](#watch) (10)
 
 ## async
 
@@ -1064,6 +1066,19 @@ G20 R0 P0 Q999 V5
 - values: `[]`
 - status: `OZ`
 - needs: `ggggx`
+
+### watch_missing
+
+G25 reports BufferNotFound (F5) when R does not resolve.
+
+```
+G25 R"missing"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## flip
 
@@ -2311,6 +2326,33 @@ T20 L"x"
 - status: `OZ`
 - needs: `gggtx`
 
+## list
+
+### matrix_list
+
+G1 answers with one replayable G30 header per buffer.
+
+```
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_list_new
+
+A buffer made by G30 joins the list with its name, size and storage.
+
+```
+G30 L"w" S2,2 T"UNorm8"
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## lists
 
 ### hexlist_ff00
@@ -2632,6 +2674,17 @@ G10 R"r" P0 S3
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_read_2d_offset
+
+On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way.
+
+```
+G10 R"m" P1 S4
+```
+
+- values: `[11,12,13,14]`
+- needs: `ggggx`
+
 ### matrix_write_read
 
 G20 writes values into the register; G10 reads them back.
@@ -2859,6 +2912,173 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+### matrix_list
+
+G1 answers with one replayable G30 header per buffer.
+
+```
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_list_new
+
+A buffer made by G30 joins the list with its name, size and storage.
+
+```
+G30 L"w" S2,2 T"UNorm8"
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_first
+
+The first G25 on a buffer sends its header and all of its values.
+
+```
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_idle
+
+With nothing written since, a second G25 answers with just OK.
+
+```
+G25 R"r"
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_changed
+
+After a write, G25 sends only the cells that changed.
+
+```
+G25 R"r"
+G20 R"r" P1 V7
+G25 R"r"
+```
+
+- values: `[10,20,30,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_same_value
+
+Writing the value a cell already holds is not a change.
+
+```
+G25 R"r"
+G20 R"r" P1 V20
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_regions
+
+Separate changes come back as separate G20 lines, in order.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P5 V2,3
+G20 R"w" P1 V1
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,2,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_merge
+
+Overlapping or touching changes merge into one G20.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P1 V1,2
+G20 R"w" P2 V3,4
+G20 R"w" P4 V5
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,3,4,5]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape
+
+When a buffer's shape changes, G25 restates its header and all of its values.
+
+```
+G25 R"r"
+G30 R"r" S4
+G25 R"r"
+```
+
+- values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_window
+
+P/S limit a poll to a window; changes outside it wait for a later poll.
+
+```
+G25 R"r" P1 S1
+G20 R"r" P0 V1,2,3
+G25 R"r" P1 S1
+G25 R"r"
+```
+
+- values: `[20,2,1,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_2d
+
+On a 2-D buffer changes are tracked as flat runs and replay with coordinate P.
+
+```
+G25 R"m"
+G20 R"m" P1 V7,8
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,7,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_missing
+
+G25 reports BufferNotFound (F5) when R does not resolve.
+
+```
+G25 R"missing"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## multiaxis
 
 ### multiaxis
@@ -3038,6 +3258,17 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
+### matrix_read_2d_offset
+
+On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way.
+
+```
+G10 R"m" P1 S4
+```
+
+- values: `[11,12,13,14]`
+- needs: `ggggx`
+
 ### off_origin
 
 $x@[0|0] is the flat offset of the origin coordinate.
@@ -3125,6 +3356,35 @@ P10 V$m@[$i[2]|$i[0]]
 
 - values: `[5]`
 - needs: `gggpx`
+
+### watch_window
+
+P/S limit a poll to a window; changes outside it wait for a later poll.
+
+```
+G25 R"r" P1 S1
+G20 R"r" P0 V1,2,3
+G25 R"r" P1 S1
+G25 R"r"
+```
+
+- values: `[20,2,1,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_2d
+
+On a 2-D buffer changes are tracked as flat runs and replay with coordinate P.
+
+```
+G25 R"m"
+G20 R"m" P1 V7,8
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,7,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## operator
 
@@ -4553,6 +4813,39 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
+### watch_regions
+
+Separate changes come back as separate G20 lines, in order.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P5 V2,3
+G20 R"w" P1 V1
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,2,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_merge
+
+Overlapping or touching changes merge into one G20.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P1 V1,2
+G20 R"w" P2 V3,4
+G20 R"w" P4 V5
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,3,4,5]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## registers
 
 ### iter_offset
@@ -5333,4 +5626,148 @@ P10 V-N
 
 - values: `[1]`
 - needs: `gggpx`
+
+## watch
+
+### watch_first
+
+The first G25 on a buffer sends its header and all of its values.
+
+```
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_idle
+
+With nothing written since, a second G25 answers with just OK.
+
+```
+G25 R"r"
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_changed
+
+After a write, G25 sends only the cells that changed.
+
+```
+G25 R"r"
+G20 R"r" P1 V7
+G25 R"r"
+```
+
+- values: `[10,20,30,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_same_value
+
+Writing the value a cell already holds is not a change.
+
+```
+G25 R"r"
+G20 R"r" P1 V20
+G25 R"r"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_regions
+
+Separate changes come back as separate G20 lines, in order.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P5 V2,3
+G20 R"w" P1 V1
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,2,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_merge
+
+Overlapping or touching changes merge into one G20.
+
+```
+G30 L"w" S8
+G25 R"w"
+G20 R"w" P1 V1,2
+G20 R"w" P2 V3,4
+G20 R"w" P4 V5
+G25 R"w"
+```
+
+- values: `[0,0,0,0,0,0,0,0,1,3,4,5]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape
+
+When a buffer's shape changes, G25 restates its header and all of its values.
+
+```
+G25 R"r"
+G30 R"r" S4
+G25 R"r"
+```
+
+- values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_window
+
+P/S limit a poll to a window; changes outside it wait for a later poll.
+
+```
+G25 R"r" P1 S1
+G20 R"r" P0 V1,2,3
+G25 R"r" P1 S1
+G25 R"r"
+```
+
+- values: `[20,2,1,3]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_2d
+
+On a 2-D buffer changes are tracked as flat runs and replay with coordinate P.
+
+```
+G25 R"m"
+G20 R"m" P1 V7,8
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,7,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_missing
+
+G25 reports BufferNotFound (F5) when R does not resolve.
+
+```
+G25 R"missing"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 

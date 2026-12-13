@@ -122,7 +122,10 @@ List buffers
 Responses:
 
 - `G-1` — Matrix rows listed.
+- `G30` — Replayable header, one per buffer.
 - `OK` — Buffers listed successfully.
+
+Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new)
 
 ### G10
 
@@ -142,7 +145,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +40 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +41 more
 
 ### G13
 
@@ -172,11 +175,11 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), +12 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), +18 more
 
 ### G25
 
-Watch buffer.
+Report what changed in a buffer since the last watch.
 
 Arguments:
 
@@ -186,6 +189,14 @@ Arguments:
 | `E` | `enum` | `ggggx.encoding` |  | string encoding |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
 | `S` | `number` |  |  | Size |
+
+Responses:
+
+- `G30` — Replayable header, on the first watch or a shape change.
+- `G20` — Replayable write, one per changed region.
+- `OK` — Changes reported.
+
+Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_window](cases.md#watch_window), +2 more
 
 ### G30
 
@@ -199,6 +210,8 @@ Arguments:
 | `T` | `enum` | `ggggx.storage` |  | storage type |
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
+
+Examples: [matrix_list_new](cases.md#matrix_list_new), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape)
 
 ### G40
 

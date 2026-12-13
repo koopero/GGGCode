@@ -1,5 +1,5 @@
 import { golden } from "./conformance"
-import { loadCases, decodeOutput, valuesMatch, cxxSupported, Case, EPSILON } from "./cases"
+import { loadCases, decodeOutput, valuesMatch, cxxSupported, cxxExclusion, Case, EPSILON } from "./cases"
 import { resolve, dirname } from "path"
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "fs"
 
@@ -104,8 +104,8 @@ async function build() {
   header += "// `expected` bytes are enforced only for `exact` cases.\n"
   header += "// Fixed backends skip cases whose `requiresFloat` flag is true.\n"
   if ( excluded.length ) {
-    header += "//\n// C++-excluded (unsatisfied subsystem `needs`):\n"
-    for ( const c of excluded ) header += `//   ${c.name}: needs [${c.needs.join( ", " )}]\n`
+    header += "//\n// C++-excluded (unsatisfied `needs` or a command not yet ported):\n"
+    for ( const c of excluded ) header += `//   ${c.name}: ${cxxExclusion( c )}\n`
   }
   header += "//\n"
   header += "namespace ggg_conformance {\n"

@@ -35,6 +35,14 @@
   values: [ 10, 20, 30 ]
   exact: true
 
+- name: matrix_read_2d_offset
+  description: "On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way."
+  needs: [ ggggx ]
+  tags: [ matrix, offset ]
+  # Values only: the C++ G10 still prints a flat P (one G20 R1 P1 V11,12,13,14).
+  program: 'G10 R"m" P1 S4'
+  values: [ 11, 12, 13, 14 ]
+
 - name: matrix_write_read
   description: "G20 writes values into the register; G10 reads them back."
   needs: [ ggggx ]
@@ -208,3 +216,24 @@
     G20 R0 P0 Q"atan2" V1,-1,-1
     G10 R0 P0 S3
   values: [ 0.7853981633974483, 2.356194490192345, -2.356194490192345 ]
+
+# G1 lists every matrix register as a replayable G30 header (index, name, size,
+# storage) -- the line a full read starts with. Running the lines on another
+# machine recreates the buffers. The G-1 line opens the list.
+- name: matrix_list
+  description: "G1 answers with one replayable G30 header per buffer."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: "G1"
+  values: []
+  exact: true
+
+- name: matrix_list_new
+  description: "A buffer made by G30 joins the list with its name, size and storage."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: |
+    G30 L"w" S2,2 T"UNorm8"
+    G1
+  values: []
+  exact: true
