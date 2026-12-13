@@ -4,6 +4,19 @@
 
 ### Added
 
+- `RemoteMatrices` (exported from `gggcode/ggggx`) keeps matrices on a local
+  machine in step with a remote one over any `Runner`: serial, WebSocket or
+  in-process. `list()` reads the remote's buffers, `pull(key)` copies one
+  here, `push(key)` sends one there, and `watch(key, ms)` polls `G25` and
+  replays each change until stopped. Sync is one-way per buffer. A `map`
+  option renames registers on the way in, so several remotes can share one
+  machine.
+- `G25` MatrixWatch works. Each poll answers with replayable lines: a `G30`
+  header on the first watch or a shape change, then one `G20` per region
+  written since the last poll. `P`/`S` limit a poll to a window.
+- `G1` MatrixList answers with one replayable `G30` header per buffer (index,
+  name, size, storage) instead of a comment line, so a client can read the
+  list or run it to recreate the buffers.
 - Labels and jumps inside blocks, in both engines. `T20 L"x"` marks a place in
   the running block; `T21 R"x"` jumps to it, forward or back, and takes the
   same `A`/`Y`/`N` conditions as `T9`, so a conditional jump back is a loop. A
@@ -19,6 +32,15 @@
 - The C++ work budget counted callback queue items (iteration register
   writes) as well as lines, so it could trip earlier than TS. It now counts
   lines only, as TS does.
+- `G10` read-backs (and `G25` reports) of a 2-D or larger buffer replayed
+  into the wrong cells whenever a line's `P` was above 0, which included
+  every 128-value chunk after the first. `G20` reads `P` as a coordinate, so
+  the replay lines now give one, splitting where a run would wrap an axis
+  mid-way. 1-D output is unchanged.
+- An `L` on one `G30` stuck to the next `G30` on the same machine, which then
+  renamed whatever buffer it addressed.
+- `RegionsAdd` dropped regions after a merge, and could lose the start of a
+  region it merged into.
 
 ## 0.4.0 — 2026-12-10
 

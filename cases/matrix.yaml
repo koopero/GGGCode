@@ -237,3 +237,14 @@
     G1
   values: []
   exact: true
+
+- name: matrix_init_name_does_not_stick
+  description: "An L names only the buffer of its own G30; the next G30 makes or addresses its own."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: |
+    G30 L"w" S2
+    G30 R6 S3
+    G1
+  values: []
+  exact: true

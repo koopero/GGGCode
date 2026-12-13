@@ -2269,6 +2269,23 @@
     "expected": "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"w\" S2,2 T\"UNorm8\"\nOK"
   },
   {
+    "name": "matrix_init_name_does_not_stick",
+    "description": "An L names only the buffer of its own G30; the next G30 makes or addresses its own.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G30 L\"w\" S2\nG30 R6 S3\nG1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"w\" S2 T\"Array\"\nG30 R6 S3 T\"Array\"\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [

@@ -8,6 +8,7 @@
 // C++-excluded (unsatisfied `needs` or a command not yet ported):
 //   matrix_list: not yet in C++: G1
 //   matrix_list_new: not yet in C++: G30, G1
+//   matrix_init_name_does_not_stick: not yet in C++: G30, G1
 //   watch_first: not yet in C++: G25
 //   watch_idle: not yet in C++: G25
 //   watch_changed: not yet in C++: G25

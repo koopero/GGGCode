@@ -12,6 +12,9 @@ import { DimFrom, DimSize } from "../ggg/Dim"
 export function MatrixInitHookCommand( arg:HookArgs ) {
   const { state } = arg
   TargetHookCommand( arg, { create: true } )
+  // Command state outlives the command: an L from an earlier G30 must not
+  // rename whatever the next G30 addresses.
+  state.newName = undefined
 }
 
 export function MatrixInitHookCode( arg:HookArgs ) {

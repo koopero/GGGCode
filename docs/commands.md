@@ -125,7 +125,7 @@ Responses:
 - `G30` — Replayable header, one per buffer.
 - `OK` — Buffers listed successfully.
 
-Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new)
+Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick)
 
 ### G10
 
@@ -211,7 +211,7 @@ Arguments:
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
 
-Examples: [matrix_list_new](cases.md#matrix_list_new), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape)
+Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape)
 
 ### G40
 

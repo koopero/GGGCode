@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-232 cases across 36 tags.
+233 cases across 36 tags.
 
 ## Tags
 
@@ -25,10 +25,10 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [list](#list) (2)
+- [list](#list) (3)
 - [lists](#lists) (14)
 - [map](#map) (6)
-- [matrix](#matrix) (35)
+- [matrix](#matrix) (36)
 - [multiaxis](#multiaxis) (7)
 - [normalized](#normalized) (2)
 - [offset](#offset) (15)
@@ -2353,6 +2353,20 @@ G1
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_init_name_does_not_stick
+
+An L names only the buffer of its own G30; the next G30 makes or addresses its own.
+
+```
+G30 L"w" S2
+G30 R6 S3
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## lists
 
 ### hexlist_ff00
@@ -2930,6 +2944,20 @@ A buffer made by G30 joins the list with its name, size and storage.
 
 ```
 G30 L"w" S2,2 T"UNorm8"
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_name_does_not_stick
+
+An L names only the buffer of its own G30; the next G30 makes or addresses its own.
+
+```
+G30 L"w" S2
+G30 R6 S3
 G1
 ```
 
