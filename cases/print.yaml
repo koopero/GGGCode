@@ -106,15 +106,15 @@
   values: [ 5, -3 ]
 
 - name: number_hex_prefix_not_absorbed
-  # "0x" is only a hex prefix at the start of a value; mid-number the x ends the
-  # number, so -0x10 is the value -0 followed by the argument X10 (and negative
-  # zero renders as 0).
+  # "0x" is only a hex prefix at the start of a value, optionally signed
+  # ("-0x10" is -16, see hex_negative). Mid-number the x ends the number, so
+  # 10x5 is the value 10 followed by the argument X5, not a C hex float.
   description: "A mid-number hex prefix ends the number rather than forming a hex float."
   needs: [ gggpx ]
   tags: [ decimals, hex ]
   exact: true
-  program: "P10 V-0x10"
-  values: [ 0 ]
+  program: "P10 V10x5"
+  values: [ 10 ]
 
 - name: number_leading_dot
   # A number may start with the decimal point; the leading zero is optional.

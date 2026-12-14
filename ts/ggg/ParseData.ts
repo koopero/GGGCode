@@ -3,7 +3,10 @@ import { HexModifiers, HexModifier } from "./hexlist"
 
 
 const hexPrefixCodes = HexEncodings.HexList1 + HexEncodings.HexList2 + HexEncodings.HexNorm1 + HexEncodings.HexNorm2 + HexEncodings.HexNumber
-const hexNumberPattern = `^0[${hexPrefixCodes}][0-9a-f]+`
+// A leading sign negates every value the hex token carries ("-0I5A" is -5,-10).
+// Without it the sign fell to the decimal match, which read "-0" and left the
+// prefix letter to start a new argument ("V-0X1F" became V0 then X1 and F).
+const hexNumberPattern = `^([+-]?)0[${hexPrefixCodes}][0-9a-f]+`
 const hexNumber = new RegExp( hexNumberPattern, "i" )
 // The `\.\d+` alternative accepts a leading decimal point (".5" is 0.5). Without
 // it a number had to start with a digit, so ".5" matched nothing at all and was
@@ -21,7 +24,7 @@ const unitaryPattern = new RegExp( `^([+-]?)([${Object.values(UnitaryNames).map(
 const signedUnicode = /^([+-])(.)/u
 // "0X" with no hex digits after it is not a number; consume it and yield nothing
 // rather than falling through to the decimal match and producing a bare 0.
-const hexPrefixEmpty = new RegExp( `^0[${hexPrefixCodes}]`, "i" )
+const hexPrefixEmpty = new RegExp( `^[+-]?0[${hexPrefixCodes}]`, "i" )
 const unitaryMap: Record<string, number> = {}
 for ( const [name, value] of Object.entries(UnitaryValues) ) {
   unitaryMap[name] = value
@@ -31,8 +34,11 @@ for ( const [name, value] of Object.entries(UnitaryValues) ) {
 
 const hexDigitReg = /[0-9a-fA-F]/g
 
-function parseHexList( str:string, hexConfig:HexModifier, pushNumber:( num:number, encoding:string, finish:boolean ) => void ) : void {
-  const { digits, div, encoding } = hexConfig
+// A negated value is pushed with no encoding: the hex formats cannot write a
+// sign, so it formats back out as a plain decimal.
+function parseHexList( str:string, hexConfig:HexModifier, negative:boolean, pushNumber:( num:number, encoding:string, finish:boolean ) => void ) : void {
+  const { digits, div } = hexConfig
+  const encoding = negative ? "" : hexConfig.encoding
 
   let accum = ""
   let count = 0
@@ -41,7 +47,7 @@ function parseHexList( str:string, hexConfig:HexModifier, pushNumber:( num:numbe
     count += 1
     if ( count == digits ) {
       const value = parseInt( accum, 16 ) / div
-      pushNumber( value, encoding, true )
+      pushNumber( negative ? -value : value, encoding, true )
       accum = ""
       count = 0
     }
@@ -338,16 +344,17 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
     } else if ( ( match = str.match( hexNumber ) ) ) {
       // Hex number
-      const hexMatch = match[0]
+      const negative = match[1] === "-"
+      const hexMatch = match[0].substring( match[1].length )
       const hexData = hexMatch.substring(2)
       const hexModCode = CasedString(hexMatch[1])
       const hexConfig = HexModifiers[ hexModCode ]
 
       if ( hexConfig ) {
-        parseHexList( hexData, hexConfig, pushNumber )
+        parseHexList( hexData, hexConfig, negative, pushNumber )
       } else {
         const value = parseInt( hexData, 16 )
-        pushNumber( value, HexEncodings.HexNumber, false )
+        pushNumber( negative ? -value : value, negative ? "" : HexEncodings.HexNumber, false )
       }
     } else if ( ( match = str.match( hexPrefixEmpty ) ) ) {
       // Matched but pushes no value: an empty hex prefix is not a number.

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-242 cases across 35 tags.
+247 cases across 36 tags.
 
 ## Tags
 
@@ -22,26 +22,27 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [failure](#failure) (10)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
-- [hex](#hex) (20)
+- [hex](#hex) (25)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [lists](#lists) (14)
+- [lists](#lists) (16)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (7)
-- [normalized](#normalized) (2)
+- [normalized](#normalized) (3)
 - [offset](#offset) (12)
 - [operator](#operator) (17)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (34)
+- [ranges](#ranges) (35)
 - [reference](#reference) (2)
 - [references](#references) (50)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
+- [sign](#sign) (5)
 - [signs](#signs) (2)
 - [subscript](#subscript) (27)
 - [trig](#trig) (4)
@@ -1256,12 +1257,12 @@ P10 V5-3
 A mid-number hex prefix ends the number rather than forming a hex float.
 
 ```
-P10 V-0x10
+P10 V10x5
 ```
 
-![number_hex_prefix_not_absorbed: 0](img/number_hex_prefix_not_absorbed.svg)
+![number_hex_prefix_not_absorbed: 10](img/number_hex_prefix_not_absorbed.svg)
 
-- values: `[0]`
+- values: `[10]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
@@ -2266,17 +2267,82 @@ P10 V0x2 V5
 - values: `[2,5]`
 - needs: `gggpx`
 
+### hex_negative
+
+A leading sign negates a hex number.
+
+```
+P10 V-0X1F
+```
+
+![hex_negative: -31](img/hex_negative.svg)
+
+- values: `[-31]`
+- needs: `gggpx`
+
+### hex_positive_sign
+
+A leading plus sign leaves a hex number positive.
+
+```
+P10 V+0X1F
+```
+
+![hex_positive_sign: 31](img/hex_positive_sign.svg)
+
+- values: `[31]`
+- needs: `gggpx`
+
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
 
 ```
-P10 V-0x10
+P10 V10x5
 ```
 
-![number_hex_prefix_not_absorbed: 0](img/number_hex_prefix_not_absorbed.svg)
+![number_hex_prefix_not_absorbed: 10](img/number_hex_prefix_not_absorbed.svg)
 
-- values: `[0]`
+- values: `[10]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
@@ -2743,6 +2809,32 @@ P10 V0x2,K
 ![hex_then_unitary: 2, 1](img/hex_then_unitary.svg)
 
 - values: `[2,1]`
+- needs: `gggpx`
+
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
 ### print_list
@@ -3386,6 +3478,19 @@ P10 V0J8
 - values: `[0.5333333333333333]`
 - needs: `gggpx`
 
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
+- needs: `gggpx`
+
 ## offset
 
 ### blit_offset
@@ -3934,6 +4039,19 @@ D6
 - needs: `gggdx`
 
 ## ranges
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
 
 ### range_incl
 
@@ -5102,6 +5220,73 @@ D6
 
 - output: structured GGG records ending in `OK`; see the [self-description protocol](protocol.md)
 - needs: `gggdx`
+
+## sign
+
+### hex_negative
+
+A leading sign negates a hex number.
+
+```
+P10 V-0X1F
+```
+
+![hex_negative: -31](img/hex_negative.svg)
+
+- values: `[-31]`
+- needs: `gggpx`
+
+### hex_positive_sign
+
+A leading plus sign leaves a hex number positive.
+
+```
+P10 V+0X1F
+```
+
+![hex_positive_sign: 31](img/hex_positive_sign.svg)
+
+- values: `[31]`
+- needs: `gggpx`
+
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
 
 ## signs
 

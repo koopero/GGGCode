@@ -75,6 +75,8 @@ namespace ggg {
     Index hexDigit;
     Index hexDigitCount;
     bool hexNormalize;
+    // A sign before the hex prefix ("-0I5A") negates every value it carries.
+    bool hexNegative = false;
 
     uint32_t utf8Accum = 0;
     int utf8Remaining = 0;
@@ -154,6 +156,7 @@ namespace ggg {
       state.refDepth = 0;
       state.refSub.clear();
       state.pendingNegative = false;
+      state.hexNegative = false;
     }
 
     void run( String _code ) {
@@ -436,19 +439,31 @@ namespace ggg {
         parseEncoding( _char );
         return;
       }
-      switch( toupper( _char ) ) {
-        case HexNumber: startHex( 0, false ); break;
-        case HexList1: startHex( 1, false ); break;
-        case HexList2: startHex( 2, false ); break;
-        case HexNorm1: startHex( 1, true );  break;
-        case HexNorm2: startHex( 2, true );  break;
-
-        default:
-          state.expressionMode = GGG::Data;
-          state.dataMode = GGG::Number;
-          bufferAppend( _char );
-          break;
+      if ( !startHexPrefix( _char ) ) {
+        state.expressionMode = GGG::Data;
+        state.dataMode = GGG::Number;
+        bufferAppend( _char );
       }
+    }
+
+    static bool isHexPrefix( Char _char ) {
+      switch( toupper( _char ) ) {
+        case HexNumber: case HexList1: case HexList2: case HexNorm1: case HexNorm2:
+          return true;
+      }
+      return false;
+    }
+
+    // Start a hex value if _char is one of the prefix letters after "0".
+    bool startHexPrefix( Char _char ) {
+      switch( toupper( _char ) ) {
+        case HexNumber: startHex( 0, false ); return true;
+        case HexList1: startHex( 1, false ); return true;
+        case HexList2: startHex( 2, false ); return true;
+        case HexNorm1: startHex( 1, true );  return true;
+        case HexNorm2: startHex( 2, true );  return true;
+      }
+      return false;
     }
 
 
@@ -488,6 +503,14 @@ namespace ggg {
         // 5, the X10 lost) instead of V5 followed by the argument X10.
         if ( numberCanContinue( _char ) ) {
           bufferAppend( _char );
+        } else if ( isHexPrefix( _char ) && state.argBuffer.size() == 2
+            && state.argBuffer[1] == GGG::Zero
+            && ( state.argBuffer[0] == '-' || state.argBuffer[0] == '+' ) ) {
+          // A signed hex prefix ("-0X1F"). Without this the "-0" completed as a
+          // number and the prefix letter began a new argument (V0 then X1, F).
+          const bool negative = state.argBuffer[0] == '-';
+          startHexPrefix( _char );
+          state.hexNegative = negative;
         } else if ( isUnitaryAscii( _char ) ) {
           // A unitary is a VALUE: complete the number, then parse it in place.
           finishNumber();
@@ -871,7 +894,7 @@ namespace ggg {
               state.hexAccum, (1 << ( state.hexDigit * 4 )) - 1
             );
           }
-          state.numbers.push_back( value );
+          state.numbers.push_back( state.hexNegative ? -value : value );
           state.hexDigit = 0;
           state.hexAccum = 0;
           finishCompound();
@@ -891,7 +914,7 @@ namespace ggg {
         // must not push the same digits again (V0x2,K was 2,1,2).
         state.hexAccum = 0;
         state.hexDigit = 0;
-        pushCompoundNumber( value );
+        pushCompoundNumber( state.hexNegative ? -value : value );
       } else if ( !state.argBuffer.empty() && ( state.dataMode == GGG::Number || state.dataMode == GGG::Zero ) ) {
         // NumberOps::parse consumes the longest valid numeric PREFIX, which is
         // what the reference's parseFloat does. A whole-buffer parse would throw
@@ -1110,6 +1133,7 @@ namespace ggg {
       state.dataMode = HexNumber;
       state.hexDigitCount = _digitCount;
       state.hexNormalize = _normalize;
+      state.hexNegative = false;
       state.hexAccum = 0;
       state.hexDigit = 0;
     }

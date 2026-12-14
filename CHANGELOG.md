@@ -35,6 +35,10 @@
 - The C++ work budget counted callback queue items (iteration register
   writes) as well as lines, so it could trip earlier than TS. It now counts
   lines only, as TS does.
+- A sign before a hex value negates it, in both engines: `-0X1F` is -31,
+  `-0I5A` is -5,-10 and `-0H80` is -0.502. Before, the sign broke the line
+  apart: `V-0X1F` read as `V0` followed by new arguments `X1` and `F`, with
+  no error. A negated value formats back out as a decimal.
 
 ## 0.4.0 — 2026-12-10
 

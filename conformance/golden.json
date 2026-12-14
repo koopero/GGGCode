@@ -2309,6 +2309,110 @@
     "expected": "V2 V5\nOK"
   },
   {
+    "name": "hex_negative",
+    "description": "A leading sign negates a hex number.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "sign"
+    ],
+    "program": "P10 V-0X1F",
+    "status": "OK",
+    "values": [
+      -31
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-31\nOK"
+  },
+  {
+    "name": "hex_positive_sign",
+    "description": "A leading plus sign leaves a hex number positive.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "sign"
+    ],
+    "program": "P10 V+0X1F",
+    "status": "OK",
+    "values": [
+      31
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V31\nOK"
+  },
+  {
+    "name": "hexlist_negative",
+    "description": "A leading sign negates every value in a hex list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "sign"
+    ],
+    "program": "P10 V-0I5A",
+    "status": "OK",
+    "values": [
+      -5,
+      -10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-5,-10\nOK"
+  },
+  {
+    "name": "hexnorm_negative",
+    "description": "A leading sign negates normalized hex values too.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "normalized",
+      "sign"
+    ],
+    "program": "P10 V-0H80",
+    "status": "OK",
+    "values": [
+      -0.5019607843137255
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-0.5019607843137255\nOK"
+  },
+  {
+    "name": "hex_negative_in_list",
+    "description": "A signed hex value is one value in a list and a range bound.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "ranges",
+      "sign"
+    ],
+    "program": "P10 V1,-0X2,-0X1:0X1",
+    "status": "OK",
+    "values": [
+      1,
+      -2,
+      -1,
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,-2,-1,0,1\nOK"
+  },
+  {
     "name": "matrix_read",
     "description": "G10 reads a buffer back as a replayable G20 write.",
     "needs": [
@@ -3014,14 +3118,14 @@
       "decimals",
       "hex"
     ],
-    "program": "P10 V-0x10",
+    "program": "P10 V10x5",
     "status": "OK",
     "values": [
-      0
+      10
     ],
     "exact": true,
     "requiresFloat": false,
-    "expected": "V0 X10\nOK"
+    "expected": "V10 X5\nOK"
   },
   {
     "name": "number_leading_dot",

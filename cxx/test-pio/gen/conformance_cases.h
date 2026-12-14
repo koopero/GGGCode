@@ -90,6 +90,11 @@ namespace ggg_conformance {
   static const double values_hexnorm1_8[] = { 0.53333333333333333 };
   static const double values_hex_then_unitary[] = { 2.0, 1.0 };
   static const double values_hex_then_argument[] = { 2.0, 5.0 };
+  static const double values_hex_negative[] = { -31.0 };
+  static const double values_hex_positive_sign[] = { 31.0 };
+  static const double values_hexlist_negative[] = { -5.0, -10.0 };
+  static const double values_hexnorm_negative[] = { -0.50196078431372548 };
+  static const double values_hex_negative_in_list[] = { 1.0, -2.0, -1.0, 0.0, 1.0 };
   static const double values_matrix_read[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
@@ -121,7 +126,7 @@ namespace ggg_conformance {
   static const double values_number_trailing_letter[] = { 5.0 };
   static const double values_number_ends_at_letter[] = { 5.0 };
   static const double values_number_ends_at_sign[] = { 5.0, -3.0 };
-  static const double values_number_hex_prefix_not_absorbed[] = { 0.0 };
+  static const double values_number_hex_prefix_not_absorbed[] = { 10.0 };
   static const double values_number_leading_dot[] = { 0.50000000000000000, 1.0 };
   static const double values_number_second_dot[] = { 1.2000000000000000, 0.29999999999999999 };
   static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
@@ -332,6 +337,11 @@ namespace ggg_conformance {
     { "hexnorm1_8", "P10 V0J8\n", "OK", 1u, values_hexnorm1_8, 1, nullptr, false, nullptr, 0 },
     { "hex_then_unitary", "P10 V0x2,K\n", "OK", 1u, values_hex_then_unitary, 2, nullptr, false, nullptr, 0 },
     { "hex_then_argument", "P10 V0x2 V5\n", "OK", 1u, values_hex_then_argument, 2, nullptr, false, nullptr, 0 },
+    { "hex_negative", "P10 V-0X1F\n", "OK", 1u, values_hex_negative, 1, nullptr, false, nullptr, 0 },
+    { "hex_positive_sign", "P10 V+0X1F\n", "OK", 1u, values_hex_positive_sign, 1, nullptr, false, nullptr, 0 },
+    { "hexlist_negative", "P10 V-0I5A\n", "OK", 1u, values_hexlist_negative, 2, nullptr, false, nullptr, 0 },
+    { "hexnorm_negative", "P10 V-0H80\n", "OK", 1u, values_hexnorm_negative, 1, nullptr, false, nullptr, 0 },
+    { "hex_negative_in_list", "P10 V1,-0X2,-0X1:0X1\n", "OK", 1u, values_hex_negative_in_list, 5, nullptr, false, nullptr, 0 },
     { "matrix_read", "G10 R0 P0 S3\n", "OK", 4u, values_matrix_read, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
@@ -367,7 +377,7 @@ namespace ggg_conformance {
     { "number_trailing_letter", "P10 V5X\n", "OK", 1u, values_number_trailing_letter, 1, nullptr, false, nullptr, 0 },
     { "number_ends_at_letter", "P10 V5X10\n", "OK", 1u, values_number_ends_at_letter, 1, "V5 X10\nOK", false, nullptr, 0 },
     { "number_ends_at_sign", "P10 V5-3\n", "OK", 1u, values_number_ends_at_sign, 2, nullptr, false, nullptr, 0 },
-    { "number_hex_prefix_not_absorbed", "P10 V-0x10\n", "OK", 1u, values_number_hex_prefix_not_absorbed, 1, "V0 X10\nOK", false, nullptr, 0 },
+    { "number_hex_prefix_not_absorbed", "P10 V10x5\n", "OK", 1u, values_number_hex_prefix_not_absorbed, 1, "V10 X5\nOK", false, nullptr, 0 },
     { "number_leading_dot", "P10 V.5,1\n", "OK", 1u, values_number_leading_dot, 2, nullptr, false, nullptr, 0 },
     { "number_second_dot", "P10 V1.2.3\n", "OK", 1u, values_number_second_dot, 2, nullptr, false, nullptr, 0 },
     { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 46, nullptr, false, nullptr, 0 },
