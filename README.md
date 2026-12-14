@@ -346,12 +346,10 @@ npm run build:conformance # regenerate golden.json, cases.md, commands.md, C++ h
 npm run build:docs        # regenerate docs/cases.md + docs/img/*.svg
 npm run build:commands    # regenerate docs/commands.md
 npm run check:codegen     # CI: verify all generated artifacts are fresh
-npm run check:bun         # check the bun install the build scripts use
 ```
 
-The build scripts are TypeScript, run directly by the `bun` devDependency. If
-its install was skipped (for example `npm install --ignore-scripts`), run
-`npm rebuild bun`.
+The build scripts in `ts/cxx/*.script.ts` are TypeScript, run directly on Node
+by the `tsx` devDependency.
 
 Cases live in `cases/*.yaml`; each is at once a spec, a doc example, and a
 cross-engine conformance test (for example, [cases/hex.yaml](cases/hex.yaml)).

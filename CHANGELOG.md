@@ -30,6 +30,13 @@
   list is empty. The conformance fixtures gain zeroed kernel and scratch
   registers (`k`, `kx`, `ky`, `k1`, `bt`, `cs`, `cd`) in both harnesses.
 
+### Changed
+
+- The build scripts run on Node with the `tsx` devDependency instead of Bun,
+  so the repository no longer needs Bun. `npm run check:bun` is gone with it:
+  the trap it guarded against, a skipped Bun install that let every build step
+  "pass" without running, cannot happen with tsx.
+
 ### Fixed
 
 - The C++ work budget counted callback queue items (iteration register
