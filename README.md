@@ -38,7 +38,7 @@ it easy to stream, easy to parse one character at a time, and readable in a log.
 
 ## Status
 
-GGGCode is at version 0.4.0. Until 1.0, command codes and syntax can change in a
+GGGCode is at version 0.5.0. Until 1.0, command codes and syntax can change in a
 minor release; breaking changes are listed in the
 [changelog](CHANGELOG.md).
 

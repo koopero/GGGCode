@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-14
+
+GGGCode 0.5.0 adds `G41` MatrixConvolve and labels and jumps inside blocks, in
+both engines. It also changes how some input reads: a sign before a hex value
+now negates it (`V-0X1F` is -31, where it used to read as `V0` followed by new
+arguments), and an empty list item no longer drops the rest of the list
+(`V1,,2` is `1,2`, where TypeScript used to give `1`). The build scripts now
+run on Node with tsx, so Bun is no longer needed.
 
 ### Added
 
@@ -158,5 +165,6 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.5.0]: https://github.com/koopero/GGGCode/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/koopero/GGGCode/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koopero/GGGCode/compare/v0.2.1...v0.3.0
