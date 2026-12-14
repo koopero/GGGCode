@@ -374,13 +374,16 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const tail = str[0]
       // A `]` with no value before it closes the open subscript: straight after
       // another one closed ($a[$b[0]]) or after a trailing symbol ($r[1:]).
-      // Straight after a subscript closed, a comma carries the list on ($r[0],7).
       if ( tail == GGG.SubscriptEnd && subscriptStack.length ) {
         str = str.substring(1)
         closeSubscript()
         continue
       }
-      if ( afterSubscript && tail == GGG.Comma ) {
+      // A comma with no value before it carries the list on: straight after a
+      // subscript closed ($r[0],7), after a trailing symbol ("1:,2"), or as an
+      // empty item (",1", "1,,2"). An empty item yields nothing; it used to stop
+      // the parse, silently dropping every value after it ("V1,,2" gave just 1).
+      if ( tail == GGG.Comma ) {
         afterSubscript = false
         finishExpression()
         str = str.substring(1)

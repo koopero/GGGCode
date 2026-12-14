@@ -116,6 +116,9 @@ namespace ggg_conformance {
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
+  static const double values_list_empty_item[] = { 1.0, 2.0 };
+  static const double values_list_leading_comma[] = { 1.0 };
+  static const double values_list_trailing_comma[] = { 1.0 };
   static const double values_print_zero[] = { 0.0 };
   static const double values_print_negatives[] = { -5.0, -10.0, 15.0 };
   static const double values_print_two_args[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 };
@@ -138,6 +141,8 @@ namespace ggg_conformance {
   static const double values_range_multiplier[] = { 30.0, 42.0, 54.0, 66.0, 78.0, 90.0 };
   static const double values_lone_multiplier[] = { 20.0 };
   static const double values_range_in_list[] = { 1.0, 2.0, 3.0, 9.0 };
+  static const double values_range_list_empty_item[] = { 1.0, 2.0, 3.0, 9.0 };
+  static const double values_range_open_then_list[] = { 2.0, 9.0 };
   static const double values_multiaxis[] = { 6.0 };
   static const double values_multiaxis_range[] = { 111.0, 112.0, 121.0, 122.0, 211.0, 212.0, 221.0, 222.0 };
   static const double values_multiaxis_multiplier[] = { 321.0 };
@@ -367,6 +372,9 @@ namespace ggg_conformance {
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
+    { "list_empty_item", "P10 V1,,2\n", "OK", 1u, values_list_empty_item, 2, nullptr, false, nullptr, 0 },
+    { "list_leading_comma", "P10 V,1\n", "OK", 1u, values_list_leading_comma, 1, nullptr, false, nullptr, 0 },
+    { "list_trailing_comma", "P10 V1,\n", "OK", 1u, values_list_trailing_comma, 1, nullptr, false, nullptr, 0 },
     { "print_zero", "P10 V0\n", "OK", 1u, values_print_zero, 1, nullptr, false, nullptr, 0 },
     { "print_negatives", "P10 V-5,-10,15\n", "OK", 1u, values_print_negatives, 3, nullptr, false, nullptr, 0 },
     { "print_two_args", "P10 V1,2,3 V4,5,6\n", "OK", 1u, values_print_two_args, 6, "V1,2,3 V4,5,6\nOK", false, nullptr, 0 },
@@ -392,6 +400,8 @@ namespace ggg_conformance {
     { "range_multiplier", "P10 V10:30:4:3\n", "OK", 1u, values_range_multiplier, 6, nullptr, false, nullptr, 0 },
     { "lone_multiplier", "P10 V2*10\n", "OK", 1u, values_lone_multiplier, 1, nullptr, false, nullptr, 0 },
     { "range_in_list", "P10 V1:3,9\n", "OK", 1u, values_range_in_list, 4, nullptr, false, nullptr, 0 },
+    { "range_list_empty_item", "P10 V1:3,,9\n", "OK", 1u, values_range_list_empty_item, 4, nullptr, false, nullptr, 0 },
+    { "range_open_then_list", "P10 V2:,9\n", "OK", 1u, values_range_open_then_list, 2, nullptr, false, nullptr, 0 },
     { "multiaxis", "P10 V1|2|3\n", "OK", 1u, values_multiaxis, 1, nullptr, false, nullptr, 0 },
     { "multiaxis_range", "P10 V1:2|10:20/2|100:200/2\n", "OK", 1u, values_multiaxis_range, 8, nullptr, false, nullptr, 0 },
     { "multiaxis_multiplier", "P10 V1|2*10|3*100\n", "OK", 1u, values_multiaxis_multiplier, 1, nullptr, false, nullptr, 0 },

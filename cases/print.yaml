@@ -23,6 +23,29 @@
   program: "P10 V1,2,3"
   values: [ 1, 2, 3 ]
 
+- name: list_empty_item
+  # An empty item between two commas yields nothing and the list carries on.
+  # It used to stop the parse, silently dropping every value after it.
+  description: "An empty list item is skipped; the values after it still count."
+  needs: [ gggpx ]
+  tags: [ decimals, lists ]
+  program: "P10 V1,,2"
+  values: [ 1, 2 ]
+
+- name: list_leading_comma
+  description: "A comma before the first value is an empty item and is skipped."
+  needs: [ gggpx ]
+  tags: [ decimals, lists ]
+  program: "P10 V,1"
+  values: [ 1 ]
+
+- name: list_trailing_comma
+  description: "A comma after the last value is an empty item and is skipped."
+  needs: [ gggpx ]
+  tags: [ decimals, lists ]
+  program: "P10 V1,"
+  values: [ 1 ]
+
 - name: print_zero
   description: "Zero is a value like any other."
   needs: [ gggpx ]

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-247 cases across 36 tags.
+252 cases across 36 tags.
 
 ## Tags
 
@@ -17,7 +17,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
 - [convolve](#convolve) (23)
-- [decimals](#decimals) (15)
+- [decimals](#decimals) (18)
 - [enum](#enum) (4)
 - [failure](#failure) (10)
 - [flip](#flip) (3)
@@ -26,7 +26,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [lists](#lists) (16)
+- [lists](#lists) (21)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (7)
@@ -35,7 +35,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [operator](#operator) (17)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (35)
+- [ranges](#ranges) (37)
 - [reference](#reference) (2)
 - [references](#references) (50)
 - [region](#region) (1)
@@ -1148,6 +1148,45 @@ P10 V1,2,3
 ![print_list: 1, 2, 3](img/print_list.svg)
 
 - values: `[1,2,3]`
+- needs: `gggpx`
+
+### list_empty_item
+
+An empty list item is skipped; the values after it still count.
+
+```
+P10 V1,,2
+```
+
+![list_empty_item: 1, 2](img/list_empty_item.svg)
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### list_leading_comma
+
+A comma before the first value is an empty item and is skipped.
+
+```
+P10 V,1
+```
+
+![list_leading_comma: 1](img/list_leading_comma.svg)
+
+- values: `[1]`
+- needs: `gggpx`
+
+### list_trailing_comma
+
+A comma after the last value is an empty item and is skipped.
+
+```
+P10 V1,
+```
+
+![list_trailing_comma: 1](img/list_trailing_comma.svg)
+
+- values: `[1]`
 - needs: `gggpx`
 
 ### print_zero
@@ -2850,6 +2889,45 @@ P10 V1,2,3
 - values: `[1,2,3]`
 - needs: `gggpx`
 
+### list_empty_item
+
+An empty list item is skipped; the values after it still count.
+
+```
+P10 V1,,2
+```
+
+![list_empty_item: 1, 2](img/list_empty_item.svg)
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### list_leading_comma
+
+A comma before the first value is an empty item and is skipped.
+
+```
+P10 V,1
+```
+
+![list_leading_comma: 1](img/list_leading_comma.svg)
+
+- values: `[1]`
+- needs: `gggpx`
+
+### list_trailing_comma
+
+A comma after the last value is an empty item and is skipped.
+
+```
+P10 V1,
+```
+
+![list_trailing_comma: 1](img/list_trailing_comma.svg)
+
+- values: `[1]`
+- needs: `gggpx`
+
 ### print_two_args
 
 Two value arguments stay distinct in the output.
@@ -2901,6 +2979,32 @@ P10 V1:3,9
 ![range_in_list: 1, 2, 3, 9](img/range_in_list.svg)
 
 - values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_list_empty_item
+
+An empty item in a range list is skipped; the list carries on.
+
+```
+P10 V1:3,,9
+```
+
+![range_list_empty_item: 1, 2, 3, 9](img/range_list_empty_item.svg)
+
+- values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_open_then_list
+
+A comma straight after an open range carries the list on.
+
+```
+P10 V2:,9
+```
+
+![range_open_then_list: 2, 9](img/range_open_then_list.svg)
+
+- values: `[2,9]`
 - needs: `gggpx`
 
 ### range_hex_in_list
@@ -4142,6 +4246,32 @@ P10 V1:3,9
 ![range_in_list: 1, 2, 3, 9](img/range_in_list.svg)
 
 - values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_list_empty_item
+
+An empty item in a range list is skipped; the list carries on.
+
+```
+P10 V1:3,,9
+```
+
+![range_list_empty_item: 1, 2, 3, 9](img/range_list_empty_item.svg)
+
+- values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_open_then_list
+
+A comma straight after an open range carries the list on.
+
+```
+P10 V2:,9
+```
+
+![range_open_then_list: 2, 9](img/range_open_then_list.svg)
+
+- values: `[2,9]`
 - needs: `gggpx`
 
 ### multiaxis

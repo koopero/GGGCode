@@ -39,6 +39,11 @@
   `-0I5A` is -5,-10 and `-0H80` is -0.502. Before, the sign broke the line
   apart: `V-0X1F` read as `V0` followed by new arguments `X1` and `F`, with
   no error. A negated value formats back out as a decimal.
+- An empty item in a value list stopped the TS parser, so every value after
+  it was silently lost: `V1,,2` gave just `1`. An empty item is now skipped
+  and the list carries on (`V1,,2` gives `1,2`, `V,1` and `V1,` give `1`), as
+  it already did in C++. A comma straight after an open range (`V2:,9`) no
+  longer drops the rest of the list either.
 
 ## 0.4.0 — 2026-12-10
 
