@@ -115,11 +115,15 @@ These letters recur across commands:
 | `R` | The register (buffer or procedure) the command works on | `G10 R"img"` |
 | `W` | The destination buffer of a copy (`G40`, `G41`) | `W"dest"` |
 | `L` | The name to give something being created | `G30 L"img"` |
-| `S` | Size, or dimensions for a new buffer | `G30 S8,8` |
+| `S` | Size, or dimensions for a new buffer | `G30 S1,8,8` |
 | `P` | Position (offset) in a buffer | `G20 P0` |
 | `T` | Type or mode, such as a storage type or transform | `T"box"` |
 | `M` | Coefficients, or the kernel buffer for `G41` | `M2.5,-0.5,0,3` |
 | `F`, `E`, `Q` | Filter, edge mode, and combine operator | `F1` |
+
+Buffer dimensions and positions list the component axis first, then X, Y and Z,
+so `S1,8,8` is an 8×8 buffer with one component per cell, and `S3,8,8` holds
+three (say red, green and blue).
 
 In the examples below, the name in parentheses after a result, such as
 `(range_incl)`, is the [case](docs/cases.md) that tests it.
@@ -332,7 +336,9 @@ See [docs/runtime.md](docs/runtime.md) for the full hook lifecycle and execution
 - **Numbers**: TypeScript uses JavaScript doubles. The C++ number type is chosen
   at compile time (float, double or fixed-point; see [docs/cxx.md](docs/cxx.md)),
   so results agree with TypeScript within a small tolerance, not bit for bit.
-  The C++ runtime reads at most 7 digits of a `0X` number.
+  TypeScript reads whole numbers exactly up to 2⁵³ − 1 (9007199254740991),
+  including any width of `0X` number; past that they round to the nearest
+  double. The C++ runtime reads at most 7 digits of a `0X` number.
 - **Errors**: a command that fails answers with a failure status, such as
   `OK F1; Command not found` or `OK F5; Buffer not found.` Malformed values are
   dropped without an error: an unterminated string, for example, reads as

@@ -145,6 +145,11 @@ belong to the block they appear in.
 | `0J` | one hex digit | Normalized list: `0J8` → `8/15`. |
 | `0H` | two hex digits | Normalized list: `0H80` → `128/255`. |
 
+Prefixes and digits are case-insensitive: `0x1f` is `0X1F`. A leading sign
+negates every value the token carries: `-0X1F` → `-31`, `-0I5A` → `-5,-10`,
+`-0H80` → `-128/255`. A negated value has no hex form, so it formats back out
+as a decimal.
+
 ### Unitary constant and Unicode literal
 
 Named single-token constants are:
