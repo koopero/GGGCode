@@ -2270,6 +2270,64 @@
     "expected": "V1,2,3\nOK"
   },
   {
+    "name": "list_empty_item",
+    "description": "An empty list item is skipped; the values after it still count.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V1,,2",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2\nOK"
+  },
+  {
+    "name": "list_leading_comma",
+    "description": "A comma before the first value is an empty item and is skipped.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V,1",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "list_trailing_comma",
+    "description": "A comma after the last value is an empty item and is skipped.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V1,",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
     "name": "print_zero",
     "description": "Zero is a value like any other.",
     "needs": [
@@ -2849,6 +2907,48 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1,2,3,9\nOK"
+  },
+  {
+    "name": "range_list_empty_item",
+    "description": "An empty item in a range list is skipped; the list carries on.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "lists"
+    ],
+    "program": "P10 V1:3,,9",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,9\nOK"
+  },
+  {
+    "name": "range_open_then_list",
+    "description": "A comma straight after an open range carries the list on.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "lists"
+    ],
+    "program": "P10 V2:,9",
+    "status": "OK",
+    "values": [
+      2,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,9\nOK"
   },
   {
     "name": "multiaxis",

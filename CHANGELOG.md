@@ -19,6 +19,11 @@
 - The C++ work budget counted callback queue items (iteration register
   writes) as well as lines, so it could trip earlier than TS. It now counts
   lines only, as TS does.
+- An empty item in a value list stopped the TS parser, so every value after
+  it was silently lost: `V1,,2` gave just `1`. An empty item is now skipped
+  and the list carries on (`V1,,2` gives `1,2`, `V,1` and `V1,` give `1`), as
+  it already did in C++. A comma straight after an open range (`V2:,9`) no
+  longer drops the rest of the list either.
 
 ## 0.4.0 — 2026-12-10
 

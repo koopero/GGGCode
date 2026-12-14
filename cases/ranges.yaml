@@ -54,6 +54,24 @@
   program: "P10 V1:3,9"
   values: [ 1, 2, 3, 9 ]
 
+- name: range_list_empty_item
+  # An empty item is skipped wherever it falls, so a range, an empty item and a
+  # value after it all still expand: the 9 is not lost.
+  description: "An empty item in a range list is skipped; the list carries on."
+  needs: [ gggpx ]
+  tags: [ ranges, lists ]
+  program: "P10 V1:3,,9"
+  values: [ 1, 2, 3, 9 ]
+
+- name: range_open_then_list
+  # A trailing range symbol before a comma ("2:,") is an open range; the comma
+  # still carries the list on to the next value.
+  description: "A comma straight after an open range carries the list on."
+  needs: [ gggpx ]
+  tags: [ ranges, lists ]
+  program: "P10 V2:,9"
+  values: [ 2, 9 ]
+
 - name: multiaxis
   # Each lone value is an exact single-point axis; the coordinate-wise product of
   # one-point axes is a single coordinate whose components add: 1+2+3 = 6.
