@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.1 — 2026-12-14
+
+GGGCode 0.5.1 fixes two bugs in the C++ engine. Neither changes what valid
+input means.
+
+### Fixed
+
+- Writing to a matrix with fewer coordinates than it has dimensions (a 2-D
+  coordinate on a 3-D buffer) read past the end of the coordinate in C++, so
+  the write could land in the wrong place. Missing trailing coordinates now
+  count as 0, as they already did for brace-list coordinates. This is what
+  made the C++ tests abort on Linux since 0.4.0.
+- Fixed-point `Rand` overflowed when the number type works in 32 bits (Q8.8),
+  and returned garbage. It could also return exactly 1 in any fixed-point
+  format. It now gives a value in [0, 1) in every format, as the float engine
+  does.
+
 ## 0.5.0 — 2026-12-14
 
 GGGCode 0.5.0 adds `G41` MatrixConvolve and labels and jumps inside blocks, in
@@ -165,6 +182,7 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.5.1]: https://github.com/koopero/GGGCode/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/koopero/GGGCode/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/koopero/GGGCode/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koopero/GGGCode/compare/v0.2.1...v0.3.0

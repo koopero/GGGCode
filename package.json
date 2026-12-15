@@ -1,6 +1,6 @@
 {
   "name": "gggcode",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "G Code like general purpose meta-language.",
   "keywords": [
     "gcode",
