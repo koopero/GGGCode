@@ -8,9 +8,11 @@ namespace ggg {
   inline Index DimIndex( const DimType &dim, const DimType &index ) {
     Index i = 0;
     Index j = 1;
-    for ( Index d = 0; d < dim.size(); d++ ) {
+    // Like the initializer_list overload: missing trailing coords are 0,
+    // extra ones keep the last stride. Never read past either vector.
+    for ( Index d = 0; d < (Index) index.size(); d++ ) {
       i += j * index[d];
-      j *= dim[d];
+      if ( d < (Index) dim.size() ) j *= dim[d];
     }
     return i;
   };
