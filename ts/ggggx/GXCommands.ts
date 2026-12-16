@@ -13,6 +13,7 @@ import { GXCommandNumbers, GXNamespace, GXNamespaceArg } from "./GXLanguage"
 import { MatrixWriteHooks } from "./MatrixWrite"
 import { MatrixBlitHooks } from "./MatrixBlit"
 import { MatrixConvolveHooks } from "./MatrixConvolve"
+import { MatrixMapHooks } from "./MatrixMap"
 import {
   ArgumentKind,
 } from "../ggg/EnumRepository"
@@ -39,6 +40,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
     MatrixWrite,
     MatrixBlit,
     MatrixConvolve,
+    MatrixMap,
     MatrixDisplay,
     MatrixWatch
   } = namespace.index || GXCommandNumbers
@@ -204,6 +206,44 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
         },
       },
       ...MatrixConvolveHooks,
+    }
+  }
+
+  if ( MatrixMap ) {
+    commands[ `${code}${MatrixMap}` ] = {
+      description: "Map each source value through a lookup table buffer.",
+      args: {
+        [GGG.Register]: ArgsBufferRef,
+        [GGG.Target]: {
+          description: "Destination buffer (index or name); may be the source, must differ from the table.",
+          domain: MatrixRegisterDomain,
+        },
+        [GGG.Transform]: {
+          description: "Table buffer (index or name); its last axis is the lookup axis, any axes before it are channels.",
+          domain: MatrixRegisterDomain,
+        },
+        [GGG.Value]: {
+          description: "Domain lo,hi per lookup axis: the source values that land on the first and last table cells (default 0,N-1).",
+          type: ArgType.Number,
+          format: "comma-list:number;one-or-more",
+        },
+        [GGG.Failure]: {
+          description: "Filter: 0 linear (default) / 1 nearest (the cell at or below); fold filters are refused.",
+          domain: FilterDomain,
+        },
+        [GGG.Encoding]: {
+          description: "Edge for values off the table: 0 loop / 1 hold (default) / 2 mirror / 3 zero.",
+          domain: EdgeDomain,
+        },
+        [GGG.Offset]: ArgsPosition,
+        [GGG.Size]: ArgsSize,
+        [GGG.Dimension]: ArgsDimension,
+        [GGG.Operator]: {
+          description: "Combine operator into the destination cell.",
+          domain: OperatorDomain,
+        },
+      },
+      ...MatrixMapHooks,
     }
   }
 

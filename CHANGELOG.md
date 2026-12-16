@@ -6,6 +6,19 @@ GGGCode fixes seven bugs, six of them input-robustness issues in the
 parsers. Some malformed input that used to be dropped, or read differently
 by the two engines, now parses the same way in both.
 
+### Added
+
+- `G42` MatrixMap, in TypeScript (C++ to follow): look each source value up in
+  a table register and write the result at the same coordinate -- thresholds,
+  curves, palettes and rule tables. `V lo,hi` maps a value range onto the
+  table (default: a value is its own index), `F` is linear (default) or
+  nearest (the cell at or below), and `E` handles values off the table, with
+  hold as the default. A one-channel source with a channel table expands
+  indices into channels (a palette); a source with as many channels as the
+  destination looks each one up in its own table row. The source may be the
+  destination. The Game of Life example now runs one `G41` and one `G42` per
+  generation instead of seven commands.
+
 ### Fixed
 
 - An out-of-range `D` in `G40`/`G41` killed the process instead of failing the

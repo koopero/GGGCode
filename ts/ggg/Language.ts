@@ -258,6 +258,7 @@ export enum CommandConvention {
   Watch = 25,
   Blit = 40,
   Convolve = 41,
+  Map = 42,
   Display = 13,
   DisplayResponse = -CommandConvention.Display,
 }

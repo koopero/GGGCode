@@ -2464,6 +2464,538 @@
     "expected": "V1,-2,-1,0,1\nOK"
   },
   {
+    "name": "map_index",
+    "description": "With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30].",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"i\" W\"kx\" M\"r\"\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      30,
+      10,
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V30,10,20\nOK"
+  },
+  {
+    "name": "map_domain_linear",
+    "description": "V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      10,
+      12.5,
+      15,
+      17.5,
+      20,
+      22.5,
+      25,
+      27.5,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V10,12.5,15,17.5,20,22.5,25,27.5,30\nOK"
+  },
+  {
+    "name": "map_domain_reversed",
+    "description": "A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V9,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      30,
+      27.5,
+      25,
+      22.5,
+      20,
+      17.5,
+      15,
+      12.5,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V30,27.5,25,22.5,20,17.5,15,12.5,10\nOK"
+  },
+  {
+    "name": "map_nearest_steps",
+    "description": "Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9 F1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      10,
+      10,
+      10,
+      10,
+      20,
+      20,
+      20,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V10,10,10,10,20,20,20,20,30\nOK"
+  },
+  {
+    "name": "map_fractional_index",
+    "description": "A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G20 R\"kx\" V0.5,1.25,2\nG42 R\"kx\" W\"kx\" M\"r\"\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      15,
+      22.5,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V15,22.5,30\nOK"
+  },
+  {
+    "name": "map_edge_hold_default",
+    "description": "Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,30,30,30,30,30,30,30\nOK"
+  },
+  {
+    "name": "map_edge_loop",
+    "description": "The loop edge (E0) wraps a value around the table: the index is the value mod 3.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E0\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,10,20,30,10,20,30,10\nOK"
+  },
+  {
+    "name": "map_edge_mirror",
+    "description": "The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E2\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      30,
+      20,
+      10,
+      10,
+      20,
+      30,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,30,20,10,10,20,30,30\nOK"
+  },
+  {
+    "name": "map_edge_zero",
+    "description": "The zero edge (E3) reads 0 for a value off the table.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,0,0,0,0,0,0,0\nOK"
+  },
+  {
+    "name": "map_in_place",
+    "description": "The source may be the destination: each cell is read before it is written.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bs\" M\"r\" V1,9 F1\nG10 R\"bs\"",
+    "status": "OK",
+    "values": [
+      10,
+      10,
+      10,
+      10,
+      20,
+      20,
+      20,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R2 P0 V10,10,10,10,20,20,20,20,30\nOK"
+  },
+  {
+    "name": "map_palette",
+    "description": "A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G42 R\"i\" W\"cd\" M\"m\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      14,
+      15,
+      10,
+      11,
+      12,
+      13
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R11 P0 V14,15,10,11,12,13\nOK"
+  },
+  {
+    "name": "map_per_channel",
+    "description": "When the source has as many channels as the destination, channel c looks up source channel c in table row c.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"m\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      10,
+      15,
+      12,
+      13,
+      14,
+      11
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V10,15,12,13,14,11\nOK"
+  },
+  {
+    "name": "map_shared_table",
+    "description": "A rank-1 table is shared by every channel: each channel of cs looks up the same r.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"r\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      10,
+      30,
+      20,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V10,30,20,20,30,10\nOK"
+  },
+  {
+    "name": "map_region",
+    "description": "P and S limit the destination region; cells outside it are left as they were.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9 P1,1 S1,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      20,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V0,0,0,0,20,0,0,0,0\nOK"
+  },
+  {
+    "name": "map_operator_add",
+    "description": "Q combines the looked-up value into the destination cell: Q\"add\" adds each step to the 100 already there.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "operator"
+    ],
+    "program": "G20 R\"bd\" V100,100,100,100,100,100,100,100,100\nG42 R\"bs\" W\"bd\" M\"r\" V1,9 F1 Q\"add\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      110,
+      110,
+      110,
+      110,
+      120,
+      120,
+      120,
+      120,
+      130
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V110,110,110,110,120,120,120,120,130\nOK"
+  },
+  {
+    "name": "map_missing_table",
+    "description": "A table register that does not exist fails with BufferNotFound.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5"
+  },
+  {
+    "name": "map_table_is_destination",
+    "description": "The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"r\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_shape_mismatch",
+    "description": "The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"bd\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_channel_mismatch",
+    "description": "A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"cd\" M\"r\" D1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_table_rank",
+    "description": "A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"m\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_bad_domain",
+    "description": "V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1\nG42 R\"bs\" W\"bd\" M\"r\" V5,5",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_fold_filter",
+    "description": "Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" F\"mean\"\nG42 R\"bs\" W\"bd\" M\"r\" F4",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_dimension_out_of_range",
+    "description": "A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" D3\nG42 R\"bs\" W\"bd\" M\"r\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_unknown_operator",
+    "description": "An unpublished Q operator fails with BlitFailed instead of falling back to set.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "operator",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" Q999",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
     "name": "matrix_read",
     "description": "G10 reads a buffer back as a replayable G20 write.",
     "needs": [

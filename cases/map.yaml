@@ -1,0 +1,283 @@
+# Map (ggggx G42): look each source value up in a TABLE register and write the
+# result into the destination cell at the same coordinate. G40 moves values
+# between coordinates and G41 combines neighbours; G42 changes a value according
+# to what it is (thresholds, curves, palettes, rule tables). These run against
+# the shared fixtures: "r" = [10,20,30] is the usual table, "i" = [2,0,1] a 1-D
+# index source with "kx" ([3], zeroed) as its destination, "bs" = 3x3 [1..9]
+# into "bd" (zeroed 3x3), "m" = 2x3 [10..15] as a 2-channel table, and "cs"/"cd"
+# a zeroed 2x3 channel source/destination. Each case maps, then reads back with
+# G10.
+#
+# Arguments:
+#   R / W   source / destination register. The source MAY be the destination:
+#           each cell is read before it is written, so an in-place map is safe
+#           (unlike G40 and G41, which refuse it).
+#   M       table register. Its last axis is the lookup axis; any axes before it
+#           are channels (see D).
+#   V       domain, as lo,hi pairs, one per lookup axis (the last pair
+#           continues, like F and E). Tables have one lookup axis for now, so
+#           exactly one pair: the source value that lands on the first table
+#           cell and the one that lands on the last. A value v reads table
+#           position x = (v - lo) / (hi - lo) * (N - 1), where N is the
+#           lookup-axis size. Omitted, the domain is 0,N-1, so a value is its
+#           own table index. hi < lo runs the table backwards.
+#   F       filter, as in G40, but only the point filters: 0 linear (default)
+#           interpolates between neighbouring cells, so whole-number positions
+#           read cells exactly; 1 nearest takes the cell at or below x (floor --
+#           the sampler's rule), which makes the table a step function.
+#   E       edge, as in G40, for positions off the table: 0 loop / 1 hold
+#           (DEFAULT here, unlike G40's loop) / 2 mirror / 3 zero (reads 0).
+#   D       leading channel axes of the destination, as in G40/G41 (default 0).
+#   P / S   destination region offset / size; cells outside are untouched.
+#   Q       operator combining the looked-up value into the destination cell.
+#
+# Channels. The destination has C channels (product of its first D dims) and a
+# spatial shape (the rest). The source must end in that same spatial shape; any
+# axes before it are its channels, S of them. The table is either rank 1 (one
+# lookup axis, shared by every channel) or rank D+1 with its first D dims equal
+# to the destination's channel dims (one table row per channel). Then:
+#   S == 1      the single source value indexes every channel: with a channel
+#               table this is palette expansion (index -> RGB).
+#   S == C      channel c looks up source channel c (per-channel curves).
+#   otherwise   BlitFailed.
+#
+# Fails with BufferNotFound for a missing register, and BlitFailed when the map
+# cannot run: the table is the destination, the spatial shapes differ, the
+# channel counts don't fit the rules above, the table rank is neither 1 nor D+1,
+# V has a count other than 0 or 2, lo == hi on a table of more than one cell, a
+# fold filter (mean/min/max/add) is given, D is out of range, or Q is unknown.
+#
+# Decided with review: hold is the default edge (values clamp where coordinates
+# tile); nearest uses floor, from the shared sampler, rather than rounding.
+#
+# Decided: tables have exactly one lookup axis (no 2-D LUTs yet). V is already
+# written as per-axis pairs so adding lookup axes later breaks nothing. Before
+# that lands, one ambiguity has to be settled: with D1, a 2x3 table and a
+# 2-channel source could be two per-channel 1-D lookups or one shared 2-D
+# lookup. Options: an explicit lookup-rank argument, or dropping rank-1 shared
+# tables when D > 0. The source rule generalizes as S == K or S == C*K for K
+# lookup axes (today's S == 1 or S == C at K = 1).
+#
+# The motivating program is Game of Life (example/life.gggx): with the ring
+# kernel's centre weight set to 9, one G41 gives count + 9*state (0..17), and
+#   G42 R"count" W"state" M"rule"
+# with an 18-cell rule table (1 at 3, 11 and 12) replaces the five-command rule
+# step. It needs G30 to make the table, which C++ lacks, so it lives in the
+# example rather than here.
+
+- name: map_index
+  description: "With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30]."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"i" W"kx" M"r"
+    G10 R"kx"
+  values: [ 30, 10, 20 ]
+
+- name: map_domain_linear
+  description: "V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9
+    G10 R"bd"
+  values: [ 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30 ]
+
+- name: map_domain_reversed
+  description: "A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V9,1
+    G10 R"bd"
+  values: [ 30, 27.5, 25, 22.5, 20, 17.5, 15, 12.5, 10 ]
+
+- name: map_nearest_steps
+  description: "Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9 F1
+    G10 R"bd"
+  values: [ 10, 10, 10, 10, 20, 20, 20, 20, 30 ]
+
+- name: map_fractional_index
+  description: "A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G20 R"kx" V0.5,1.25,2
+    G42 R"kx" W"kx" M"r"
+    G10 R"kx"
+  values: [ 15, 22.5, 30 ]
+
+- name: map_edge_hold_default
+  description: "Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r"
+    G10 R"bd"
+  values: [ 20, 30, 30, 30, 30, 30, 30, 30, 30 ]
+
+- name: map_edge_loop
+  description: "The loop edge (E0) wraps a value around the table: the index is the value mod 3."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E0
+    G10 R"bd"
+  values: [ 20, 30, 10, 20, 30, 10, 20, 30, 10 ]
+
+- name: map_edge_mirror
+  description: "The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E2
+    G10 R"bd"
+  values: [ 20, 30, 30, 20, 10, 10, 20, 30, 30 ]
+
+- name: map_edge_zero
+  description: "The zero edge (E3) reads 0 for a value off the table."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E3
+    G10 R"bd"
+  values: [ 20, 30, 0, 0, 0, 0, 0, 0, 0 ]
+
+- name: map_in_place
+  description: "The source may be the destination: each cell is read before it is written."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bs" M"r" V1,9 F1
+    G10 R"bs"
+  values: [ 10, 10, 10, 10, 20, 20, 20, 20, 30 ]
+
+- name: map_palette
+  description: "A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15)."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G42 R"i" W"cd" M"m" D1
+    G10 R"cd"
+  values: [ 14, 15, 10, 11, 12, 13 ]
+
+- name: map_per_channel
+  description: "When the source has as many channels as the destination, channel c looks up source channel c in table row c."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G20 R"cs" V0,2,1,1,2,0
+    G42 R"cs" W"cd" M"m" D1
+    G10 R"cd"
+  values: [ 10, 15, 12, 13, 14, 11 ]
+
+- name: map_shared_table
+  description: "A rank-1 table is shared by every channel: each channel of cs looks up the same r."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G20 R"cs" V0,2,1,1,2,0
+    G42 R"cs" W"cd" M"r" D1
+    G10 R"cd"
+  values: [ 10, 30, 20, 20, 30, 10 ]
+
+- name: map_region
+  description: "P and S limit the destination region; cells outside it are left as they were."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9 P1,1 S1,1
+    G10 R"bd"
+  values: [ 0, 0, 0, 0, 20, 0, 0, 0, 0 ]
+
+- name: map_operator_add
+  description: "Q combines the looked-up value into the destination cell: Q\"add\" adds each step to the 100 already there."
+  needs: [ ggggx ]
+  tags: [ map, operator ]
+  program: |
+    G20 R"bd" V100,100,100,100,100,100,100,100,100
+    G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+    G10 R"bd"
+  values: [ 110, 110, 110, 110, 120, 120, 120, 120, 130 ]
+
+- name: map_missing_table
+  description: "A table register that does not exist fails with BufferNotFound."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"nope\""
+  values: []
+
+- name: map_table_is_destination
+  description: "The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"r\" M\"r\""
+  values: []
+
+- name: map_shape_mismatch
+  description: "The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"bd\" M\"r\""
+  values: []
+
+- name: map_channel_mismatch
+  description: "A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, channels, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"cd\" M\"r\" D1"
+  values: []
+
+- name: map_table_rank
+  description: "A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"m\""
+  values: []
+
+- name: map_bad_domain
+  description: "V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" V1
+    G42 R"bs" W"bd" M"r" V5,5
+  values: []
+
+- name: map_fold_filter
+  description: "Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" F"mean"
+    G42 R"bs" W"bd" M"r" F4
+  values: []
+
+- name: map_dimension_out_of_range
+  description: "A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" D3
+    G42 R"bs" W"bd" M"r" D-1
+  values: []
+
+- name: map_unknown_operator
+  description: "An unpublished Q operator fails with BlitFailed instead of falling back to set."
+  needs: [ ggggx ]
+  tags: [ map, operator, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"r\" Q999"
+  values: []

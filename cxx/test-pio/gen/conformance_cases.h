@@ -5,6 +5,32 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
+// C++-excluded (unsatisfied `needs` or a command not yet ported):
+//   map_index: not yet in C++: G42
+//   map_domain_linear: not yet in C++: G42
+//   map_domain_reversed: not yet in C++: G42
+//   map_nearest_steps: not yet in C++: G42
+//   map_fractional_index: not yet in C++: G42
+//   map_edge_hold_default: not yet in C++: G42
+//   map_edge_loop: not yet in C++: G42
+//   map_edge_mirror: not yet in C++: G42
+//   map_edge_zero: not yet in C++: G42
+//   map_in_place: not yet in C++: G42
+//   map_palette: not yet in C++: G42
+//   map_per_channel: not yet in C++: G42
+//   map_shared_table: not yet in C++: G42
+//   map_region: not yet in C++: G42
+//   map_operator_add: not yet in C++: G42
+//   map_missing_table: not yet in C++: G42
+//   map_table_is_destination: not yet in C++: G42
+//   map_shape_mismatch: not yet in C++: G42
+//   map_channel_mismatch: not yet in C++: G42
+//   map_table_rank: not yet in C++: G42
+//   map_bad_domain: not yet in C++: G42
+//   map_fold_filter: not yet in C++: G42
+//   map_dimension_out_of_range: not yet in C++: G42
+//   map_unknown_operator: not yet in C++: G42
+//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {

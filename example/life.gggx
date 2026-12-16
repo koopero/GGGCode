@@ -3,19 +3,23 @@
 ; Run:
 ;   node bin/ggg.js -a -q --output example/life.png example/life.gggx
 ;
-; "state" is the current generation, "count" accumulates the eight
-; neighbours, and "next" is the double buffer. One 3x3 convolve with a ring
-; kernel sums the neighbours: the centre weight is 0, and G41 skips zero
-; weights, while the zero edge leaves taps beyond the board out. The two
-; comparisons against constants are repeated G20 writes; the rule terms are
-; combined with G40.
+; "state" is the current generation and "count" the neighbourhood code. One
+; 3x3 convolve with a ring kernel sums the eight neighbours, and the centre
+; weight of 9 adds 9 when the cell itself is alive, so count = neighbours +
+; 9*state, from 0 to 17. The zero edge leaves taps beyond the board out. The
+; Life rule is then an 18-cell lookup table: a dead cell with 3 neighbours
+; (code 3) or a live cell with 2 or 3 (codes 11 and 12) is alive next, and
+; every other code is dead. One G42 writes the next generation straight back
+; into "state".
 
 G30 L"state" S1,96,64
 G30 L"count" S1,96,64
-G30 L"next" S1,96,64
 G30 L"image" S1,384,256
 G30 L"ring" S3,3
-G20 R"ring" V1,1,1,1,0,1,1,1,1
+G20 R"ring" V1,1,1,1,9,1,1,1,1
+G30 L"rule" S18
+G20 R"rule" P3 V1
+G20 R"rule" P11 V1,1
 
 ; R-pentomino seed near the centre. It remains active for over 1,000
 ; generations, so generation 64 makes a useful non-trivial demonstration.
@@ -24,22 +28,13 @@ G20 R"state" P0,46,32 V1,1
 G20 R"state" P0,47,33 V1
 
 T10 L"life-step"
-  ; count = the sum of the eight neighbouring cells.
+  ; count = neighbours + 9*state, then the next generation by rule lookup.
   G41 R"state" W"count" M"ring" D1 E3
-
-  ; next = (count == 3) OR ((count == 2) AND state)
-  G40 R"count" W"next" D1 F1
-  G20 R"next" G1 Q"eq" V3
-  G20 R"count" G1 Q"eq" V2
-  G40 R"state" W"count" D1 F1 Q"and"
-  G40 R"count" W"next" D1 F1 Q"or"
-
-  ; Commit this generation.
-  G40 R"next" W"state" D1 F1
+  G42 R"count" W"state" M"rule" D1
 T0
 
-; Run 64 generations. Each iteration expands to the 7-command procedure;
-; with the T11 calls this uses 512 of the default 1,024-work safety budget.
+; Run 64 generations. Each iteration expands to the 2-command procedure;
+; with the T11 calls this uses 192 of the default 1,024-work safety budget.
 T9 V1:64
   T11 R"life-step"
 T0

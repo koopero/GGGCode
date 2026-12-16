@@ -8,18 +8,20 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-272 cases across 38 tags.
+296 cases across 40 tags.
 
 ## Tags
 
 - [async](#async) (6)
 - [blit](#blit) (31)
+- [channels](#channels) (4)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
+- [edge](#edge) (4)
 - [enum](#enum) (4)
-- [failure](#failure) (13)
+- [failure](#failure) (22)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
@@ -27,12 +29,12 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [lists](#lists) (25)
-- [map](#map) (6)
+- [map](#map) (30)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (12)
-- [operator](#operator) (17)
+- [operator](#operator) (19)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (45)
@@ -566,6 +568,58 @@ A negative D fails with BlitFailed instead of crashing the engine.
 
 ```
 G40 R"bs" W"bd" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+## channels
+
+### map_palette
+
+A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).
+
+```
+G42 R"i" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[14,15,10,11,12,13]`
+- needs: `ggggx`
+
+### map_per_channel
+
+When the source has as many channels as the destination, channel c looks up source channel c in table row c.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[10,15,12,13,14,11]`
+- needs: `ggggx`
+
+### map_shared_table
+
+A rank-1 table is shared by every channel: each channel of cs looks up the same r.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"r" D1
+G10 R"cd"
+```
+
+- values: `[10,30,20,20,30,10]`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
 ```
 
 - values: `[]`
@@ -1369,6 +1423,56 @@ P10 V1.2.3
 - values: `[1.2,0.3]`
 - needs: `gggpx`
 
+## edge
+
+### map_edge_hold_default
+
+Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.
+
+```
+G42 R"bs" W"bd" M"r"
+G10 R"bd"
+```
+
+- values: `[20,30,30,30,30,30,30,30,30]`
+- needs: `ggggx`
+
+### map_edge_loop
+
+The loop edge (E0) wraps a value around the table: the index is the value mod 3.
+
+```
+G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_mirror
+
+The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.
+
+```
+G42 R"bs" W"bd" M"r" E2
+G10 R"bd"
+```
+
+- values: `[20,30,30,20,10,10,20,30,30]`
+- needs: `ggggx`
+
+### map_edge_zero
+
+The zero edge (E3) reads 0 for a value off the table.
+
+```
+G42 R"bs" W"bd" M"r" E3
+G10 R"bd"
+```
+
+- values: `[20,30,0,0,0,0,0,0,0]`
+- needs: `ggggx`
+
 ## enum
 
 ### blit_operator_add_by_index
@@ -1533,6 +1637,117 @@ A D past the destination's dim list, or negative, fails with BlitFailed.
 ```
 G41 R"bs" W"bd" M"k" D3
 G41 R"bs" W"bd" M"k" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_missing_table
+
+A table register that does not exist fails with BufferNotFound.
+
+```
+G42 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_is_destination
+
+The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.
+
+```
+G42 R"i" W"r" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_shape_mismatch
+
+The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.
+
+```
+G42 R"i" W"bd" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_rank
+
+A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"m"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_bad_domain
+
+V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"r" V1
+G42 R"bs" W"bd" M"r" V5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter
+
+Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.
+
+```
+G42 R"bs" W"bd" M"r" F"mean"
+G42 R"bs" W"bd" M"r" F4
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.
+
+```
+G42 R"bs" W"bd" M"r" D3
+G42 R"bs" W"bd" M"r" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
 ```
 
 - values: `[]`
@@ -3336,6 +3551,301 @@ G10 R"bd"
 - values: `[2,2,3,5,5,6,8,8,9]`
 - needs: `ggggx`
 
+### map_index
+
+With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30].
+
+```
+G42 R"i" W"kx" M"r"
+G10 R"kx"
+```
+
+- values: `[30,10,20]`
+- needs: `ggggx`
+
+### map_domain_linear
+
+V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them.
+
+```
+G42 R"bs" W"bd" M"r" V1,9
+G10 R"bd"
+```
+
+- values: `[10,12.5,15,17.5,20,22.5,25,27.5,30]`
+- needs: `ggggx`
+
+### map_domain_reversed
+
+A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp.
+
+```
+G42 R"bs" W"bd" M"r" V9,1
+G10 R"bd"
+```
+
+- values: `[30,27.5,25,22.5,20,17.5,15,12.5,10]`
+- needs: `ggggx`
+
+### map_nearest_steps
+
+Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30.
+
+```
+G42 R"bs" W"bd" M"r" V1,9 F1
+G10 R"bd"
+```
+
+- values: `[10,10,10,10,20,20,20,20,30]`
+- needs: `ggggx`
+
+### map_fractional_index
+
+A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30.
+
+```
+G20 R"kx" V0.5,1.25,2
+G42 R"kx" W"kx" M"r"
+G10 R"kx"
+```
+
+- values: `[15,22.5,30]`
+- needs: `ggggx`
+
+### map_edge_hold_default
+
+Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.
+
+```
+G42 R"bs" W"bd" M"r"
+G10 R"bd"
+```
+
+- values: `[20,30,30,30,30,30,30,30,30]`
+- needs: `ggggx`
+
+### map_edge_loop
+
+The loop edge (E0) wraps a value around the table: the index is the value mod 3.
+
+```
+G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_mirror
+
+The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.
+
+```
+G42 R"bs" W"bd" M"r" E2
+G10 R"bd"
+```
+
+- values: `[20,30,30,20,10,10,20,30,30]`
+- needs: `ggggx`
+
+### map_edge_zero
+
+The zero edge (E3) reads 0 for a value off the table.
+
+```
+G42 R"bs" W"bd" M"r" E3
+G10 R"bd"
+```
+
+- values: `[20,30,0,0,0,0,0,0,0]`
+- needs: `ggggx`
+
+### map_in_place
+
+The source may be the destination: each cell is read before it is written.
+
+```
+G42 R"bs" W"bs" M"r" V1,9 F1
+G10 R"bs"
+```
+
+- values: `[10,10,10,10,20,20,20,20,30]`
+- needs: `ggggx`
+
+### map_palette
+
+A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).
+
+```
+G42 R"i" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[14,15,10,11,12,13]`
+- needs: `ggggx`
+
+### map_per_channel
+
+When the source has as many channels as the destination, channel c looks up source channel c in table row c.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[10,15,12,13,14,11]`
+- needs: `ggggx`
+
+### map_shared_table
+
+A rank-1 table is shared by every channel: each channel of cs looks up the same r.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"r" D1
+G10 R"cd"
+```
+
+- values: `[10,30,20,20,30,10]`
+- needs: `ggggx`
+
+### map_region
+
+P and S limit the destination region; cells outside it are left as they were.
+
+```
+G42 R"bs" W"bd" M"r" V1,9 P1,1 S1,1
+G10 R"bd"
+```
+
+- values: `[0,0,0,0,20,0,0,0,0]`
+- needs: `ggggx`
+
+### map_operator_add
+
+Q combines the looked-up value into the destination cell: Q"add" adds each step to the 100 already there.
+
+```
+G20 R"bd" V100,100,100,100,100,100,100,100,100
+G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+G10 R"bd"
+```
+
+- values: `[110,110,110,110,120,120,120,120,130]`
+- needs: `ggggx`
+
+### map_missing_table
+
+A table register that does not exist fails with BufferNotFound.
+
+```
+G42 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_is_destination
+
+The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.
+
+```
+G42 R"i" W"r" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_shape_mismatch
+
+The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.
+
+```
+G42 R"i" W"bd" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_rank
+
+A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"m"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_bad_domain
+
+V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"r" V1
+G42 R"bs" W"bd" M"r" V5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter
+
+Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.
+
+```
+G42 R"bs" W"bd" M"r" F"mean"
+G42 R"bs" W"bd" M"r" F4
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.
+
+```
+G42 R"bs" W"bd" M"r" D3
+G42 R"bs" W"bd" M"r" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ## matrix
 
 ### matrix_read
@@ -3971,6 +4481,31 @@ An unpublished Q operator fails with BlitFailed instead of falling back to set.
 
 ```
 G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_operator_add
+
+Q combines the looked-up value into the destination cell: Q"add" adds each step to the 100 already there.
+
+```
+G20 R"bd" V100,100,100,100,100,100,100,100,100
+G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+G10 R"bd"
+```
+
+- values: `[110,110,110,110,120,120,120,120,130]`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
 ```
 
 - values: `[]`

@@ -51,6 +51,7 @@ export enum GXCommandNumbers {
   MatrixWrite = CC.Write,
   MatrixBlit = CC.Blit,
   MatrixConvolve = CC.Convolve,
+  MatrixMap = CC.Map,
   MatrixDisplay = CC.Display,
   MatrixWatch = CC.Watch,
 }
@@ -62,6 +63,7 @@ export type NamespaceIndexes = {
   MatrixWrite?: number,
   MatrixBlit?: number,
   MatrixConvolve?: number,
+  MatrixMap?: number,
   MatrixDisplay?: number,
   MatrixWatch?: number,
   MatrixListResponse?: number,
@@ -93,6 +95,7 @@ export enum GXCommandNames {
   MatrixWrite = `${GXCode}${GXCommandNumbers.MatrixWrite}`,
   MatrixBlit = `${GXCode}${GXCommandNumbers.MatrixBlit}`,
   MatrixConvolve = `${GXCode}${GXCommandNumbers.MatrixConvolve}`,
+  MatrixMap = `${GXCode}${GXCommandNumbers.MatrixMap}`,
   MatrixDisplay = `${GXCode}${GXCommandNumbers.MatrixDisplay}`,
   MatrixWatch = `${GXCode}${GXCommandNumbers.MatrixWatch}`,
 }
