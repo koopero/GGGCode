@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-296 cases across 40 tags.
+297 cases across 40 tags.
 
 ## Tags
 
@@ -19,7 +19,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
-- [edge](#edge) (4)
+- [edge](#edge) (5)
 - [enum](#enum) (4)
 - [failure](#failure) (22)
 - [flip](#flip) (3)
@@ -29,7 +29,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [lists](#lists) (25)
-- [map](#map) (30)
+- [map](#map) (31)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
@@ -1443,6 +1443,18 @@ The loop edge (E0) wraps a value around the table: the index is the value mod 3.
 
 ```
 G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_by_name
+
+Edges also go by name, as in G40: E"loop" is the same as E0.
+
+```
+G42 R"bs" W"bd" M"r" E"loop"
 G10 R"bd"
 ```
 
@@ -3630,6 +3642,18 @@ The loop edge (E0) wraps a value around the table: the index is the value mod 3.
 
 ```
 G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_by_name
+
+Edges also go by name, as in G40: E"loop" is the same as E0.
+
+```
+G42 R"bs" W"bd" M"r" E"loop"
 G10 R"bd"
 ```
 

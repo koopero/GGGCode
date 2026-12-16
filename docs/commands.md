@@ -142,7 +142,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +72 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +73 more
 
 ### G13
 
@@ -261,7 +261,7 @@ Arguments:
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 
-Examples: [map_index](cases.md#map_index), [map_domain_linear](cases.md#map_domain_linear), [map_domain_reversed](cases.md#map_domain_reversed), [map_nearest_steps](cases.md#map_nearest_steps), [map_fractional_index](cases.md#map_fractional_index), [map_edge_hold_default](cases.md#map_edge_hold_default), [map_edge_loop](cases.md#map_edge_loop), [map_edge_mirror](cases.md#map_edge_mirror), +16 more
+Examples: [map_index](cases.md#map_index), [map_domain_linear](cases.md#map_domain_linear), [map_domain_reversed](cases.md#map_domain_reversed), [map_nearest_steps](cases.md#map_nearest_steps), [map_fractional_index](cases.md#map_fractional_index), [map_edge_hold_default](cases.md#map_edge_hold_default), [map_edge_loop](cases.md#map_edge_loop), [map_edge_by_name](cases.md#map_edge_by_name), +17 more
 
 ## gggdx — protocol self-description
 

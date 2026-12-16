@@ -5,32 +5,6 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
-// C++-excluded (unsatisfied `needs` or a command not yet ported):
-//   map_index: not yet in C++: G42
-//   map_domain_linear: not yet in C++: G42
-//   map_domain_reversed: not yet in C++: G42
-//   map_nearest_steps: not yet in C++: G42
-//   map_fractional_index: not yet in C++: G42
-//   map_edge_hold_default: not yet in C++: G42
-//   map_edge_loop: not yet in C++: G42
-//   map_edge_mirror: not yet in C++: G42
-//   map_edge_zero: not yet in C++: G42
-//   map_in_place: not yet in C++: G42
-//   map_palette: not yet in C++: G42
-//   map_per_channel: not yet in C++: G42
-//   map_shared_table: not yet in C++: G42
-//   map_region: not yet in C++: G42
-//   map_operator_add: not yet in C++: G42
-//   map_missing_table: not yet in C++: G42
-//   map_table_is_destination: not yet in C++: G42
-//   map_shape_mismatch: not yet in C++: G42
-//   map_channel_mismatch: not yet in C++: G42
-//   map_table_rank: not yet in C++: G42
-//   map_bad_domain: not yet in C++: G42
-//   map_fold_filter: not yet in C++: G42
-//   map_dimension_out_of_range: not yet in C++: G42
-//   map_unknown_operator: not yet in C++: G42
-//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
@@ -121,6 +95,22 @@ namespace ggg_conformance {
   static const double values_hexlist_negative[] = { -5.0, -10.0 };
   static const double values_hexnorm_negative[] = { -0.50196078431372548 };
   static const double values_hex_negative_in_list[] = { 1.0, -2.0, -1.0, 0.0, 1.0 };
+  static const double values_map_index[] = { 30.0, 10.0, 20.0 };
+  static const double values_map_domain_linear[] = { 10.0, 12.500000000000000, 15.0, 17.500000000000000, 20.0, 22.500000000000000, 25.0, 27.500000000000000, 30.0 };
+  static const double values_map_domain_reversed[] = { 30.0, 27.500000000000000, 25.0, 22.500000000000000, 20.0, 17.500000000000000, 15.0, 12.500000000000000, 10.0 };
+  static const double values_map_nearest_steps[] = { 10.0, 10.0, 10.0, 10.0, 20.0, 20.0, 20.0, 20.0, 30.0 };
+  static const double values_map_fractional_index[] = { 15.0, 22.500000000000000, 30.0 };
+  static const double values_map_edge_hold_default[] = { 20.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0 };
+  static const double values_map_edge_loop[] = { 20.0, 30.0, 10.0, 20.0, 30.0, 10.0, 20.0, 30.0, 10.0 };
+  static const double values_map_edge_by_name[] = { 20.0, 30.0, 10.0, 20.0, 30.0, 10.0, 20.0, 30.0, 10.0 };
+  static const double values_map_edge_mirror[] = { 20.0, 30.0, 30.0, 20.0, 10.0, 10.0, 20.0, 30.0, 30.0 };
+  static const double values_map_edge_zero[] = { 20.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_map_in_place[] = { 10.0, 10.0, 10.0, 10.0, 20.0, 20.0, 20.0, 20.0, 30.0 };
+  static const double values_map_palette[] = { 14.0, 15.0, 10.0, 11.0, 12.0, 13.0 };
+  static const double values_map_per_channel[] = { 10.0, 15.0, 12.0, 13.0, 14.0, 11.0 };
+  static const double values_map_shared_table[] = { 10.0, 30.0, 20.0, 20.0, 30.0, 10.0 };
+  static const double values_map_region[] = { 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_map_operator_add[] = { 110.0, 110.0, 110.0, 110.0, 120.0, 120.0, 120.0, 120.0, 130.0 };
   static const double values_matrix_read[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
@@ -392,6 +382,31 @@ namespace ggg_conformance {
     { "hexlist_negative", "P10 V-0I5A\n", "OK", 1u, values_hexlist_negative, 2, nullptr, false, nullptr, 0 },
     { "hexnorm_negative", "P10 V-0H80\n", "OK", 1u, values_hexnorm_negative, 1, nullptr, false, nullptr, 0 },
     { "hex_negative_in_list", "P10 V1,-0X2,-0X1:0X1\n", "OK", 1u, values_hex_negative_in_list, 5, nullptr, false, nullptr, 0 },
+    { "map_index", "G42 R\"i\" W\"kx\" M\"r\"\nG10 R\"kx\"\n", "OK", 4u, values_map_index, 3, nullptr, false, nullptr, 0 },
+    { "map_domain_linear", "G42 R\"bs\" W\"bd\" M\"r\" V1,9\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_linear, 9, nullptr, false, nullptr, 0 },
+    { "map_domain_reversed", "G42 R\"bs\" W\"bd\" M\"r\" V9,1\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_reversed, 9, nullptr, false, nullptr, 0 },
+    { "map_nearest_steps", "G42 R\"bs\" W\"bd\" M\"r\" V1,9 F1\nG10 R\"bd\"\n", "OK", 4u, values_map_nearest_steps, 9, nullptr, false, nullptr, 0 },
+    { "map_fractional_index", "G20 R\"kx\" V0.5,1.25,2\nG42 R\"kx\" W\"kx\" M\"r\"\nG10 R\"kx\"\n", "OK", 4u, values_map_fractional_index, 3, nullptr, false, nullptr, 0 },
+    { "map_edge_hold_default", "G42 R\"bs\" W\"bd\" M\"r\"\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_hold_default, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_loop", "G42 R\"bs\" W\"bd\" M\"r\" E0\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_loop, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_by_name", "G42 R\"bs\" W\"bd\" M\"r\" E\"loop\"\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_by_name, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_mirror", "G42 R\"bs\" W\"bd\" M\"r\" E2\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_mirror, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_zero", "G42 R\"bs\" W\"bd\" M\"r\" E3\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_zero, 9, nullptr, false, nullptr, 0 },
+    { "map_in_place", "G42 R\"bs\" W\"bs\" M\"r\" V1,9 F1\nG10 R\"bs\"\n", "OK", 4u, values_map_in_place, 9, nullptr, false, nullptr, 0 },
+    { "map_palette", "G42 R\"i\" W\"cd\" M\"m\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_palette, 6, nullptr, false, nullptr, 0 },
+    { "map_per_channel", "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"m\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_per_channel, 6, nullptr, false, nullptr, 0 },
+    { "map_shared_table", "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"r\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_shared_table, 6, nullptr, false, nullptr, 0 },
+    { "map_region", "G42 R\"bs\" W\"bd\" M\"r\" V1,9 P1,1 S1,1\nG10 R\"bd\"\n", "OK", 4u, values_map_region, 9, nullptr, false, nullptr, 0 },
+    { "map_operator_add", "G20 R\"bd\" V100,100,100,100,100,100,100,100,100\nG42 R\"bs\" W\"bd\" M\"r\" V1,9 F1 Q\"add\"\nG10 R\"bd\"\n", "OK", 4u, values_map_operator_add, 9, nullptr, false, nullptr, 0 },
+    { "map_missing_table", "G42 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_table_is_destination", "G42 R\"i\" W\"r\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_shape_mismatch", "G42 R\"i\" W\"bd\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_channel_mismatch", "G42 R\"bs\" W\"cd\" M\"r\" D1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_table_rank", "G42 R\"bs\" W\"bd\" M\"m\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_bad_domain", "G42 R\"bs\" W\"bd\" M\"r\" V1\nG42 R\"bs\" W\"bd\" M\"r\" V5,5\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_fold_filter", "G42 R\"bs\" W\"bd\" M\"r\" F\"mean\"\nG42 R\"bs\" W\"bd\" M\"r\" F4\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_dimension_out_of_range", "G42 R\"bs\" W\"bd\" M\"r\" D3\nG42 R\"bs\" W\"bd\" M\"r\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_unknown_operator", "G42 R\"bs\" W\"bd\" M\"r\" Q999\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "matrix_read", "G10 R0 P0 S3\n", "OK", 4u, values_matrix_read, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },

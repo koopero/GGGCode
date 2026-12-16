@@ -14,6 +14,7 @@
 #include "Sample.h"
 #include "Blit.h"
 #include "Convolve.h"
+#include "Map.h"
 #include "ggg/ScaledMath.h"
 #include "gen/conformance_cases.h"
 
@@ -337,6 +338,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::MatrixReadT<T>() );
       this->addCommand( new ggg::MatrixBlitT<T>() );
       this->addCommand( new ggg::MatrixConvolveT<T>() );
+      this->addCommand( new ggg::MatrixMapT<T>() );
     }
     if ( subsystemMask & ggg_conformance::GGGDX ) {
       this->addCommand( new ggg::LanguageDescriptionT<T>() );

@@ -8,8 +8,8 @@ by the two engines, now parses the same way in both.
 
 ### Added
 
-- `G42` MatrixMap, in TypeScript (C++ to follow): look each source value up in
-  a table register and write the result at the same coordinate -- thresholds,
+- `G42` MatrixMap, in both engines: look each source value up in a table
+  register and write the result at the same coordinate -- thresholds,
   curves, palettes and rule tables. `V lo,hi` maps a value range onto the
   table (default: a value is its own index), `F` is linear (default) or
   nearest (the cell at or below), and `E` handles values off the table, with

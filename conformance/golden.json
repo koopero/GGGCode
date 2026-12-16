@@ -2636,6 +2636,33 @@
     "expected": "OK\nG20 R3 P0 V20,30,10,20,30,10,20,30,10\nOK"
   },
   {
+    "name": "map_edge_by_name",
+    "description": "Edges also go by name, as in G40: E\"loop\" is the same as E0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E\"loop\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,10,20,30,10,20,30,10\nOK"
+  },
+  {
     "name": "map_edge_mirror",
     "description": "The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.",
     "needs": [

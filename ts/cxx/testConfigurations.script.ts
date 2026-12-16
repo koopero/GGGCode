@@ -24,7 +24,7 @@ const scenarios:Scenario[] = [
   {
     name: "default",
     definitions: {},
-    commands: 19,
+    commands: 20,
   },
   {
     name: "minimal",
@@ -60,7 +60,7 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 0,
       GGGGX_CORDIC_ENABLE: 0,
     },
-    commands: 14,
+    commands: 15,
     forbidden: [
       "Write values into a register.",
       "Describe the language.",
@@ -75,7 +75,7 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 1,
       GGGGX_TRIG_ENABLE: 0,
     },
-    commands: 9,
+    commands: 10,
   },
   {
     name: "docs-only",

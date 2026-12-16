@@ -1,5 +1,5 @@
 import Matrix from "../ggg/Matrix"
-import Sample, { EdgeList } from "./Sample"
+import Sample from "./Sample"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
 import { Edge, Filter } from "./GXLanguage"
@@ -86,7 +86,6 @@ export function mapProblem( dest: Matrix, source: Matrix, table: Matrix, options
   if ( typeof shape === "string" ) return shape
   const filter = options.filter ?? Filter.Linear
   if ( filter !== Filter.Linear && filter !== Filter.Nearest ) return "filter is not a point filter"
-  if ( options.edge !== undefined && !EdgeList.get( options.edge ) ) return "unknown edge"
   const domain = options.domain
   if ( domain && domain.length ) {
     if ( domain.length !== 2 ) return "domain takes one lo,hi pair"
