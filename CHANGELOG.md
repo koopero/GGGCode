@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-GGGCode fixes an input-robustness bug in both engines. It does not change what
+GGGCode fixes two input-robustness bugs in both engines. Neither changes what
 valid input means.
 
 ### Fixed
@@ -15,8 +15,18 @@ valid input means.
   line, while a `D` past the end threw in TypeScript and quietly did the wrong
   thing in C++ (a full copy for `G40`, zeros for `G41`). Both engines now fail
   the command with `BlitFailed` (`F8`), leaving the destination untouched.
+- Whitespace inside a value stream was handled differently by the two engines,
+  and TypeScript silently dropped data: a tab ended the parse in TypeScript
+  (`V1,<tab>2` gave just `1`) while C++ carried on, and C++ resumed a list when
+  a comma followed a space-ended argument (`V1 ,2` gave `1,2`, though a space
+  ends the argument). Both engines now ignore tabs and other non-space
+  whitespace inside the value stream -- it ends the current value and the list
+  carries on, the same way a sign does -- and a space still ends the argument,
+  with a comma after it no longer resuming the list. The comma that follows a
+  closing quote (`E"a","b"`) still delivers both strings.
 
-New conformance cases pin the refused dimensions (blit, convolve).
+New conformance cases pin the refused dimensions (blit, convolve) and the
+in-list whitespace rules (print).
 
 ## 0.5.1 — 2026-12-14
 

@@ -85,6 +85,13 @@ namespace ggg {
     // constant that follows it ("-π"). Constants never reach finishNumber, so
     // without this the sign is discarded and the value comes out positive.
     bool pendingNegative = false;
+
+    // Set when a quoted string just closed (the string is delivered at its
+    // closing quote, leaving Code mode). Only then may a comma in Code mode
+    // continue the value list -- E"a","b" delivers both strings, while a comma
+    // after a space-ended argument ("V1 ,2") does NOT resume it (a space ends
+    // the argument: EndArgument).
+    bool afterQuote = false;
   };
   using MachineState = MachineStateT<>;
 
@@ -157,6 +164,7 @@ namespace ggg {
       state.refSub.clear();
       state.pendingNegative = false;
       state.hexNegative = false;
+      state.afterQuote = false;
     }
 
     void run( String _code ) {
@@ -358,9 +366,13 @@ namespace ggg {
       // is delivered at its closing quote, leaving Code mode). Continue the value
       // list under the same code, so E"a","b" delivers both strings -- mirrors the
       // TS parser + the number-list comma in parseEndOfNumber. Without this the
-      // comma and everything after it are dropped.
+      // comma and everything after it are dropped. Any other character clears
+      // the flag, so a comma after a space-ended argument ("V1 ,2": the space
+      // already ran finishArg) is ignored rather than resuming the list.
+      const bool afterQuote = state.afterQuote;
+      state.afterQuote = false;
       if ( _char == Comma ) {
-        resetEncoding();
+        if ( afterQuote ) resetEncoding();
         return;
       }
 
@@ -477,6 +489,7 @@ namespace ggg {
           // parse normally (a closing quote ends the string, not the line).
           state.expressionMode = GGG::Code;
           state.dataMode = GGG::Skip;
+          state.afterQuote = true;
         } else if ( _char == Escape ) {
           state.dataMode = GGG::Escape;
         } else {
@@ -490,6 +503,15 @@ namespace ggg {
           bufferAppend( _char );
         }
         state.dataMode = GGG::Quote;
+      } else if ( _char == '\t' || _char == '\r' || _char == '\v' || _char == '\f' ) {
+        // Whitespace other than a space is ignored inside the value stream, as in
+        // the TS parser: "V1,\t2" is 1,2 and "V1\t2" is an implicit list of two
+        // values (the tab ends the current one; a digit after it starts a new
+        // one, as the sign branch below does). A space still ends the argument
+        // (EndArgument). An unfinished hex group is dropped, as in TS.
+        finishCompound();
+        resetEncoding();
+        return;
       } else if ( parseEndOfNumber( _char ) ) {
         // We're done
       } else if ( state.dataMode == HexNumber ) {
@@ -1071,6 +1093,7 @@ namespace ggg {
       state.dataMode = GGG::Skip;
       state.skipData = false;
       state.pendingNegative = false;
+      state.afterQuote = false;
     }
 
 

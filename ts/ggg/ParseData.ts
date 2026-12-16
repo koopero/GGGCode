@@ -288,6 +288,14 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
   }
 
   while( str ) {
+    // Whitespace other than a space is ignored inside the value stream, as in
+    // the C++ parser: "V1,\t2" is 1,2 (a tab ended the value, the next
+    // separator or digit continues the list). A space still ends the argument
+    // -- it is EndArgument in the output format too.
+    while ( str && ( str[0] == "\t" || str[0] == "\r" || str[0] == "\v" || str[0] == "\f" ) )
+      str = str.substring( 1 )
+    if ( !str ) break
+
     let match:RegExpMatchArray|null = null
 
     const unicode = (str.match( /^./u ) || [""])[0].codePointAt(0) || 0

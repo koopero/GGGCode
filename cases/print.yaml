@@ -155,3 +155,24 @@
   tags: [ decimals, lists ]
   program: "P10 V1.2.3"
   values: [ 1.2, 0.3 ]
+
+- name: print_tab_ignored_in_values
+  # Whitespace other than a space is ignored inside the value stream, matching
+  # the C++ parser: a tab ends the current value and the list continues (a
+  # digit after a tab starts a new one, as a sign does). TS used to silently
+  # drop everything after a tab.
+  description: "Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value."
+  needs: [ gggpx ]
+  tags: [ whitespace, lists ]
+  program: "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8"
+  values: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
+
+- name: print_space_ends_argument
+  # A space ends the argument (it is EndArgument in the output format too),
+  # even mid-list, and a comma after the ended argument does NOT resume it.
+  # The C++ parser used to silently resume the list here ("V1 ,2" gave 1,2).
+  description: "A space ends the argument even mid-list; a comma after it does not resume the list."
+  needs: [ gggpx ]
+  tags: [ whitespace, lists ]
+  program: "P10 V1 ,2\nP10 V3, 4"
+  values: [ 1, 3 ]

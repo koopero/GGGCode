@@ -3276,6 +3276,52 @@
     "expected": "V1.2,0.3\nOK"
   },
   {
+    "name": "print_tab_ignored_in_values",
+    "description": "Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "lists"
+    ],
+    "program": "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,4\nOK\nV5,6\nOK\nV7,8\nOK"
+  },
+  {
+    "name": "print_space_ends_argument",
+    "description": "A space ends the argument even mid-list; a comma after it does not resume the list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "lists"
+    ],
+    "program": "P10 V1 ,2\nP10 V3, 4",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK\nV3\nOK"
+  },
+  {
     "name": "d1_self_description",
     "description": "D1 describes the complete language by returning basics, command, enum, and control sections as GGG records.",
     "needs": [

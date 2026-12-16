@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-255 cases across 36 tags.
+257 cases across 37 tags.
 
 ## Tags
 
@@ -26,7 +26,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [lists](#lists) (21)
+- [lists](#lists) (23)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (7)
@@ -48,6 +48,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
+- [whitespace](#whitespace) (2)
 
 ## async
 
@@ -3042,6 +3043,35 @@ P10 V1.2.3
 ![number_second_dot: 1.2, 0.3](img/number_second_dot.svg)
 
 - values: `[1.2,0.3]`
+- needs: `gggpx`
+
+### print_tab_ignored_in_values
+
+Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.
+
+```
+P10 V1,	2,3	4
+P10 V5	,6
+P10 V	7,8
+```
+
+![print_tab_ignored_in_values: 1, 2, 3, 4, 5, 6, 7, 8](img/print_tab_ignored_in_values.svg)
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `gggpx`
+
+### print_space_ends_argument
+
+A space ends the argument even mid-list; a comma after it does not resume the list.
+
+```
+P10 V1 ,2
+P10 V3, 4
+```
+
+![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
+
+- values: `[1,3]`
 - needs: `gggpx`
 
 ### range_in_list
@@ -6157,5 +6187,36 @@ P10 V-N
 ```
 
 - values: `[1]`
+- needs: `gggpx`
+
+## whitespace
+
+### print_tab_ignored_in_values
+
+Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.
+
+```
+P10 V1,	2,3	4
+P10 V5	,6
+P10 V	7,8
+```
+
+![print_tab_ignored_in_values: 1, 2, 3, 4, 5, 6, 7, 8](img/print_tab_ignored_in_values.svg)
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `gggpx`
+
+### print_space_ends_argument
+
+A space ends the argument even mid-list; a comma after it does not resume the list.
+
+```
+P10 V1 ,2
+P10 V3, 4
+```
+
+![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
+
+- values: `[1,3]`
 - needs: `gggpx`
 
