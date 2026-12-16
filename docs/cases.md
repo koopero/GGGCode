@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-268 cases across 38 tags.
+272 cases across 38 tags.
 
 ## Tags
 
@@ -22,11 +22,11 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [failure](#failure) (13)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
-- [hex](#hex) (25)
+- [hex](#hex) (26)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [lists](#lists) (24)
+- [lists](#lists) (25)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
 - [multiaxis](#multiaxis) (10)
@@ -35,7 +35,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [operator](#operator) (17)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (42)
+- [ranges](#ranges) (45)
 - [reference](#reference) (2)
 - [references](#references) (53)
 - [region](#region) (1)
@@ -43,13 +43,13 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
-- [signs](#signs) (2)
-- [strings](#strings) (3)
+- [signs](#signs) (3)
+- [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
-- [whitespace](#whitespace) (2)
+- [whitespace](#whitespace) (3)
 
 ## async
 
@@ -2463,6 +2463,21 @@ P10 V10x5
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
 ### range_hex_start
 
 A hex value can start a range; the end after the : is its own value.
@@ -2965,6 +2980,23 @@ P10 V1,2,3
 ![print_list: 1, 2, 3](img/print_list.svg)
 
 - values: `[1,2,3]`
+- needs: `gggpx`
+
+### print_value_after_string
+
+A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.
+
+```
+P10 V"a"5
+P10 V"a"-5
+P10 V"a"K
+P10 V"a""b"
+P10 V"a"$r
+```
+
+![print_value_after_string: 97, 5, 97, -5, 97, 1, 97, 98, 97, 10, 20, 30](img/print_value_after_string.svg)
+
+- values: `[97,5,97,-5,97,1,97,98,97,10,20,30]`
 - needs: `gggpx`
 
 ### list_empty_item
@@ -4316,6 +4348,34 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### print_symbol_after_string
+
+A ':' straight after a closing quote separates; the bound after it is a standalone value.
+
+```
+P10 V"a":5
+```
+
+![print_symbol_after_string: 97, 5](img/print_symbol_after_string.svg)
+
+- values: `[97,5]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
 ### range_incl
 
 a:b expands to an inclusive integer sweep.
@@ -4548,6 +4608,21 @@ P10 V1,:2
 ![range_blank_item_start: 1, 0, 1, 2](img/range_blank_item_start.svg)
 
 - values: `[1,0,1,2]`
+- needs: `gggpx`
+
+### range_lone_sign
+
+A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.
+
+```
+P10 V-:2
+P10 V-,2
+P10 V$r[-:1]
+```
+
+![range_lone_sign: 0, 1, 2, 2, 10, 20](img/range_lone_sign.svg)
+
+- values: `[0,1,2,2,10,20]`
 - needs: `gggpx`
 
 ### range_hex_start
@@ -5688,6 +5763,21 @@ P10 V-5,-10,15
 - values: `[-5,-10,15]`
 - needs: `gggpx`
 
+### range_lone_sign
+
+A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.
+
+```
+P10 V-:2
+P10 V-,2
+P10 V$r[-:1]
+```
+
+![range_lone_sign: 0, 1, 2, 2, 10, 20](img/range_lone_sign.svg)
+
+- values: `[0,1,2,2,10,20]`
+- needs: `gggpx`
+
 ### range_negative_end
 
 A signed value after : is the range end, not a new value.
@@ -5736,6 +5826,51 @@ P10 V""
 - values: `[]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
+
+### print_value_after_string
+
+A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.
+
+```
+P10 V"a"5
+P10 V"a"-5
+P10 V"a"K
+P10 V"a""b"
+P10 V"a"$r
+```
+
+![print_value_after_string: 97, 5, 97, -5, 97, 1, 97, 98, 97, 10, 20, 30](img/print_value_after_string.svg)
+
+- values: `[97,5,97,-5,97,1,97,98,97,10,20,30]`
+- needs: `gggpx`
+
+### print_symbol_after_string
+
+A ':' straight after a closing quote separates; the bound after it is a standalone value.
+
+```
+P10 V"a":5
+```
+
+![print_symbol_after_string: 97, 5](img/print_symbol_after_string.svg)
+
+- values: `[97,5]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
 
 ## subscript
 
@@ -6440,5 +6575,20 @@ P10 V3, 4
 ![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
 
 - values: `[1,3]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
 - needs: `gggpx`
 

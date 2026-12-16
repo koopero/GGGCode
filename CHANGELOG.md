@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-GGGCode fixes four bugs, three of them input-robustness issues in both
-engines. None changes what valid input means.
+GGGCode fixes seven bugs, six of them input-robustness issues in the
+parsers. Some malformed input that used to be dropped, or read differently
+by the two engines, now parses the same way in both.
 
 ### Fixed
 
@@ -44,10 +45,24 @@ engines. None changes what valid input means.
   after a token that ended its own expression -- a hex list's last group, a
   closing quote -- still separates rather than opening a range, so
   `V0G0A:5` remains `10,5`.
+- C++ dropped everything after a closing quote up to the next argument, unless
+  a comma came first, while TypeScript carried the value list on: `V"a"5`
+  printed only `97` instead of `97,5`, and `V"a""b"`, `V"a"$r` and `V"a"K`
+  lost their second value. A value right after a closing quote now continues
+  the list in C++ too.
+- After a hex group or a string, a tab followed by a range symbol parsed
+  differently in the two engines: `V0G0A<tab>:5` gave `10,0,1,2,3,4,5` in
+  TypeScript but `10,5` in C++. The tab separates values the way a comma does,
+  so C++ now opens the same blank-start range as after `V0G0A,:5`.
+- In TypeScript, a sign with no value after it ended the parse and dropped the
+  rest of the line (`V-:2` and `V-,2` printed nothing). Both engines now drop the
+  lone sign and carry on, so `V-:2` is `0,1,2` and `V-,2` is `2`, as C++
+  already gave.
 
 New conformance cases pin the refused dimensions (blit, convolve), the
-in-list whitespace rules, string arguments to `P10` (print), and ranges and
-subscripts with a leading or blank-start symbol.
+in-list whitespace rules, string arguments to `P10` (print), values and
+symbols after a closing quote, tabs before a range symbol, lone signs, and
+ranges and subscripts with a leading or blank-start symbol.
 
 ## 0.5.1 — 2026-12-14
 

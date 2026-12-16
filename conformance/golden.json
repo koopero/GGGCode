@@ -3023,6 +3023,56 @@
     "expected": "V\nOK"
   },
   {
+    "name": "print_value_after_string",
+    "description": "A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings",
+      "lists"
+    ],
+    "program": "P10 V\"a\"5\nP10 V\"a\"-5\nP10 V\"a\"K\nP10 V\"a\"\"b\"\nP10 V\"a\"$r",
+    "status": "OK",
+    "values": [
+      97,
+      5,
+      97,
+      -5,
+      97,
+      1,
+      97,
+      98,
+      97,
+      10,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,5\nOK\nV97,-5\nOK\nV97,1\nOK\nV97,98\nOK\nV97,10,20,30\nOK"
+  },
+  {
+    "name": "print_symbol_after_string",
+    "description": "A ':' straight after a closing quote separates; the bound after it is a standalone value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings",
+      "ranges"
+    ],
+    "program": "P10 V\"a\":5",
+    "status": "OK",
+    "values": [
+      97,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,5\nOK"
+  },
+  {
     "name": "list_empty_item",
     "description": "An empty list item is skipped; the values after it still count.",
     "needs": [
@@ -3375,6 +3425,38 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1\nOK\nV3\nOK"
+  },
+  {
+    "name": "print_tab_separates_like_comma",
+    "description": "After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "ranges",
+      "hex",
+      "strings"
+    ],
+    "program": "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2",
+    "status": "OK",
+    "values": [
+      10,
+      0,
+      1,
+      2,
+      10,
+      0,
+      1,
+      2,
+      97,
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,0,1,2\nOK\nV10,0,1,2\nOK\nV97,0,1,2\nOK"
   },
   {
     "name": "d1_self_description",
@@ -3931,6 +4013,30 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1,0,1,2\nOK"
+  },
+  {
+    "name": "range_lone_sign",
+    "description": "A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "signs"
+    ],
+    "program": "P10 V-:2\nP10 V-,2\nP10 V$r[-:1]",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2,
+      2,
+      10,
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK\nV2\nOK\nV10,20\nOK"
   },
   {
     "name": "range_hex_start",

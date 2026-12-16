@@ -429,6 +429,13 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
         pushSymbol( tail )
         continue
       }
+      // A sign with no value after it signs nothing: drop it and carry on, as
+      // the C++ parser does ("V-:2" is the blank-start range 0..2, "V-,2" is
+      // 2). It used to end the parse, dropping the rest of the line.
+      if ( tail == "-" || tail == "+" ) {
+        str = str.substring(1)
+        continue
+      }
       break
     }
 

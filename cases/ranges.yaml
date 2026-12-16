@@ -156,6 +156,17 @@
   program: "P10 V1,:2"
   values: [ 1, 0, 1, 2 ]
 
+- name: range_lone_sign
+  # A sign with no value after it signs nothing and is dropped, so the symbol
+  # after it still opens a blank-start range and a comma still carries the
+  # list on. TS used to end the parse at the sign, silently dropping the rest
+  # of the line.
+  description: "A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2."
+  needs: [ gggpx ]
+  tags: [ ranges, signs ]
+  program: "P10 V-:2\nP10 V-,2\nP10 V$r[-:1]"
+  values: [ 0, 1, 2, 2, 10, 20 ]
+
 - name: range_hex_start
   # A range symbol ends the value before it, hex or not: the bound after it is a
   # new value, never more nibbles of the start (the C++ parser once read 0x2:5

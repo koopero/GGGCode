@@ -387,6 +387,14 @@ namespace ggg {
         return;
       }
 
+      if ( afterQuote && isUnitaryAscii( _char ) ) {
+        // A unitary right after a closing quote is a value in the same list
+        // (V"a"K is 97,1), as after a number -- not the code of a new argument.
+        resetEncoding();
+        parseEncoding( _char );
+        return;
+      }
+
       if (( _char >= 'a' && _char <= 'z' ) || ( _char >= 'A' && _char <= 'Z' )) {
         _char = std::toupper(_char);
         state.code = _char;
@@ -399,10 +407,29 @@ namespace ggg {
         state.expressionMode = GGG::Encoding;
         return;
       }
+
+      // Anything else right after a closing quote continues the value list, as
+      // in TS: V"a"5 is 97,5, V"a""b" is 97,98, V"a"$r reads the register.
+      // Without this everything after the string up to the next argument was
+      // dropped. A space still ends the argument.
+      if ( afterQuote && _char != GGG::EndArgument ) {
+        resetEncoding();
+        parseEncoding( _char );
+      }
+    }
+
+    static bool isInlineSpace( Char _char ) {
+      return _char == '\t' || _char == '\r' || _char == '\v' || _char == '\f';
     }
 
 
     void parseEncoding( Char _char ) {
+      if ( isInlineSpace( _char ) ) {
+        // Between values the tab is a separator, as a comma is ("V0G0A\t:5" is
+        // 10 then the range 0..5, as "V0G0A,:5" is).
+        state.tokenEnded = false;
+        return;
+      }
       if ( parseEndOfNumber( _char ) ) {
         // We're done
       } else if ( _char == GGG::Comment ) {
@@ -517,13 +544,16 @@ namespace ggg {
           bufferAppend( _char );
         }
         state.dataMode = GGG::Quote;
-      } else if ( _char == '\t' || _char == '\r' || _char == '\v' || _char == '\f' ) {
+      } else if ( isInlineSpace( _char ) ) {
         // Whitespace other than a space is ignored inside the value stream, as in
         // the TS parser: "V1,\t2" is 1,2 and "V1\t2" is an implicit list of two
         // values (the tab ends the current one; a digit after it starts a new
         // one, as the sign branch below does). A space still ends the argument
         // (EndArgument). An unfinished hex group is dropped, as in TS.
         finishCompound();
+        // Like a comma, the tab separates: a range symbol after it opens a
+        // blank-start range even when a hex group or string came before it.
+        state.tokenEnded = false;
         resetEncoding();
         return;
       } else if ( parseEndOfNumber( _char ) ) {
