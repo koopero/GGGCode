@@ -281,3 +281,28 @@
     G40 R"bs" W"bd" T"box" M0,6,0,6 F4,2 E1
     G10 R"bd"
   values: [ 1, 3, 3, 5.5, 7.5, 7.5, 7, 9, 9 ]
+
+- name: blit_dimension_out_of_range
+  # D counts the leading channel axes, so it has to fit inside the destination's
+  # own dim list: past the end there are no spatial axes left to transform, and
+  # the driver would size arrays from a negative rank (TS threw; C++ "succeeded"
+  # with a full copy). The command fails instead, touching nothing.
+  description: "A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank."
+  needs: [ ggggx ]
+  tags: [ blit, failure ]
+  status: "OZ"
+  program: |
+    G40 R"bs" W"bd" D3
+    G40 R"bs" W"bd" D100
+  values: []
+
+- name: blit_dimension_negative
+  # A negative count is not a count: this used to kill the host process in both
+  # engines (TS: negative-length array RangeError; C++: length_error abort),
+  # dropping every queued line. Now it fails with BlitFailed.
+  description: "A negative D fails with BlitFailed instead of crashing the engine."
+  needs: [ ggggx ]
+  tags: [ blit, failure ]
+  status: "OZ"
+  program: "G40 R\"bs\" W\"bd\" D-1"
+  values: []

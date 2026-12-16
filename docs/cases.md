@@ -8,18 +8,18 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-252 cases across 36 tags.
+255 cases across 36 tags.
 
 ## Tags
 
 - [async](#async) (6)
-- [blit](#blit) (29)
+- [blit](#blit) (31)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
-- [convolve](#convolve) (23)
+- [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
 - [enum](#enum) (4)
-- [failure](#failure) (10)
+- [failure](#failure) (13)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (25)
@@ -543,6 +543,31 @@ G10 R"bd"
 ![blit_minify_pool: blit source to result](img/blit_minify_pool.svg)
 
 - values: `[1,3,3,5.5,7.5,7.5,7,9,9]`
+- needs: `ggggx`
+
+### blit_dimension_out_of_range
+
+A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.
+
+```
+G40 R"bs" W"bd" D3
+G40 R"bs" W"bd" D100
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### blit_dimension_negative
+
+A negative D fails with BlitFailed instead of crashing the engine.
+
+```
+G40 R"bs" W"bd" D-1
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ## conditionals
@@ -1112,6 +1137,19 @@ G41 R"i" W"r" M"k"
 - status: `OZ`
 - needs: `ggggx`
 
+### convolve_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed.
+
+```
+G41 R"bs" W"bd" M"k" D3
+G41 R"bs" W"bd" M"k" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ## decimals
 
 ### print_single
@@ -1388,6 +1426,31 @@ G10 R0 P0 S2
 
 ## failure
 
+### blit_dimension_out_of_range
+
+A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.
+
+```
+G40 R"bs" W"bd" D3
+G40 R"bs" W"bd" D100
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### blit_dimension_negative
+
+A negative D fails with BlitFailed instead of crashing the engine.
+
+```
+G40 R"bs" W"bd" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ### convolve_in_place
 
 A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
@@ -1455,6 +1518,19 @@ A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel
 
 ```
 G41 R"i" W"r" M"k"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed.
+
+```
+G41 R"bs" W"bd" M"k" D3
+G41 R"bs" W"bd" M"k" D-1
 ```
 
 - values: `[]`

@@ -112,6 +112,16 @@ function MatrixBlitHookEnd( arg: HookArgs ) {
     return
   }
 
+  // D counts the leading channel axes, so it has to fit inside the dest's own
+  // dim list: a negative count is not a count, and past the end there are no
+  // spatial axes left to transform. Fail the command instead of running the
+  // transform on a negative rank -- the driver sizes arrays from it.
+  const dimension = state.dimension ?? 0
+  if ( dimension < 0 || dimension > dest.dim.length ) {
+    machine.outputFail( GGGFail.BlitFailed )
+    return
+  }
+
   const options: BlitOptions = {
     dimension: state.dimension,
     mode: state.mode,

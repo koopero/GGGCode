@@ -26,7 +26,8 @@ import NamedList from "../ggg/NamedList"
 //
 // Fails with BufferNotFound for a missing register and BlitFailed when the
 // convolve cannot run (destination is the source or kernel, unknown mode or
-// operator, kernel rank too high, normalized kernel summing to 0).
+// operator, dimension out of range, kernel rank too high, normalized kernel
+// summing to 0).
 //
 
 function reset( state: { [key: string]: any } ) {

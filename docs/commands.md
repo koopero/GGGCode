@@ -219,7 +219,7 @@ Arguments:
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero. |
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +21 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +23 more
 
 ### G41
 
@@ -240,7 +240,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part). |
 
-Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +15 more
+Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +16 more
 
 ## gggdx — protocol self-description
 

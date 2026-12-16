@@ -243,3 +243,17 @@
   status: "OZ"
   program: "G41 R\"i\" W\"r\" M\"k\""
   values: []
+
+- name: convolve_dimension_out_of_range
+  # D counts the leading channel axes: it has to fit inside the destination's own
+  # dim list (a negative count, or one past the end, leaves a negative spatial
+  # rank). TS used to throw on a NaN channel count; C++ used to clamp the rank
+  # and write zeros. Both now refuse with BlitFailed, touching nothing.
+  description: "A D past the destination's dim list, or negative, fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: |
+    G41 R"bs" W"bd" M"k" D3
+    G41 R"bs" W"bd" M"k" D-1
+  values: []

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+GGGCode fixes an input-robustness bug in both engines. It does not change what
+valid input means.
+
+### Fixed
+
+- An out-of-range `D` in `G40`/`G41` killed the process instead of failing the
+  command. `D` counts the leading channel axes, so it has to fit inside the
+  destination's dim list, and nothing checked it: a negative `D` threw in
+  TypeScript (a negative-length array) and aborted C++ (`std::length_error`),
+  so one mistyped argument rebooted the firmware and dropped every queued
+  line, while a `D` past the end threw in TypeScript and quietly did the wrong
+  thing in C++ (a full copy for `G40`, zeros for `G41`). Both engines now fail
+  the command with `BlitFailed` (`F8`), leaving the destination untouched.
+
+New conformance cases pin the refused dimensions (blit, convolve).
+
 ## 0.5.1 — 2026-12-14
 
 GGGCode 0.5.1 fixes two bugs in the C++ engine. Neither changes what valid

@@ -169,8 +169,12 @@ namespace ggg {
     if ( o.op == OperatorId::Unknown ) return false;
 
     int dimension = o.dimension;
+    // D counts the leading channel axes, so it has to fit inside the dest's own
+    // dim list: a negative count would size the channel prefix with a huge
+    // (size_t) length (std::length_error -> abort), and past the end there are
+    // no spatial axes left to transform. Fail instead (OZ).
+    if ( dimension < 0 || dimension > (int) dest->dim.size() ) return false;
     int rank = (int) dest->dim.size() - dimension;
-    if ( rank < 0 ) rank = 0;
 
     std::vector<Index> destSpatial;
     for ( int a = 0; a < rank; a++ )

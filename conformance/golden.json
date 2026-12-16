@@ -773,6 +773,40 @@
     "expected": "OK\nG20 R3 P0 V1,3,3,5.5,7.5,7.5,7,9,9\nOK"
   },
   {
+    "name": "blit_dimension_out_of_range",
+    "description": "A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit",
+      "failure"
+    ],
+    "program": "G40 R\"bs\" W\"bd\" D3\nG40 R\"bs\" W\"bd\" D100",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "blit_dimension_negative",
+    "description": "A negative D fails with BlitFailed instead of crashing the engine.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit",
+      "failure"
+    ],
+    "program": "G40 R\"bs\" W\"bd\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
     "name": "convolve_add_loop",
     "description": "The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.",
     "needs": [
@@ -1314,6 +1348,23 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "OK F8"
+  },
+  {
+    "name": "convolve_dimension_out_of_range",
+    "description": "A D past the destination's dim list, or negative, fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" D3\nG41 R\"bs\" W\"bd\" M\"k\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
   },
   {
     "name": "flow_define_only",

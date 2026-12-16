@@ -99,8 +99,11 @@ namespace ggg {
     if ( dest == source || dest == kernel ) return false;
     if ( o.op == OperatorId::Unknown ) return false;
     if ( !convolveModeKnown( o.mode ) ) return false;
+    // D counts the leading channel axes: a negative count or one past the end of
+    // the dest's dim list leaves a negative spatial rank (which would size the
+    // channel prefix with a huge size_t length -- length_error, abort).
+    if ( o.dimension < 0 || o.dimension > (int) dest->dim.size() ) return false;
     int rank = (int) dest->dim.size() - o.dimension;
-    if ( rank < 0 ) rank = 0;
     for ( int a = rank; a < (int) kernel->dim.size(); a++ )
       if ( kernel->dim[a] > 1 ) return false;
     if ( o.mode == ConvolveOpt::Normalized ) {
@@ -123,8 +126,11 @@ namespace ggg {
     using Acc = typename Accumulator::Acc;
 
     const int dimension = o.dimension;
+    // Out-of-range channel dims are a no-op, not a crash: the command layer
+    // refuses them via convolveCanRun; a direct caller gets nothing rather
+    // than a negative rank and huge size_t vectors.
+    if ( dimension < 0 || dimension > (int) dest->dim.size() ) return;
     int rank = (int) dest->dim.size() - dimension;
-    if ( rank < 0 ) rank = 0;
     const bool isMin = o.mode == ConvolveOpt::Min;
     const bool isMax = o.mode == ConvolveOpt::Max;
     const bool normalized = o.mode == ConvolveOpt::Normalized;

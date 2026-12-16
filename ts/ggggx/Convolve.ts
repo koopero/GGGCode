@@ -63,7 +63,12 @@ export function convolveProblem( dest: Matrix, source: Matrix, kernel: Matrix, o
   if ( dest === kernel ) return "destination is the kernel"
   const mode = resolveConvolveMode( options.mode )
   if ( !mode ) return "unknown mode"
-  const rank = dest.dim.length - ( options.dimension ?? 0 )
+  // D counts the leading channel axes: a negative count is not a count, and
+  // past the end there are no spatial axes left (rank would go negative and
+  // the driver sizes arrays from it).
+  const dimension = options.dimension ?? 0
+  if ( dimension < 0 || dimension > dest.dim.length ) return "dimension out of range"
+  const rank = dest.dim.length - dimension
   for ( let a = rank; a < kernel.dim.length; a++ )
     if ( kernel.dim[a] > 1 ) return "kernel has more axes than the destination"
   if ( mode === "normalized" ) {
@@ -76,6 +81,8 @@ export function convolveProblem( dest: Matrix, source: Matrix, kernel: Matrix, o
 
 export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options: ConvolveOptions = {} ): void {
   const dimension = options.dimension ?? 0
+  // Out-of-range channel dims are a no-op, not a crash (see Blit()).
+  if ( dimension < 0 || dimension > dest.dim.length ) return
   const mode = resolveConvolveMode( options.mode ) ?? "add"
   const operator = options.operator ?? "set"
   const { edges } = options
