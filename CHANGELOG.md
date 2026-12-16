@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-GGGCode fixes two input-robustness bugs in both engines. Neither changes what
-valid input means.
+GGGCode fixes three bugs, two of them input-robustness issues in both
+engines. None changes what valid input means.
 
 ### Fixed
 
@@ -24,9 +24,16 @@ valid input means.
   carries on, the same way a sign does -- and a space still ends the argument,
   with a comma after it no longer resuming the list. The comma that follows a
   closing quote (`E"a","b"`) still delivers both strings.
+- C++ silently dropped string arguments to `P10`, the print-numbers command,
+  while TypeScript echoes the code point of each character (`V"abc"` is
+  `V97,98,99`): the C++ command had no string hook, so `P10 V"abc"` returned
+  only `OK`. C++ now decodes the quoted string -- quoted strings reach the
+  command as raw UTF-8 bytes -- and prints each character's code point, under
+  the argument code as before. Like TypeScript, the argument code prints once
+  per argument, so an empty string still prints its code (`V""` is `V`).
 
-New conformance cases pin the refused dimensions (blit, convolve) and the
-in-list whitespace rules (print).
+New conformance cases pin the refused dimensions (blit, convolve), the
+in-list whitespace rules, and string arguments to `P10` (print).
 
 ## 0.5.1 — 2026-12-14
 

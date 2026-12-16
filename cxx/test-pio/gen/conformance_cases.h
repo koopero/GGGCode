@@ -116,6 +116,8 @@ namespace ggg_conformance {
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
+  static const double values_print_quoted_string[] = { 97.0, 98.0, 99.0 };
+  static const double values_print_unicode_string[] = { 97.0, 9731.0 };
   static const double values_list_empty_item[] = { 1.0, 2.0 };
   static const double values_list_leading_comma[] = { 1.0 };
   static const double values_list_trailing_comma[] = { 1.0 };
@@ -377,6 +379,9 @@ namespace ggg_conformance {
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
+    { "print_quoted_string", "P10 V\"abc\"\n", "OK", 1u, values_print_quoted_string, 3, "V97,98,99\nOK", false, nullptr, 0 },
+    { "print_unicode_string", "P10 V\"a☃\"\n", "OK", 1u, values_print_unicode_string, 2, "V97,9731\nOK", false, nullptr, 0 },
+    { "print_empty_string", "P10 V\"\"\n", "OK", 1u, nullptr, 0, "V\nOK", false, nullptr, 0 },
     { "list_empty_item", "P10 V1,,2\n", "OK", 1u, values_list_empty_item, 2, nullptr, false, nullptr, 0 },
     { "list_leading_comma", "P10 V,1\n", "OK", 1u, values_list_leading_comma, 1, nullptr, false, nullptr, 0 },
     { "list_trailing_comma", "P10 V1,\n", "OK", 1u, values_list_trailing_comma, 1, nullptr, false, nullptr, 0 },

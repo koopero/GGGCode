@@ -23,6 +23,38 @@
   program: "P10 V1,2,3"
   values: [ 1, 2, 3 ]
 
+- name: print_quoted_string
+  # P10 prints numbers, so a string argument becomes the code point of each of
+  # its characters. The C++ port used to drop the string silently: PrintNumbers
+  # had no hookString(), and the base hook is a no-op.
+  description: "A quoted string argument prints as the code point of each character."
+  needs: [ gggpx ]
+  tags: [ strings ]
+  exact: true
+  program: 'P10 V"abc"'
+  values: [ 97, 98, 99 ]
+
+- name: print_unicode_string
+  # Quoted strings keep their raw UTF-8 bytes (UTF-8 is only decoded outside
+  # quotes), so the printer decodes them itself. 9731 also fits the Q16.16
+  # fixed range, so this case runs on the fixed backend too.
+  description: "A non-ASCII character in a string prints as its Unicode code point, matching the unquoted literal rule."
+  needs: [ gggpx ]
+  tags: [ strings ]
+  exact: true
+  program: 'P10 V"a☃"'
+  values: [ 97, 9731 ]
+
+- name: print_empty_string
+  # An empty string carries no characters, so only the arg code prints -- the
+  # TS reference emits the code once per argument, before its (zero) values.
+  description: "An empty string argument prints just the arg code."
+  needs: [ gggpx ]
+  tags: [ strings ]
+  exact: true
+  program: 'P10 V""'
+  values: []
+
 - name: list_empty_item
   # An empty item between two commas yields nothing and the list carries on.
   # It used to stop the parse, silently dropping every value after it.

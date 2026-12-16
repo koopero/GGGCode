@@ -2968,6 +2968,61 @@
     "expected": "V1,2,3\nOK"
   },
   {
+    "name": "print_quoted_string",
+    "description": "A quoted string argument prints as the code point of each character.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"abc\"",
+    "status": "OK",
+    "values": [
+      97,
+      98,
+      99
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V97,98,99\nOK"
+  },
+  {
+    "name": "print_unicode_string",
+    "description": "A non-ASCII character in a string prints as its Unicode code point, matching the unquoted literal rule.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"a☃\"",
+    "status": "OK",
+    "values": [
+      97,
+      9731
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V97,9731\nOK"
+  },
+  {
+    "name": "print_empty_string",
+    "description": "An empty string argument prints just the arg code.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V\nOK"
+  },
+  {
     "name": "list_empty_item",
     "description": "An empty list item is skipped; the values after it still count.",
     "needs": [

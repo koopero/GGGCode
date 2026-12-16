@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-257 cases across 37 tags.
+260 cases across 38 tags.
 
 ## Tags
 
@@ -44,6 +44,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
 - [signs](#signs) (2)
+- [strings](#strings) (3)
 - [subscript](#subscript) (27)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
@@ -5547,6 +5548,44 @@ P10 V1:-2
 
 - values: `[]`
 - needs: `gggpx`
+
+## strings
+
+### print_quoted_string
+
+A quoted string argument prints as the code point of each character.
+
+```
+P10 V"abc"
+```
+
+- values: `[97,98,99]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_unicode_string
+
+A non-ASCII character in a string prints as its Unicode code point, matching the unquoted literal rule.
+
+```
+P10 V"a☃"
+```
+
+- values: `[97,9731]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_empty_string
+
+An empty string argument prints just the arg code.
+
+```
+P10 V""
+```
+
+- values: `[]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
 
 ## subscript
 
