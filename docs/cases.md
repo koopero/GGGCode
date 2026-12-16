@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-260 cases across 38 tags.
+268 cases across 38 tags.
 
 ## Tags
 
@@ -26,18 +26,18 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
-- [lists](#lists) (23)
+- [lists](#lists) (24)
 - [map](#map) (6)
 - [matrix](#matrix) (22)
-- [multiaxis](#multiaxis) (7)
+- [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (12)
 - [operator](#operator) (17)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (37)
+- [ranges](#ranges) (42)
 - [reference](#reference) (2)
-- [references](#references) (50)
+- [references](#references) (53)
 - [region](#region) (1)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
@@ -45,7 +45,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (2)
 - [strings](#strings) (3)
-- [subscript](#subscript) (27)
+- [subscript](#subscript) (30)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
@@ -3114,6 +3114,19 @@ P10 V2:,9
 - values: `[2,9]`
 - needs: `gggpx`
 
+### range_blank_item_start
+
+A list item can start with a blank-start range.
+
+```
+P10 V1,:2
+```
+
+![range_blank_item_start: 1, 0, 1, 2](img/range_blank_item_start.svg)
+
+- values: `[1,0,1,2]`
+- needs: `gggpx`
+
 ### range_hex_in_list
 
 A hex range sits in a comma list beside a hex value.
@@ -3607,6 +3620,45 @@ P10 V1|2*10|3*100
 ![multiaxis_multiplier: 321](img/multiaxis_multiplier.svg)
 
 - values: `[321]`
+- needs: `gggpx`
+
+### range_axis_blank_start
+
+An axis can start blank: 0 plus the range 0:2, coordinate-wise.
+
+```
+P10 V0|:2
+```
+
+![range_axis_blank_start: 0, 1, 2](img/range_axis_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_blank_open_bound
+
+A blank open axis without a register is one point at 0.
+
+```
+P10 V:|2
+```
+
+![range_blank_open_bound: 2](img/range_blank_open_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_open_then_blank_bound
+
+An open axis with no dimension stays at its written start.
+
+```
+P10 V0:|2
+```
+
+![range_open_then_blank_bound: 2](img/range_open_then_blank_bound.svg)
+
+- values: `[2]`
 - needs: `gggpx`
 
 ### range_hex_axes
@@ -4433,6 +4485,71 @@ P10 V1:
 - values: `[1]`
 - needs: `gggpx`
 
+### range_blank_start
+
+A leading ':' is a range from a blank start (0).
+
+```
+P10 V:2
+```
+
+![range_blank_start: 0, 1, 2](img/range_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_axis_blank_start
+
+An axis can start blank: 0 plus the range 0:2, coordinate-wise.
+
+```
+P10 V0|:2
+```
+
+![range_axis_blank_start: 0, 1, 2](img/range_axis_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_blank_open_bound
+
+A blank open axis without a register is one point at 0.
+
+```
+P10 V:|2
+```
+
+![range_blank_open_bound: 2](img/range_blank_open_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_open_then_blank_bound
+
+An open axis with no dimension stays at its written start.
+
+```
+P10 V0:|2
+```
+
+![range_open_then_blank_bound: 2](img/range_open_then_blank_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_blank_item_start
+
+A list item can start with a blank-start range.
+
+```
+P10 V1,:2
+```
+
+![range_blank_item_start: 1, 0, 1, 2](img/range_blank_item_start.svg)
+
+- values: `[1,0,1,2]`
+- needs: `gggpx`
+
 ### range_hex_start
 
 A hex value can start a range; the end after the : is its own value.
@@ -4866,6 +4983,39 @@ P10 V$r[:]
 ```
 
 - values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_blank_start
+
+$name[:n] is a range from a blank start (0).
+
+```
+P10 V$r[:2]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_flat_blank_start
+
+A flat subscript range can start blank: $m[:2] is indices 0..2.
+
+```
+P10 V$m[:2]
+```
+
+- values: `[10,11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_blank_start
+
+A coordinate axis can start blank: $m[0|:2] is a partial column.
+
+```
+P10 V$m[0|:2]
+```
+
+- values: `[10,12,14]`
 - needs: `gggpx`
 
 ### ref_sub_then_list
@@ -5664,6 +5814,39 @@ P10 V$r[:]
 ```
 
 - values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_blank_start
+
+$name[:n] is a range from a blank start (0).
+
+```
+P10 V$r[:2]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_flat_blank_start
+
+A flat subscript range can start blank: $m[:2] is indices 0..2.
+
+```
+P10 V$m[:2]
+```
+
+- values: `[10,11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_blank_start
+
+A coordinate axis can start blank: $m[0|:2] is a partial column.
+
+```
+P10 V$m[0|:2]
+```
+
+- values: `[10,12,14]`
 - needs: `gggpx`
 
 ### ref_sub_then_list

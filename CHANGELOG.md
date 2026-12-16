@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-GGGCode fixes three bugs, two of them input-robustness issues in both
+GGGCode fixes four bugs, three of them input-robustness issues in both
 engines. None changes what valid input means.
 
 ### Fixed
@@ -31,9 +31,23 @@ engines. None changes what valid input means.
   command as raw UTF-8 bytes -- and prints each character's code point, under
   the argument code as before. Like TypeScript, the argument code prints once
   per argument, so an empty string still prints its code (`V""` is `V`).
+- A value that started with a range symbol parsed differently in the two
+  engines, and TypeScript dropped the whole line: a leading `:` had no number
+  to bind to, so `V:2` ended the parse and killed the rest of the line, while
+  C++ routed the bound into the wrong slot (`V:2` became the point `2`,
+  `V0|:2` became `0|2`, `$m[:2]` read the bare index 2). A symbol with no
+  number before it now writes a blank component in both engines -- the slot
+  keeps the symbol routing aligned, and a blank start resolves as 0 like any
+  omitted component -- so `V:2` and `V0|:2` both sweep `0,1,2`, the open forms
+  `V:|2` and `V0:|2` stay the point `2` without a register, and subscripts
+  follow (`$r[:2]` is indices 0..2, `$m[0|:2]` a partial column). A symbol
+  after a token that ended its own expression -- a hex list's last group, a
+  closing quote -- still separates rather than opening a range, so
+  `V0G0A:5` remains `10,5`.
 
 New conformance cases pin the refused dimensions (blit, convolve), the
-in-list whitespace rules, and string arguments to `P10` (print).
+in-list whitespace rules, string arguments to `P10` (print), and ranges and
+subscripts with a leading or blank-start symbol.
 
 ## 0.5.1 — 2026-12-14
 

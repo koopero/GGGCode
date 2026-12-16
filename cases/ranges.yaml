@@ -107,6 +107,55 @@
   program: "P10 V1:"
   values: [ 1 ]
 
+- name: range_blank_start
+  # A leading ":" is a range whose start is blank: a blank is an omitted
+  # component, and an omitted start counts as 0 -- the same resolution the
+  # written "0:2" gets. A value that began with the symbol used to end the
+  # parse there, silently dropping the rest of the line.
+  description: "A leading ':' is a range from a blank start (0)."
+  needs: [ gggpx ]
+  tags: [ ranges ]
+  program: "P10 V:2"
+  values: [ 0, 1, 2 ]
+
+- name: range_axis_blank_start
+  # An axis after a '|' can start blank the same way: the second axis is the
+  # range 0:2, added coordinate-wise onto the single-point 0 axis.
+  description: "An axis can start blank: 0 plus the range 0:2, coordinate-wise."
+  needs: [ gggpx ]
+  tags: [ ranges, multiaxis ]
+  program: "P10 V0|:2"
+  values: [ 0, 1, 2 ]
+
+- name: range_blank_open_bound
+  # ":|" is a blank start and a blank end next to the '|' -- an open axis with
+  # no extent. Without a register there is no dimension to run, so it stays a
+  # single point at 0 and the bound after the '|' adds onto it.
+  description: "A blank open axis without a register is one point at 0."
+  needs: [ gggpx ]
+  tags: [ ranges, multiaxis ]
+  program: "P10 V:|2"
+  values: [ 2 ]
+
+- name: range_open_then_blank_bound
+  # The mirror: "0:|" writes the start and leaves the end blank next to the
+  # '|', so the axis stays open -- but with no register to run to it pins back
+  # to its written point, and the bound adds onto it.
+  description: "An open axis with no dimension stays at its written start."
+  needs: [ gggpx ]
+  tags: [ ranges, multiaxis ]
+  program: "P10 V0:|2"
+  values: [ 2 ]
+
+- name: range_blank_item_start
+  # A comma-separated item is a fresh expression, so one that starts with ':'
+  # gets the same blank-start range as the head of an argument.
+  description: "A list item can start with a blank-start range."
+  needs: [ gggpx ]
+  tags: [ ranges, lists ]
+  program: "P10 V1,:2"
+  values: [ 1, 0, 1, 2 ]
+
 - name: range_hex_start
   # A range symbol ends the value before it, hex or not: the bound after it is a
   # new value, never more nibbles of the start (the C++ parser once read 0x2:5

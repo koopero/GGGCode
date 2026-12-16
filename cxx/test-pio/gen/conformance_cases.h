@@ -151,6 +151,11 @@ namespace ggg_conformance {
   static const double values_multiaxis_range[] = { 111.0, 112.0, 121.0, 122.0, 211.0, 212.0, 221.0, 222.0 };
   static const double values_multiaxis_multiplier[] = { 321.0 };
   static const double values_range_open_no_register[] = { 1.0 };
+  static const double values_range_blank_start[] = { 0.0, 1.0, 2.0 };
+  static const double values_range_axis_blank_start[] = { 0.0, 1.0, 2.0 };
+  static const double values_range_blank_open_bound[] = { 2.0 };
+  static const double values_range_open_then_blank_bound[] = { 2.0 };
+  static const double values_range_blank_item_start[] = { 1.0, 0.0, 1.0, 2.0 };
   static const double values_range_hex_start[] = { 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_hex_both[] = { 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_hex_end[] = { 2.0, 3.0, 4.0, 5.0 };
@@ -170,6 +175,9 @@ namespace ggg_conformance {
   static const double values_ref_sub_open_excl[] = { 20.0, 30.0 };
   static const double values_ref_sub_open_full[] = { 10.0, 20.0, 30.0 };
   static const double values_ref_sub_bare_open[] = { 10.0, 20.0, 30.0 };
+  static const double values_ref_sub_blank_start[] = { 10.0, 20.0, 30.0 };
+  static const double values_ref_sub_flat_blank_start[] = { 10.0, 11.0, 12.0 };
+  static const double values_ref_sub_multi_blank_start[] = { 10.0, 12.0, 14.0 };
   static const double values_ref_sub_then_list[] = { 10.0, 7.0 };
   static const double values_ref_sub_multi[] = { 10.0, 11.0, 12.0, 13.0 };
   static const double values_ref_sub_multi_lone[] = { 15.0 };
@@ -418,6 +426,11 @@ namespace ggg_conformance {
     { "multiaxis_range", "P10 V1:2|10:20/2|100:200/2\n", "OK", 1u, values_multiaxis_range, 8, nullptr, false, nullptr, 0 },
     { "multiaxis_multiplier", "P10 V1|2*10|3*100\n", "OK", 1u, values_multiaxis_multiplier, 1, nullptr, false, nullptr, 0 },
     { "range_open_no_register", "P10 V1:\n", "OK", 1u, values_range_open_no_register, 1, nullptr, false, nullptr, 0 },
+    { "range_blank_start", "P10 V:2\n", "OK", 1u, values_range_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "range_axis_blank_start", "P10 V0|:2\n", "OK", 1u, values_range_axis_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "range_blank_open_bound", "P10 V:|2\n", "OK", 1u, values_range_blank_open_bound, 1, nullptr, false, nullptr, 0 },
+    { "range_open_then_blank_bound", "P10 V0:|2\n", "OK", 1u, values_range_open_then_blank_bound, 1, nullptr, false, nullptr, 0 },
+    { "range_blank_item_start", "P10 V1,:2\n", "OK", 1u, values_range_blank_item_start, 4, nullptr, false, nullptr, 0 },
     { "range_hex_start", "P10 V0x2:5\n", "OK", 1u, values_range_hex_start, 4, nullptr, false, nullptr, 0 },
     { "range_hex_both", "P10 V0x2:0x5\n", "OK", 1u, values_range_hex_both, 4, nullptr, false, nullptr, 0 },
     { "range_hex_end", "P10 V2:0x5\n", "OK", 1u, values_range_hex_end, 4, nullptr, false, nullptr, 0 },
@@ -439,6 +452,9 @@ namespace ggg_conformance {
     { "ref_sub_open_excl", "P10 V$r[1>]\n", "OK", 1u, values_ref_sub_open_excl, 2, nullptr, false, nullptr, 0 },
     { "ref_sub_open_full", "P10 V$r[0:]\n", "OK", 1u, values_ref_sub_open_full, 3, nullptr, false, nullptr, 0 },
     { "ref_sub_bare_open", "P10 V$r[:]\n", "OK", 1u, values_ref_sub_bare_open, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_blank_start", "P10 V$r[:2]\n", "OK", 1u, values_ref_sub_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_flat_blank_start", "P10 V$m[:2]\n", "OK", 1u, values_ref_sub_flat_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_blank_start", "P10 V$m[0|:2]\n", "OK", 1u, values_ref_sub_multi_blank_start, 3, nullptr, false, nullptr, 0 },
     { "ref_sub_then_list", "P10 V$r[0],7\n", "OK", 1u, values_ref_sub_then_list, 2, nullptr, false, nullptr, 0 },
     { "ref_sub_multi", "P10 V$m[0:1|0:1]\n", "OK", 1u, values_ref_sub_multi, 4, nullptr, false, nullptr, 0 },
     { "ref_sub_multi_lone", "P10 V$m[1|2]\n", "OK", 1u, values_ref_sub_multi_lone, 1, nullptr, false, nullptr, 0 },

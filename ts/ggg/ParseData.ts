@@ -411,16 +411,19 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
         pushSymbol( tail )
         continue
       }
-      // Allow consecutive symbols (e.g. ":/3" — open range with count)
-      // by injecting NaN for the missing number before consuming the symbol.
-      // A symbol with no number before it ("$m[:|1]") counts as consecutive.
-      if ( ( numbers.length > 0 || symbols.length > 0 ) && (
+      // A symbol with no number before it gets a blank number slot injected
+      // ("$m[:|1]", or a leading ":" in "V:2"), so the symbol routing stays
+      // aligned and the blank resolves like any omitted component (a blank
+      // start counts as 0). The slot used to require a number or symbol
+      // already in flight, so a symbol at the very start of a value ended the
+      // parse and dropped the rest of the line ("V:2" yielded nothing).
+      if (
         tail == GGG.Range ||
         tail == GGG.Uninclusive ||
         tail == GGG.Multiplier ||
         tail == GGG.Count ||
         tail == GGG.NextAxis
-      )) {
+      ) {
         pushNumber( NaN, "", false )
         str = str.substring(1)
         pushSymbol( tail )
@@ -456,7 +459,15 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       tail == GGG.Count ||
       tail == GGG.NextAxis
     ) {
-      // Meaningful seperator
+      // Meaningful seperator. A symbol that opens a subscript ("$m[:2]") gets
+      // a blank slot first: the value after it is the range's end, not a lone
+      // number with the ":" lost ($m[:2] would read the bare index 2). The
+      // blank belongs to the subscript's fresh buffer; at top level a symbol
+      // with nothing in flight still just separates, so a flushed hex list's
+      // bound ("0G0A:5") keeps the number after the ":" standalone.
+      if ( subscriptStack.length && !numbers.length && !symbols.length ) {
+        pushNumber( NaN, "", false )
+      }
       str = str.substring(1)
       pushSymbol( tail )
       continue

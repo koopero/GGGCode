@@ -53,32 +53,61 @@ namespace ggg {
   enum AxisField { FieldStart, FieldEnd, FieldStep, FieldCount, FieldMultiplier, AxisFieldCount };
 
   // T is not deducible from the arguments, so callers name it: buildAxes<T>(...).
+  // blanks, when given, marks the numbers written without a value (a symbol with
+  // no number before it, ":2" or "0|:2"): the slot still routes, but the field
+  // it would have filled stays unwritten and resolves like any omitted one.
   // sources, when given, receives for each AxisField the index into numbers of
   // the value that filled it in the LAST axis (-1 if none did). A subscript uses
   // it to put each reference's values back into the field it was written in.
   template <class T = DefaultTraits>
   inline std::vector<RangeAxisT<T>> buildAxes( const std::vector<typename T::Number> &numbers, const std::vector<Char> &symbols,
-                                               int *sources = nullptr ) {
+                                               const std::vector<bool> *blanks = nullptr, int *sources = nullptr ) {
     std::vector<RangeAxisT<T>> axes;
     RangeAxisT<T> axis;
     int axisIndex = 0;
     int unused[ AxisFieldCount ];
     int *source = sources ? sources : unused;
     for ( int f = 0; f < AxisFieldCount; f++ ) source[f] = -1;
+    // A blank end written next to a range symbol (":|1", "0:|2") keeps the axis
+    // OPEN on that strength even though no number followed the symbol, with
+    // inclusiveness following the symbol -- the TS parser's blankEndSymbol.
+    bool blankEnd = false;
 
     for ( size_t i = 0; i < numbers.size(); i++ ) {
       // symbols normally has one entry between each pair of numbers; values that
       // enter without a preceding separator (a bare unitary/unicode constant
       // before another value) can leave it short, so bound the lookup.
       const Char symbolBefore = ( i >= 1 && i - 1 < symbols.size() ) ? symbols[i-1] : '\0';
+      const bool isBlank = blanks && i < blanks->size() && ( *blanks )[i];
 
       if ( symbolBefore == NextAxis ) {
+        if ( blankEnd && !axis.hasEnd ) {
+          axis.open = true;   // inclusive was set where the blank end was marked
+        }
         axes.push_back( axis );
         axis = RangeAxisT<T>();
         axisIndex = 0;
+        blankEnd = false;
         for ( int f = 0; f < AxisFieldCount; f++ ) source[f] = -1;
       }
       const int from = (int) i;
+
+      if ( isBlank ) {
+        // A written-but-blank component: the slot exists so the symbol routing
+        // stays aligned, but it fills nothing -- the field keeps has* = false
+        // and its source stays -1. A blank start just skips the slot; a blank
+        // end after ":"/">"/"<" marks the axis open (blank steps and
+        // multipliers mark nothing).
+        if ( axisIndex == 0 ) {
+          axisIndex = 1;
+        } else if ( symbolBefore == Range || symbolBefore == Uninclusive || symbolBefore == '<' ) {
+          if ( !axis.hasEnd ) {
+            blankEnd = true;
+            axis.inclusive = symbolBefore == Range;
+          }
+        }
+        continue;
+      }
 
       // The first number of an axis is the start; every later number is routed by
       // the symbol that PRECEDES it, not by position -- so components may be
@@ -125,6 +154,11 @@ namespace ggg {
         axis.open = true;
         axis.inclusive = false;
       }
+    }
+    // The last axis keeps its blank-end open mark too (the NextAxis branch
+    // above only fires between axes).
+    if ( blankEnd && !axis.hasEnd ) {
+      axis.open = true;
     }
 
     axes.push_back( axis );

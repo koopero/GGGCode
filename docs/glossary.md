@@ -58,6 +58,7 @@ A range lazily expands into values:
 | --- | --- |
 | `1:5` | Inclusive: `1,2,3,4,5`. |
 | `1>5` | End-exclusive: `1,2,3,4`. |
+| `:5` | Blank start counts as 0: `0,1,2`. |
 | `0:10/5` | Five points: `0,2.5,5,7.5,10`. |
 | `0:10:2` | Step by two: `0,2,4,6,8,10`. |
 | `5*3` | Multiply the resolved value: `15`. |

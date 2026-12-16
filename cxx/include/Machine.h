@@ -57,6 +57,16 @@ namespace ggg {
 
     std::vector<Number> numbers;
     std::vector<Char> symbols;
+    // Parallel to numbers: true where the component was written blank -- a
+    // range symbol with no number before it (":2", "0|:2"). The slot keeps
+    // symbol routing aligned; buildAxes leaves the field it would have filled
+    // unwritten, and a blank start or end resolves like any omitted component.
+    std::vector<bool> blanks;
+    // The last data token ended its own expression -- a hex list group flushes
+    // on its last nibble, a quoted string is delivered at its closing quote --
+    // so a symbol right after it is a plain separator, not the start of a
+    // blank-start range ("0G0A:5" keeps the 5 standalone).
+    bool tokenEnded = false;
 
     // References written into the compound (V$r, V0:$n, V$x|$y). Each holds a
     // placeholder in numbers at `at` and is read when the compound is emitted:
@@ -147,6 +157,7 @@ namespace ggg {
       state.hexAccum = 0;
       state.utf8Accum = 0;
       state.utf8Remaining = 0;
+      state.tokenEnded = false;
       command = nullptr;
       requestId = 1;
       state.lineMode = GGG::Command;
@@ -490,6 +501,9 @@ namespace ggg {
           state.expressionMode = GGG::Code;
           state.dataMode = GGG::Skip;
           state.afterQuote = true;
+          // The string is the token; a symbol right after it separates rather
+          // than opening a blank-start range, as in the TS trailing check.
+          state.tokenEnded = true;
         } else if ( _char == Escape ) {
           state.dataMode = GGG::Escape;
         } else {
@@ -573,6 +587,7 @@ namespace ggg {
 
         case Comma:
           finishCompound();
+          state.tokenEnded = false;
           resetEncoding();
           return true;
 
@@ -583,6 +598,19 @@ namespace ggg {
         case '*':
         case '|':
           finishNumber();
+          // A symbol with no number before it (":2", "0|:2") writes a blank
+          // component, so the symbol routing stays aligned and the bound
+          // after it fills the range's end -- as the TS reference's blank slot
+          // does. Without it the number slid into the slot before the symbol
+          // (V:2 became the point 2, V0|:2 became 0|2). A token that ended
+          // its own expression (a hex list group, a quoted string) leaves the
+          // symbol a plain separator instead, so "0G0A:5" keeps its 5
+          // standalone.
+          if ( state.symbols.size() >= state.numbers.size() && !state.tokenEnded ) {
+            state.numbers.push_back( Number( 0 ) );
+            state.blanks.push_back( true );
+          }
+          state.tokenEnded = false;
           state.symbols.push_back( _char );
           // The symbol ends a value; the next one starts afresh, as in TS. Staying
           // in the old data mode folded the bound into the start: after "0x2:" the
@@ -651,6 +679,7 @@ namespace ggg {
       state.refs.push_back( typename MachineStateT<T>::PendingReference{
         state.numbers.size(), state.argBuffer, state.refHasSub, state.refOffset, state.refSub } );
       state.numbers.push_back( Number( 0 ) );
+      state.blanks.push_back( false );
       state.argBuffer.clear();
       state.refSub.clear();
       state.refInSub = false;
@@ -735,10 +764,13 @@ namespace ggg {
     // An axis from its written components (slots: each the values one component
     // stands for -- a number itself, a reference everything it yields) and the
     // symbols between them. The symbols alone decide which field each component
-    // fills, so the shape is built once and the values are put in after.
-    AxisAlternatives expandAxis( const std::vector<std::vector<Number>> & slots, const std::vector<Char> & symbols ) {
+    // fills, so the shape is built once and the values are put in after. blanks
+    // marks the components written without a value (a symbol with no number
+    // before it): their slots stay empty and their fields stay unwritten.
+    AxisAlternatives expandAxis( const std::vector<std::vector<Number>> & slots, const std::vector<Char> & symbols,
+                                 const std::vector<bool> & blanks = std::vector<bool>() ) {
       int source[ AxisFieldCount ];
-      const RangeAxisT<T> shape = buildAxes<T>( std::vector<Number>( slots.size(), 0 ), symbols, source )[0];
+      const RangeAxisT<T> shape = buildAxes<T>( std::vector<Number>( slots.size(), 0 ), symbols, &blanks, source )[0];
       AxisAlternatives out;
       expandAxisFields( shape, FieldStart, source, slots, out );
       return out;
@@ -760,6 +792,10 @@ namespace ggg {
       SubscriptSegment axes;
       std::vector<std::vector<Number>> slots;
       std::vector<Char> symbols;
+      // Parallel to slots: a component written with no value (a symbol with no
+      // number before it, ":2" or "0|:2"). Its slot stays empty, so buildAxes
+      // leaves the field unwritten and it resolves like any omitted component.
+      std::vector<bool> blanks;
       String num;
       bool seen = false;               // anything written in this segment yet
       // Same prefix parse as finishNumber, so both numeric entry points agree on
@@ -769,14 +805,18 @@ namespace ggg {
         const char *begin = num.c_str();
         char *end = nullptr;
         const Number v = NumberOps<Number>::parse( begin, &end );
-        if ( end != begin ) slots.push_back( std::vector<Number>{ v } );
+        if ( end != begin ) {
+          slots.push_back( std::vector<Number>{ v } );
+          blanks.push_back( false );
+        }
         num.clear();
       };
       auto flushAxis = [&]() {
         flushNumber();
-        axes.push_back( expandAxis( slots, symbols ) );
+        axes.push_back( expandAxis( slots, symbols, blanks ) );
         slots.clear();
         symbols.clear();
+        blanks.clear();
       };
       auto flushSegment = [&]() {
         flushNumber();
@@ -787,6 +827,7 @@ namespace ggg {
         axes.clear();
         slots.clear();
         symbols.clear();
+        blanks.clear();
         seen = false;
       };
       const size_t n = sub.size();
@@ -819,6 +860,7 @@ namespace ggg {
           std::vector<Number> values;
           forEachReferenceValue( name, hasSub, offset, inner, [&]( Number v ) { values.push_back( v ); } );
           slots.push_back( values );
+          blanks.push_back( false );
           seen = true;
           i = j - 1;
         } else if ( ( c >= '0' && c <= '9' ) || c == '.' || c == '+' || c == '-' ) {
@@ -832,6 +874,14 @@ namespace ggg {
         } else if ( c == GGG::Range || c == GGG::Uninclusive || c == '<' ||
                     c == GGG::Count || c == GGG::Multiplier ) {
           flushNumber();
+          // A symbol with no component before it writes a blank component, so
+          // the routing stays aligned and the bound after it fills the axis's
+          // end (":2" is a range from a blank start, not the point 2) -- as
+          // the streaming parser and the TS reference do.
+          if ( symbols.size() >= slots.size() ) {
+            slots.push_back( std::vector<Number>{} );
+            blanks.push_back( true );
+          }
           symbols.push_back( c );
           seen = true;
         }
@@ -917,6 +967,7 @@ namespace ggg {
             );
           }
           state.numbers.push_back( state.hexNegative ? -value : value );
+          state.blanks.push_back( false );
           state.hexDigit = 0;
           state.hexAccum = 0;
           finishCompound();
@@ -973,6 +1024,7 @@ namespace ggg {
         emitCompound();
       }
       state.numbers.push_back( value );
+      state.blanks.push_back( false );
     }
 
     void finishCompound() {
@@ -985,6 +1037,7 @@ namespace ggg {
     void emitCompound() {
       if ( state.numbers.empty() && state.symbols.empty() ) {
         state.refs.clear();
+        state.blanks.clear();
         return;
       }
       if ( !state.refs.empty() ) {
@@ -999,7 +1052,7 @@ namespace ggg {
         // a time, O(axes) memory, and cancellable mid-flight: we stop pulling
         // the moment skipData is set, since every further value would be
         // discarded by dataAppend anyway.
-        CompoundExpansionT<T> expansion( buildAxes<T>( state.numbers, state.symbols ) );
+        CompoundExpansionT<T> expansion( buildAxes<T>( state.numbers, state.symbols, &state.blanks ) );
         Number value;
         while ( expansion.next( value ) ) {
           dataAppend( value );
@@ -1008,6 +1061,7 @@ namespace ggg {
       }
       state.numbers.clear();
       state.symbols.clear();
+      state.blanks.clear();
       state.refs.clear();
     }
 
@@ -1034,7 +1088,10 @@ namespace ggg {
       // when the symbol before it (symbols[i-1]) is NextAxis. An axis over
       // numbers [a, b] keeps the symbols after each of its numbers, symbols[a..b];
       // the last of those is its trailing symbol, which only an open range reads.
+      // The blank flags slice along with the slots, so a written-but-blank
+      // component keeps its routing inside the axis that wrote it.
       const std::vector<Char> & symbols = state.symbols;
+      const std::vector<bool> & blanks = state.blanks;
       const size_t n = state.numbers.size();
       SubscriptSegment axes;
       size_t a = 0;
@@ -1043,7 +1100,9 @@ namespace ggg {
         std::vector<std::vector<Number>> axisSlots( slots.begin() + a, slots.begin() + i );
         std::vector<Char> axisSymbols;
         for ( size_t k = a; k < i && k < symbols.size(); k++ ) axisSymbols.push_back( symbols[k] );
-        axes.push_back( expandAxis( axisSlots, axisSymbols ) );
+        std::vector<bool> axisBlanks;
+        for ( size_t k = a; k < i && k < blanks.size(); k++ ) axisBlanks.push_back( blanks[k] );
+        axes.push_back( expandAxis( axisSlots, axisSymbols, axisBlanks ) );
         a = i;
       }
       emitAxes( axes, axes.size() - 1, Number( 0 ) );
@@ -1094,6 +1153,10 @@ namespace ggg {
       state.skipData = false;
       state.pendingNegative = false;
       state.afterQuote = false;
+      // The next argument starts with a clean slate: a hex group or string that
+      // ended the last one must not make this argument's leading symbol a
+      // plain separator ("...0G0A" then "V:2" is still a blank-start range).
+      state.tokenEnded = false;
     }
 
 
@@ -1159,6 +1222,9 @@ namespace ggg {
       state.hexNegative = false;
       state.hexAccum = 0;
       state.hexDigit = 0;
+      // The prefix consumed the token even with no digits after it ("0G:5"):
+      // a symbol right after it is a separator, not a blank-start range.
+      state.tokenEnded = true;
     }
 
     void startQuotedString() {
