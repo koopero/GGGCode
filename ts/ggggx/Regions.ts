@@ -91,7 +91,8 @@ export function BoxRegions( dim: number[], offset: number[] = [], size: number[]
   const out: Region[] = []
   const coord = lo.slice()
   const rowLength = hi[0] - lo[0]
-  while ( true ) {
+  let more = true
+  while ( more ) {
     let flat = 0
     for ( let axis = 0; axis < rank; axis++ ) flat += coord[axis] * strides[axis]
     const last = out[ out.length - 1 ]
@@ -104,7 +105,7 @@ export function BoxRegions( dim: number[], offset: number[] = [], size: number[]
       if ( coord[axis] < hi[axis] ) break
       coord[axis] = lo[axis]
     }
-    if ( axis >= rank ) break
+    more = axis < rank
   }
   return out
 }

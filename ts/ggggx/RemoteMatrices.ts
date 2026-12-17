@@ -145,9 +145,10 @@ export class RemoteMatrices extends EventEmitter {
 
   // The local register a remote buffer mirrors into.
   localKey( key: MatrixKey ): MatrixKey {
-    const spec = this.cachedSpec( key ) || (
-      isNumber( key ) ? { index: key, name: "", dim: [], storage: "" }
-                      : { index: -1, name: String( key ), dim: [], storage: "" } )
+    const fallback: MatrixSpec = isNumber( key )
+      ? { index: key, name: "", dim: [], storage: "" }
+      : { index: -1, name: String( key ), dim: [], storage: "" }
+    const spec = this.cachedSpec( key ) || fallback
     const { map } = this
     let local: MatrixKey | undefined
     if ( isFunction( map ) ) {
