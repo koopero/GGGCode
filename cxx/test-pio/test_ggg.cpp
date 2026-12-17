@@ -394,6 +394,20 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       zm->name = z.first;
       this->addRegister( zm );
     }
+    // Map (G42) fixtures: "t3" [2,3,3] = 2 channels over 3x3, channel 0 =
+    // 1+x+3y and channel 1 ten times that; "q" [4,3] a zeroed 4-channel source.
+    auto *t3 = new Matrix( {2,3,3} );
+    t3->allocate();
+    t3->name = "t3";
+    for ( int cell = 0; cell < 9; cell++ ) {
+      t3->writeScalarFloat( cell + 1, cell * 2 );
+      t3->writeScalarFloat( ( cell + 1 ) * 10, cell * 2 + 1 );
+    }
+    this->addRegister( t3 );
+    auto *q = new Matrix( {4,3} );
+    q->allocate();
+    q->name = "q";
+    this->addRegister( q );
   }
 };
 

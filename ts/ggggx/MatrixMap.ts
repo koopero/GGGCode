@@ -15,22 +15,23 @@ import NamedList from "../ggg/NamedList"
 // Arg map:
 //   R / L   -- source register   [index | name]; may be the destination
 //   W       -- destination register (written; Q combines here)
-//   M       -- table register; its last axis is the lookup axis, any axes
-//             before it are channels
-//   V       -- domain lo,hi pairs, one per lookup axis (one axis for now):
-//             lo lands on the first table cell, hi on the last (default
-//             0,N-1, so a value is its own index)
-//   F       -- filter: 0 linear [default] / 1 nearest (floor); fold filters
-//             (mean/min/max/add) are refused
-//   E       -- edge for positions off the table: 0 loop / 1 hold [default] /
-//             2 mirror / 3 zero
+//   M       -- table register: D channel axes (or none), then T lookup axes
+//   T       -- lookup rank: how many lookup axes the table has [default 1],
+//             so how many source values make one table position
+//   V       -- domain lo,hi pairs, one per lookup axis (continue-last): lo
+//             lands on the first table cell, hi on the last (default 0,N-1,
+//             so a value is its own index)
+//   F       -- filter per lookup axis (continue-last): 0 linear [default] /
+//             1 nearest (floor); fold filters (mean/min/max/add) are refused
+//   E       -- edge per lookup axis (continue-last) for positions off the
+//             table: 0 loop / 1 hold [default] / 2 mirror / 3 zero
 //   P / S   -- dest region offset / size (default whole dest spatial extent)
 //   D       -- destination channel-dimension count (default 0)
 //   Q       -- operator combining the looked-up value into the dest cell
 //
 // Fails with BufferNotFound for a missing register and BlitFailed when the map
-// cannot run (destination is the table, spatial shapes differ, channel counts
-// or table rank don't fit, bad domain, fold filter, dimension out of range,
+// cannot run (destination is the table, T below 1, spatial shapes differ,
+// channel counts or table rank don't fit, bad domain, fold filter, dimension out of range,
 // unknown operator).
 //
 
@@ -38,6 +39,7 @@ function reset( state: { [key: string]: any } ) {
   state.sourceRef = undefined
   state.destRef = undefined
   state.tableRef = undefined
+  state.lookupRank = undefined
   state.domain = []
   state.filter = []
   state.edges = []
@@ -70,7 +72,10 @@ function MatrixMapHookValue( arg: HookArgs ) {
     case GGG.Transform:   // M -- table register
       state.tableRef = value
       break
-    case GGG.Value:       // V -- domain lo,hi
+    case GGG.Storage:     // T -- lookup rank (a number; anything else is refused)
+      state.lookupRank = isNumber( value ) ? toInt( value ) : NaN
+      break
+    case GGG.Value:       // V -- domain lo,hi pairs
       if ( isNumber( value ) ) state.domain.push( value )
       break
     case GGG.Failure:     // F -- filter (glyph reused, as in G40)
@@ -110,14 +115,12 @@ function MatrixMapHookEnd( arg: HookArgs ) {
     return
   }
 
-  // One lookup axis, so F and E each take one value; a longer list means a
-  // per-axis setting for an axis the table does not have yet, and the first
-  // value is the one that applies.
   const options: MapOptions = {
     dimension: state.dimension,
+    lookupRank: state.lookupRank,
     domain: state.domain.length ? state.domain : undefined,
-    filter: state.filter[0],
-    edge: state.edges[0],
+    filter: state.filter.length ? state.filter : undefined,
+    edges: state.edges.length ? state.edges : undefined,
     offset: state.mapOffset.length ? state.mapOffset : undefined,
     size: state.mapSize.length ? state.mapSize : undefined,
     operator: state.operator,

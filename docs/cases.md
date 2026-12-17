@@ -4,24 +4,24 @@
 
 Each case is one artifact wearing four hats: a behavioural **spec**, a piece of **documentation**, a runnable **example**, and a cross-engine conformance **test**. The contract is the decoded `values` stream within a global epsilon; `status` is the control response. Cases are grouped below by `tag` (a case appears under each tag it carries).
 
-Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`; `k` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `kx` dim `[3]` = `[0,0,0]`; `ky` dim `[1,3]` = `[0,0,0]`; `k1` dim `[1]` = `[0]`; `bt` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `cs` dim `[2,3]` = `[0,0,0,0,0,0]`; `cd` dim `[2,3]` = `[0,0,0,0,0,0]`. The tour expands fixture-dependent cases into standalone CLI programs.
+Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`; `k` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `kx` dim `[3]` = `[0,0,0]`; `ky` dim `[1,3]` = `[0,0,0]`; `k1` dim `[1]` = `[0]`; `bt` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `cs` dim `[2,3]` = `[0,0,0,0,0,0]`; `cd` dim `[2,3]` = `[0,0,0,0,0,0]`; `t3` dim `[2,3,3]` = `[1,10,2,20,3,30,4,40,5,50,6,60,7,70,8,80,9,90]`; `q` dim `[4,3]` = `[0,0,0,0,0,0,0,0,0,0,0,0]`. The tour expands fixture-dependent cases into standalone CLI programs.
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-297 cases across 40 tags.
+312 cases across 41 tags.
 
 ## Tags
 
 - [async](#async) (6)
 - [blit](#blit) (31)
-- [channels](#channels) (4)
+- [channels](#channels) (6)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
-- [edge](#edge) (5)
+- [edge](#edge) (6)
 - [enum](#enum) (4)
-- [failure](#failure) (22)
+- [failure](#failure) (28)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
@@ -29,8 +29,9 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [lists](#lists) (25)
-- [map](#map) (31)
+- [map](#map) (46)
 - [matrix](#matrix) (22)
+- [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (12)
@@ -612,6 +613,32 @@ G10 R"cd"
 ```
 
 - values: `[10,30,20,20,30,10]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
 - needs: `ggggx`
 
 ### map_channel_mismatch
@@ -1485,6 +1512,19 @@ G10 R"bd"
 - values: `[20,30,0,0,0,0,0,0,0]`
 - needs: `ggggx`
 
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
+
 ## enum
 
 ### blit_operator_add_by_index
@@ -1705,7 +1745,7 @@ G42 R"bs" W"cd" M"r" D1
 
 ### map_table_rank
 
-A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed.
+A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed.
 
 ```
 G42 R"bs" W"bd" M"m"
@@ -1717,7 +1757,7 @@ G42 R"bs" W"bd" M"m"
 
 ### map_bad_domain
 
-V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
 
 ```
 G42 R"bs" W"bd" M"r" V1
@@ -1760,6 +1800,79 @@ An unpublished Q operator fails with BlitFailed instead of falling back to set.
 
 ```
 G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
 ```
 
 - values: `[]`
@@ -3759,6 +3872,122 @@ G10 R"bd"
 - values: `[110,110,110,110,120,120,120,120,130]`
 - needs: `ggggx`
 
+### map_2d_index
+
+T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8.
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_bilinear
+
+The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5.
+
+```
+G20 R"cs" V0.5,0,0.5,0.5,2,1.5
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1.5,3,7.5]`
+- needs: `ggggx`
+
+### map_2d_domain_per_axis
+
+V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2).
+
+```
+G20 R"cs" V0,0,1,1,0.5,2
+G42 R"cs" W"kx" M"bs" T2 V0,1,0,2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_domain_continues
+
+A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y.
+
+```
+G20 R"cs" V0,0,1,0.5,0.5,1
+G42 R"cs" W"kx" M"bs" T2 V0,1
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_filter_per_axis
+
+F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7.
+
+```
+G20 R"cs" V0.5,1.5,1.5,0.5,0,2.9
+G42 R"cs" W"kx" M"bs" T2 F0,1
+G10 R"kx"
+```
+
+- values: `[4.5,2.5,7]`
+- needs: `ggggx`
+
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
+- needs: `ggggx`
+
+### map_3d_trilinear
+
+T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact.
+
+```
+G42 R"bs" W"kx" M"t3" T3 V1,9
+G10 R"kx"
+```
+
+- values: `[2.75,25.15625,67.8125]`
+- needs: `ggggx`
+
 ### map_missing_table
 
 A table register that does not exist fails with BufferNotFound.
@@ -3809,7 +4038,7 @@ G42 R"bs" W"cd" M"r" D1
 
 ### map_table_rank
 
-A table must be rank 1 or rank D+1: the 2-D m against a destination with no channel axes fails with BlitFailed.
+A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed.
 
 ```
 G42 R"bs" W"bd" M"m"
@@ -3821,7 +4050,7 @@ G42 R"bs" W"bd" M"m"
 
 ### map_bad_domain
 
-V takes exactly two values, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
 
 ```
 G42 R"bs" W"bd" M"r" V1
@@ -3864,6 +4093,79 @@ An unpublished Q operator fails with BlitFailed instead of falling back to set.
 
 ```
 G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
 ```
 
 - values: `[]`
@@ -4145,6 +4447,197 @@ G10 R0 P0 S3
 ```
 
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
+- needs: `ggggx`
+
+## multi-axis
+
+### map_2d_index
+
+T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8.
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_bilinear
+
+The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5.
+
+```
+G20 R"cs" V0.5,0,0.5,0.5,2,1.5
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1.5,3,7.5]`
+- needs: `ggggx`
+
+### map_2d_domain_per_axis
+
+V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2).
+
+```
+G20 R"cs" V0,0,1,1,0.5,2
+G42 R"cs" W"kx" M"bs" T2 V0,1,0,2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_domain_continues
+
+A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y.
+
+```
+G20 R"cs" V0,0,1,0.5,0.5,1
+G42 R"cs" W"kx" M"bs" T2 V0,1
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_filter_per_axis
+
+F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7.
+
+```
+G20 R"cs" V0.5,1.5,1.5,0.5,0,2.9
+G42 R"cs" W"kx" M"bs" T2 F0,1
+G10 R"kx"
+```
+
+- values: `[4.5,2.5,7]`
+- needs: `ggggx`
+
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
+- needs: `ggggx`
+
+### map_3d_trilinear
+
+T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact.
+
+```
+G42 R"bs" W"kx" M"t3" T3 V1,9
+G10 R"kx"
+```
+
+- values: `[2.75,25.15625,67.8125]`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ## multiaxis

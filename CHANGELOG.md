@@ -10,14 +10,17 @@ by the two engines, now parses the same way in both.
 
 - `G42` MatrixMap, in both engines: look each source value up in a table
   register and write the result at the same coordinate -- thresholds,
-  curves, palettes and rule tables. `V lo,hi` maps a value range onto the
-  table (default: a value is its own index), `F` is linear (default) or
-  nearest (the cell at or below), and `E` handles values off the table, with
-  hold as the default. A one-channel source with a channel table expands
-  indices into channels (a palette); a source with as many channels as the
-  destination looks each one up in its own table row. The source may be the
-  destination. The Game of Life example now runs one `G41` and one `G42` per
-  generation instead of seven commands.
+  curves, palettes and rule tables. `T` sets how many lookup axes the table
+  has (default 1), so `T2` reads a 2-D table at a position made of two source
+  values and `T3` a 3-D one. `V` maps value ranges onto the table, one
+  `lo,hi` pair per lookup axis (default: a value is its own index); `F` is
+  linear (default; bilinear and trilinear on 2-D and 3-D tables) or nearest
+  (the cell at or below), and `E` handles values off the table, with hold as
+  the default; both are per lookup axis. A table may have one block per
+  destination channel: one source position then reads every channel (a
+  palette), and a source with a position per channel reads each channel at
+  its own. The source may be the destination. The Game of Life example now
+  runs one `G41` and one `G42` per generation instead of seven commands.
 
 ### Fixed
 

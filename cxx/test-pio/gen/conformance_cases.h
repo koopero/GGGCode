@@ -111,6 +111,15 @@ namespace ggg_conformance {
   static const double values_map_shared_table[] = { 10.0, 30.0, 20.0, 20.0, 30.0, 10.0 };
   static const double values_map_region[] = { 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0 };
   static const double values_map_operator_add[] = { 110.0, 110.0, 110.0, 110.0, 120.0, 120.0, 120.0, 120.0, 130.0 };
+  static const double values_map_2d_index[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_bilinear[] = { 1.5000000000000000, 3.0, 7.5000000000000000 };
+  static const double values_map_2d_domain_per_axis[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_domain_continues[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_filter_per_axis[] = { 4.5000000000000000, 2.5000000000000000, 7.0 };
+  static const double values_map_2d_edge_per_axis[] = { 0.0, 7.0, 2.0 };
+  static const double values_map_2d_channel_table[] = { 1.0, 10.0, 6.0, 60.0, 8.0, 80.0 };
+  static const double values_map_2d_per_channel[] = { 1.0, 9.0, 2.0, 4.0, 6.0, 8.0 };
+  static const double values_map_3d_trilinear[] = { 2.7500000000000000, 25.156250000000000, 67.812500000000000 };
   static const double values_matrix_read[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
@@ -398,6 +407,15 @@ namespace ggg_conformance {
     { "map_shared_table", "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"r\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_shared_table, 6, nullptr, false, nullptr, 0 },
     { "map_region", "G42 R\"bs\" W\"bd\" M\"r\" V1,9 P1,1 S1,1\nG10 R\"bd\"\n", "OK", 4u, values_map_region, 9, nullptr, false, nullptr, 0 },
     { "map_operator_add", "G20 R\"bd\" V100,100,100,100,100,100,100,100,100\nG42 R\"bs\" W\"bd\" M\"r\" V1,9 F1 Q\"add\"\nG10 R\"bd\"\n", "OK", 4u, values_map_operator_add, 9, nullptr, false, nullptr, 0 },
+    { "map_2d_index", "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_index, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_bilinear", "G20 R\"cs\" V0.5,0,0.5,0.5,2,1.5\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_bilinear, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_domain_per_axis", "G20 R\"cs\" V0,0,1,1,0.5,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,0,2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_domain_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_domain_continues", "G20 R\"cs\" V0,0,1,0.5,0.5,1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_domain_continues, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_filter_per_axis", "G20 R\"cs\" V0.5,1.5,1.5,0.5,0,2.9\nG42 R\"cs\" W\"kx\" M\"bs\" T2 F0,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_filter_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_edge_per_axis", "G20 R\"cs\" V3,0,0,5,1,-1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 E3,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_edge_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_channel_table", "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"cd\" M\"t3\" T2 D1\nG10 R\"cd\"\n", "OK", 4u, values_map_2d_channel_table, 6, nullptr, false, nullptr, 0 },
+    { "map_2d_per_channel", "G20 R\"q\" V0,0,2,2,1,0,0,1,2,1,1,2\nG42 R\"q\" W\"cd\" M\"bs\" T2 D1\nG10 R\"cd\"\n", "OK", 4u, values_map_2d_per_channel, 6, nullptr, false, nullptr, 0 },
+    { "map_3d_trilinear", "G42 R\"bs\" W\"kx\" M\"t3\" T3 V1,9\nG10 R\"kx\"\n", "OK", 4u, values_map_3d_trilinear, 3, nullptr, false, nullptr, 0 },
     { "map_missing_table", "G42 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "map_table_is_destination", "G42 R\"i\" W\"r\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "map_shape_mismatch", "G42 R\"i\" W\"bd\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -407,6 +425,12 @@ namespace ggg_conformance {
     { "map_fold_filter", "G42 R\"bs\" W\"bd\" M\"r\" F\"mean\"\nG42 R\"bs\" W\"bd\" M\"r\" F4\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "map_dimension_out_of_range", "G42 R\"bs\" W\"bd\" M\"r\" D3\nG42 R\"bs\" W\"bd\" M\"r\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "map_unknown_operator", "G42 R\"bs\" W\"bd\" M\"r\" Q999\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_zero", "G42 R\"i\" W\"kx\" M\"r\" T0\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_too_high", "G42 R\"cs\" W\"kx\" M\"r\" T2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_source", "G42 R\"i\" W\"kx\" M\"bs\" T2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_domain_pairs", "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,2\nG42 R\"i\" W\"kx\" M\"r\" V0,2,0,2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_domain_empty_axis", "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,2,5,5\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_fold_filter_per_axis", "G42 R\"cs\" W\"kx\" M\"bs\" T2 F0,2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "matrix_read", "G10 R0 P0 S3\n", "OK", 4u, values_matrix_read, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },

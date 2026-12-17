@@ -219,21 +219,27 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           domain: MatrixRegisterDomain,
         },
         [GGG.Transform]: {
-          description: "Table buffer (index or name); its last axis is the lookup axis, any axes before it are channels.",
+          description: "Table buffer (index or name): D channel axes (or none), then T lookup axes.",
           domain: MatrixRegisterDomain,
         },
+        [GGG.Storage]: {
+          description: "Lookup rank: how many lookup axes the table has, so how many source values make one position (default 1).",
+          type: ArgType.Number,
+        },
         [GGG.Value]: {
-          description: "Domain lo,hi per lookup axis: the source values that land on the first and last table cells (default 0,N-1).",
+          description: "Domain lo,hi per lookup axis (continue-last): the source values that land on the first and last table cells (default 0,N-1).",
           type: ArgType.Number,
           format: "comma-list:number;one-or-more",
         },
         [GGG.Failure]: {
-          description: "Filter: 0 linear (default) / 1 nearest (the cell at or below); fold filters are refused.",
+          description: "Per-lookup-axis filter (list, continue-last): 0 linear (default) / 1 nearest (the cell at or below); fold filters are refused.",
           domain: FilterDomain,
+          format: "comma-list:enum;continue-last",
         },
         [GGG.Encoding]: {
-          description: "Edge for values off the table: 0 loop / 1 hold (default) / 2 mirror / 3 zero.",
+          description: "Per-lookup-axis edge for values off the table (list, continue-last): 0 loop / 1 hold (default) / 2 mirror / 3 zero.",
           domain: EdgeDomain,
+          format: "comma-list:enum;continue-last",
         },
         [GGG.Offset]: ArgsPosition,
         [GGG.Size]: ArgsSize,
