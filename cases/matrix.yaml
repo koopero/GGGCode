@@ -35,6 +35,68 @@
   values: [ 10, 20, 30 ]
   exact: true
 
+- name: matrix_read_box
+  description: "P and S are per-axis lists, component-first: on the 2x3 \"m\", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P."
+  needs: [ ggggx ]
+  tags: [ matrix, offset, region ]
+  program: 'G10 R"m" P0,1 S2,2'
+  values: [ 12, 13, 14, 15 ]
+  exact: true
+
+- name: matrix_read_box_rows
+  description: "A box narrower than axis 0 replays one G20 per row: P1,1 S1,2 reads component 1 of cells 1 and 2."
+  needs: [ ggggx ]
+  tags: [ matrix, offset, region ]
+  program: 'G10 R"m" P1,1 S1,2'
+  values: [ 13, 15 ]
+  exact: true
+
+- name: matrix_read_box_rest
+  description: "An axis S leaves out runs to the end of that axis: P1 S1 reads component 1 of every cell."
+  needs: [ ggggx ]
+  tags: [ matrix, offset, region ]
+  program: 'G10 R"m" P1 S1'
+  values: [ 11, 13, 15 ]
+  exact: true
+
+- name: matrix_read_box_outside
+  description: "A box that starts past the end of an axis reads nothing."
+  needs: [ ggggx ]
+  tags: [ matrix, offset, region ]
+  program: 'G10 R"m" P0,3'
+  values: []
+  exact: true
+
+- name: matrix_write_coord
+  description: "G20 reads P as a coordinate and fills from it to the end of every axis: P0,1 on the 2x3 \"m\" writes cells 1 and 2."
+  needs: [ ggggx ]
+  tags: [ matrix, offset ]
+  program: |
+    G20 R"m" P0,1 V7,8,9,10
+    G10 R"m"
+  values: [ 10, 11, 7, 8, 9, 10 ]
+  exact: true
+
+- name: matrix_write_past_end
+  description: "Values past the end of the buffer are dropped: P2 V7,8,9 on the 3-long \"r\" writes only 7, nothing wraps round to cell 0."
+  needs: [ ggggx ]
+  tags: [ matrix, offset ]
+  program: |
+    G20 R0 P2 V7,8,9
+    G10 R0
+  values: [ 10, 20, 7 ]
+  exact: true
+
+- name: matrix_write_box_full
+  description: "On a 2-D buffer G20 fills the box from P to the end of every axis, then drops the rest: P1,1 V7,8,9 on \"m\" writes component 1 of cells 1 and 2."
+  needs: [ ggggx ]
+  tags: [ matrix, offset ]
+  program: |
+    G20 R"m" P1,1 V7,8,9
+    G10 R"m"
+  values: [ 10, 11, 12, 7, 14, 8 ]
+  exact: true
+
 - name: matrix_write_read
   description: "G20 writes values into the register; G10 reads them back."
   needs: [ ggggx ]
@@ -208,3 +270,107 @@
     G20 R0 P0 Q"atan2" V1,-1,-1
     G10 R0 P0 S3
   values: [ 0.7853981633974483, 2.356194490192345, -2.356194490192345 ]
+
+# G1 lists every matrix register as a replayable G30 header (index, name, size,
+# storage) -- the line a full read starts with. Running the lines on another
+# machine recreates the buffers. The G-1 line opens the list.
+- name: matrix_list
+  description: "G1 answers with one replayable G30 header per buffer."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: "G1"
+  values: []
+  exact: true
+
+- name: matrix_list_new
+  description: "A buffer made by G30 joins the list with its name, size and storage."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: |
+    G30 L"w" S2,2 T"UNorm8"
+    G1
+  values: []
+  exact: true
+
+- name: matrix_init_name_does_not_stick
+  description: "An L names only the buffer of its own G30; the next G30 makes or addresses its own."
+  needs: [ ggggx ]
+  tags: [ matrix, list ]
+  program: |
+    G30 L"w" S2
+    G30 R6 S3
+    G1
+  values: []
+  exact: true
+
+# G30 makes a buffer, or reshapes, re-stores or renames one. R selects (index
+# or name); only with no R does L find the buffer. A reshape keeps every cell
+# whose coordinate is inside both shapes.
+- name: matrix_init_reshape_by_index
+  description: "G30 R0 S4 grows register 0 in place; the new cell is 0."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R0 S4
+    G10 R0
+  values: [ 10, 20, 30, 0 ]
+  exact: true
+
+- name: matrix_init_reshape_by_coordinate
+  description: "A reshape keeps cells by coordinate: the 2x3 \"m\" made 3x2 keeps both components of its first two cells and zeroes the new third component."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R1 S3,2
+    G10 R1
+  values: [ 10, 11, 0, 12, 13, 0 ]
+  exact: true
+
+- name: matrix_init_r_selects
+  description: "With R given, L only renames: G30 R0 L\"x\" renames register 0 rather than making a buffer \"x\"."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R0 L"x"
+    G10 R"x"
+  values: [ 10, 20, 30 ]
+  exact: true
+
+- name: matrix_init_storage
+  description: "T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, init, storage ]
+  program: |
+    G30 L"w" S2 T"UNorm8"
+    G20 R"w" V0.5,2
+    P10 V$w
+  # Read back through a reference: a G10 of a UNorm8 buffer answers in hex.
+  values: [ 0.4980392, 1 ]
+
+- name: matrix_init_storage_change
+  description: "G30 can change a buffer's storage; its values are converted into the new one."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, init, storage ]
+  program: |
+    G30 L"w" S2
+    G20 R"w" V0.5,2
+    G30 R"w" T"UNorm8"
+    P10 V$w
+  # Read back through a reference: a G10 of a UNorm8 buffer answers in hex.
+  values: [ 0.4980392, 1 ]
+
+- name: matrix_init_index_gap
+  description: "Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5)."
+  needs: [ ggggx ]
+  tags: [ matrix, init, failure ]
+  program: 'G30 R40 S2'
+  status: "OZ"
+  values: []
+
+- name: matrix_init_unknown_storage
+  description: "An unknown storage fails with LimitExceeded (F9)."
+  needs: [ ggggx ]
+  tags: [ matrix, init, failure ]
+  program: 'G30 L"w" T"bogus"'
+  status: "OZ"
+  values: []

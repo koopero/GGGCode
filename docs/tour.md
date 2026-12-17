@@ -108,7 +108,8 @@ G20 R0 P0 V7,8,9  ; write 7,8,9 at offset 0 of register 0
 G10 R0 P0 S3      ; -> 7, 8, 9
 ```
 → [matrix_write_read](cases.md#matrix_write_read). `R` selects the register, `P` the offset,
-`S` the size to read.
+`S` the size to read. Both are per-axis lists, component first: on a 2-D buffer
+`P1,2 S1,3` reads a box one component wide and three cells long.
 
 A `Q` operator combines instead of overwriting:
 

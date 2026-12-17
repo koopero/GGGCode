@@ -47,6 +47,22 @@ namespace ggg {
       itemsByName[name] = item;
     }
 
+    // Put `item` in place of the item at `index`, under the same index; the
+    // old item is returned, no longer in the list, for the caller to delete.
+    T* replace(int index, T* item) {
+      if (index < 0 || index >= (int) items.size()) return nullptr;
+      T* old = items[index];
+      for (auto it = itemsByName.begin(); it != itemsByName.end(); ++it) {
+        if (it->second == old) { itemsByName.erase(it); break; }
+      }
+      item->index = index;
+      items[index] = item;
+      itemsByName[item->name] = item;
+      return old;
+    }
+
+    Index count() const { return (Index) items.size(); }
+
     // Get an item by name
     T* getByName(const String& name) {
       if (itemsByName.find(name) != itemsByName.end()) {

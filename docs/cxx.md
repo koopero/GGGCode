@@ -103,6 +103,31 @@ The gates remove storage as well as dispatch:
 The six supported feature combinations are compile-tested by
 `npm run test:cxx-config`.
 
+## Host matrices
+
+A host hands the machine its own matrices with `addRegister()`. A program can
+then reshape them with `G30`, within limits that keep the host's memory safe:
+
+- A matrix whose memory came from `allocate()` can be resized in place. Cells
+  inside both the old and new shape keep their values.
+- A matrix aliased onto host memory (`mapTo()`, `allocate( ptr )`) is never
+  resized, and a host's matrix never changes storage. `G30` fails with
+  `LimitExceeded` (`F9`) instead.
+- Setting `locked = true` fixes a matrix's shape and storage outright, even
+  when the machine allocated it. `G30` can still rename it, or restate the
+  shape it already has; any change fails with `F9; buffer is locked`, and
+  `reshape()` returns false.
+
+```cpp
+auto *strip = new ggg::Matrix<uint8_t, false>( { 3, 60 } );   // RGB x 60 LEDs
+strip->mapTo( leds );
+strip->name = "strip";
+strip->locked = true;
+machine.addRegister( strip );
+```
+
+TS matrices have the same `locked` flag.
+
 ## Command metadata and gggdx
 
 C++ command classes own their executable hooks. When `GGGDX_ENABLE=1`, the same

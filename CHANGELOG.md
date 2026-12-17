@@ -1,5 +1,71 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `RemoteMatrices` (exported from `gggcode/ggggx`) keeps matrices on a local
+  machine in step with a remote one over any `Runner`: serial, WebSocket or
+  in-process. `list()` reads the remote's buffers, `pull(key)` copies one
+  here, `push(key)` sends one there, and `watch(key, ms)` polls `G25` and
+  replays each change until stopped. Sync is one-way per buffer. A `map`
+  option renames registers on the way in, so several remotes can share one
+  machine.
+- `G25` MatrixWatch works, in both engines. Each poll answers with replayable
+  lines: a `G30` header on the first watch or a shape change, then one `G20`
+  per region written since the last poll. `P`/`S` limit a poll to a box.
+- `G1` MatrixList answers with one replayable `G30` header per buffer (index,
+  name, size, storage) instead of a comment line, so a client can read the
+  list or run it to recreate the buffers.
+- `G1` and `G30` in C++, so every conformance case now runs in both engines.
+  `G30` creates a buffer in any storage that has a C++ element type (`Array`
+  as the machine's Number, the 8- and 16-bit `Norm`/`UNorm`/`Int` storages
+  scaled and clamped as in TS), reshapes one keeping cells by coordinate, and
+  renames. A host's own matrix is only reshaped in place, and only when the
+  machine allocated its memory; changing its storage, or reshaping memory the
+  host aliased, fails with `LimitExceeded` (`F9`).
+- A host can lock a matrix (`locked = true`, in both engines) to fix its
+  shape and storage: `G30` may still rename it, but any change of size or
+  storage fails with `F9; buffer is locked`.
+
+### Changed
+
+- `G10` and `G25` take `P` and `S` as per-axis lists, component-first, like
+  `G20` and `G40`: `P` is a box's corner and `S` its size on each axis. An
+  axis `S` leaves out runs to the end of that axis, so `G10 R"img" P1 S1`
+  reads channel 1 of every pixel. On a 1-D buffer nothing changes. On a 2-D
+  or larger buffer, `P` and `S` used to be a flat offset and count; a
+  program that relied on that reads a different region now. A box that
+  starts past the end of an axis reads nothing (a 1-D `P` past the end used
+  to read the whole buffer).
+- C++ `G20` reads `P` as a coordinate, as TS does, and `G10`/`G25` print
+  coordinate `P`, so replays agree between engines on any shape.
+
+### Fixed
+
+- `G10` read-backs (and `G25` reports) of a 2-D or larger buffer replayed
+  into the wrong cells whenever a line's `P` was above 0, which included
+  every 128-value chunk after the first. `G20` reads `P` as a coordinate, so
+  the replay lines now give one, splitting where a run would wrap an axis
+  mid-way. 1-D output is unchanged.
+- An `L` on one `G30` stuck to the next `G30` on the same machine, which then
+  renamed whatever buffer it addressed.
+- `RegionsAdd` dropped regions after a merge, and could lose the start of a
+  region it merged into.
+- TS `G30 R0 ...` made a new buffer instead of addressing register 0, and
+  `G30 R0 L"x"` looked for a buffer `"x"` rather than renaming register 0.
+  `R` now always selects; only with no `R` does `L` find the buffer.
+- A `G30` reshape copied cells by a coordinate whose first axis could run on
+  into the next row, so making a 2x3 buffer 3x2 pulled a neighbour's value
+  into each new cell. Cells now survive only where their coordinate is inside
+  both shapes; the rest are 0.
+- `G30` with an index past the next free register (`G30 R40` with 14
+  registers) fails with `BufferNotFound` instead of leaving a gap, and an
+  unknown storage fails with `LimitExceeded` instead of throwing.
+- TS `G20` wrapped values that ran past the end of its box back round to
+  cell 0, so `G20 R0 P2 V7,8,9` on a 3-long buffer gave `8,9,7`. The extra
+  values are now dropped, as C++ already did.
+
 ## 0.6.0 — 2026-12-16
 
 GGGCode 0.6.0 adds `G42` MatrixMap, a lookup-table command with one or more

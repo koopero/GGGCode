@@ -7,6 +7,8 @@
 #include "./Format.h"
 #include "./Operators.h"
 #include "./gen/CommandConvention.h"
+#include "./gen/Storage.h"
+#include "./Regions.h"
 
 namespace ggg {
 
@@ -26,44 +28,91 @@ namespace ggg {
     using Number = typename T::Number;
 
     MatrixBaseT<T> * reg = nullptr;
-    Index offset = 0;
+    std::vector<Index> offset;       // P: component-first start coordinate
+    DimType coord;                   // the cell the next value goes to
+    bool started = false;            // first V value placed
+    bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
+
+    // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
+    // outside the matrix gives -1).
+    Index flatIndex( const DimType &c ) const {
+      Index flat = 0, mult = 1;
+      for ( Index axis = 0; axis < (Index) c.size(); axis++ ) {
+        const Index extent = axis < (Index) reg->dim.size() && reg->dim[axis] > 0 ? reg->dim[axis] : 1;
+        if ( axis > 0 && ( c[axis] < 0 || c[axis] >= extent ) ) return -1;
+        flat += c[axis] * mult;
+        mult *= extent;
+      }
+      return flat;
+    }
+
+    // Step to the next cell of the box from P to the end of every axis,
+    // wrapping each axis back to its own P (TS DimNext). False once past the end.
+    bool advance() {
+      const Index rank = (Index) coord.size();
+      for ( Index axis = 0; axis < rank; axis++ ) {
+        const Index extent = axis < (Index) reg->dim.size() && reg->dim[axis] > 0 ? reg->dim[axis] : 1;
+        const Index start = axis < (Index) offset.size() ? offset[axis] : 0;
+        if ( ++coord[axis] < extent ) return true;
+        coord[axis] = start;
+      }
+      return false;
+    }
   public:
     MatrixWriteT() {
       name = "G20";
       describe( "Write values into a register." );
       addArg( Register, "register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
-      addArg( Offset, "start offset", "", ArgumentKind::Number );
+      addArg( Offset, "start coordinate (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       addArg( Operator, "write operator (set/add/mult/...)", "",
         ArgumentKind::Enum, (Int) EnumGroupIndex::Operator );
       addArg( Value, "values to write", "comma-list:number;one-or-more", ArgumentKind::Number );
     }
 
     void hookCommand() override {
-      reg = nullptr; offset = 0; op = OperatorId::Set; okay = 1;
+      reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
+      op = OperatorId::Set; okay = 1;
+    }
+
+    void hookCode() override {
+      if ( code == Offset ) offset.clear();
     }
 
     void hookNumber() override {
       switch ( code ) {
         case Register: reg = machine->getRegister( (Index) number ); break;
-        case Offset:   offset = (Index) number; break;
+        case Offset:   offset.push_back( (Index) number ); break;
         case Operator:
           op = operatorIdByIndex( (Int) number );
           if ( op == OperatorId::Unknown ) okay = 0;
           break;
         case Value: {                // 'V' -- the values slot
-          if ( !reg ) break;
+          if ( !reg || exhausted ) break;
+          // P is a coordinate: values fill the box from it to the end of every
+          // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
+          if ( !started ) {
+            started = true;
+            const Index rank = (Index) reg->dim.size() > (Index) offset.size()
+              ? (Index) reg->dim.size() : (Index) offset.size();
+            coord.assign( rank > 0 ? rank : 1, 0 );
+            for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
+          } else if ( !advance() ) {
+            exhausted = true;
+            break;
+          }
+          const Index cell = flatIndex( coord );
+          if ( cell < 0 || cell >= reg->sizeScalar() ) break;
           // Apply the operator: read the current cell, combine with the incoming
           // value, write back (mirrors TS OperatorApply in MatrixWrite).
-          Number current = reg->readScalarFloat( offset, 0 );
+          Number current = reg->readScalarFloat( cell, 0 );
           Number result;
           if ( applyOperator( op, current, number, result ) ) {
-            reg->writeScalarFloat( result, offset );
+            reg->writeScalarFloat( result, cell );
           } else {
             okay = 0;                // unknown operator -> report failure
           }
-          offset++;
           break;
         }
         default: break;
@@ -90,8 +139,84 @@ namespace ggg {
   };
   using MatrixWrite = MatrixWriteT<>;
 
-  // G10 -- read a region of a register's matrix; respond with a G20 Write the
-  // client can replay (R index, P start, V values...).
+  // Replayable output shared by G10 and G25 (mirrors MatrixReadCode in
+  // ts/ggggx/MatrixRead.ts). Each region goes out in chunks of up to 128
+  // values, each chunk split where a flat run would wrap an axis mid-way, as
+  // one `G20 R# P<coordinate> V...` line per piece.
+  template <class T>
+  inline void outputReplayRegions( MachineT<T> *machine, MatrixBaseT<T> *reg,
+                                   const Regions &regions ) {
+    const Index chunk = 128;
+    for ( const Region &region : regions ) {
+      for ( Index chunkStart = region.start; chunkStart < region.end; chunkStart += chunk ) {
+        const Index chunkEnd = chunkStart + chunk < region.end ? chunkStart + chunk : region.end;
+        Index pos = chunkStart;
+        while ( pos < chunkEnd ) {
+          const Index pieceEnd = ReplayPieceEnd( reg->dim, pos, chunkEnd );
+          machine->output( String( "G20 " ) );
+          machine->output( (Char) Register );
+          machine->outputInteger( reg->index );
+          machine->output( (Char) EndArgument );
+          machine->output( (Char) Offset );
+          const DimType coord = ReplayCoord( reg->dim, pos );
+          for ( Index i = 0; i < (Index) coord.size(); i++ ) {
+            if ( i ) machine->output( (Char) Comma );
+            machine->outputInteger( coord[i] );
+          }
+          machine->output( (Char) EndArgument );
+          machine->output( (Char) Value );
+          for ( Index i = pos; i < pieceEnd; i++ ) {
+            if ( i > pos ) machine->output( (Char) Comma );
+            machine->output( FormatNumber( reg->readScalarFloat( i, 0 ) ) );
+          }
+          machine->output( (Char) End );
+          pos = pieceEnd;
+        }
+      }
+    }
+  }
+
+  // A quoted string argument, escaping `"` and `\` as the TS formatter does.
+  inline String quotedArgument( const String &value ) {
+    String out( "\"" );
+    for ( char c : value ) {
+      if ( c == '"' || c == '\\' ) out += '\\';
+      out += c;
+    }
+    out += '"';
+    return out;
+  }
+
+  // The replayable G30 header for a matrix: index, name (when it has one),
+  // size and storage (mirrors the header in MatrixReadCode).
+  template <class T>
+  inline String matrixHeaderLine( MatrixBaseT<T> *reg ) {
+    String line( "G30 " );
+    line += (Char) Register;
+    line += std::to_string( (long) reg->index );
+    if ( !reg->name.empty() ) {
+      line += (Char) EndArgument;
+      line += (Char) Alias;
+      line += quotedArgument( reg->name );
+    }
+    line += (Char) EndArgument;
+    line += (Char) Size;
+    for ( Index i = 0; i < (Index) reg->dim.size(); i++ ) {
+      if ( i ) line += (Char) Comma;
+      line += std::to_string( (long) reg->dim[i] );
+    }
+    if ( const char *storage = reg->storageName() ) {
+      line += (Char) EndArgument;
+      line += (Char) Storage;
+      line += quotedArgument( storage );
+    }
+    return line;
+  }
+
+  // G10 -- read a box of a register's matrix; respond with G20 writes the
+  // client can replay. P is the box's corner and S its size per axis, both
+  // component-first; a missing P axis is 0 and a missing S axis runs to the
+  // end of that axis.
   template <class T = DefaultTraits>
   class MatrixReadT : public CommandTypeT<T> {
     using Base = CommandTypeT<T>;
@@ -101,27 +226,32 @@ namespace ggg {
     using Number = typename T::Number;
 
     MatrixBaseT<T> * reg = nullptr;
-    Index offset = 0;
-    Index count = -1;
+    std::vector<Index> offset;
+    std::vector<Index> size;
   public:
     MatrixReadT() {
       name = "G10";
-      describe( "Read a region of a register (responds with a G20 write)." );
+      describe( "Read a box of a register (responds with G20 writes)." );
       addArg( Register, "register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
-      addArg( Offset, "start offset", "", ArgumentKind::Number );
-      addArg( Size, "scalar count", "", ArgumentKind::Number );
+      addArg( Offset, "box corner (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      addArg( Size, "box size per axis (component-first); missing axes run to the end", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       this->addResponse( "G20", "Replayable buffer write." );
       this->addResponse( "OK", "Buffer read successfully." );
     }
 
-    void hookCommand() override { reg = nullptr; offset = 0; count = -1; okay = 1; }
+    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); okay = 1; }
+
+    void hookCode() override {
+      if ( code == Offset ) offset.clear();
+      else if ( code == Size ) size.clear();
+    }
 
     void hookNumber() override {
       switch ( code ) {
         case Register: reg = machine->getRegister( (Index) number ); break;
-        case Offset:   offset = (Index) number; break;
-        case Size:     count = (Index) number; break;
+        case Offset:   offset.push_back( (Index) number ); break;
+        case Size:     size.push_back( (Index) number ); break;
         default: break;
       }
     }
@@ -138,29 +268,377 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BufferNotFound );
         return;
       }
-
-      Index total = reg->sizeScalar();
-      Index start = ( offset < 0 || offset >= total ) ? 0 : offset;
-      Index n = ( count < 0 ) ? ( total - start ) : count;
-      if ( n > total - start ) n = total - start;
-
-      machine->output( String( "G20 " ) );
-      machine->output( (Char) Register );
-      machine->outputInteger( reg->index );
-      machine->output( (Char) EndArgument );
-      machine->output( (Char) Offset );
-      machine->outputInteger( start );
-      machine->output( (Char) EndArgument );
-      machine->output( (Char) Value );
-      for ( Index i = 0; i < n; i++ ) {
-        if ( i ) machine->output( (Char) Comma );
-        machine->output( FormatNumber( reg->readScalarFloat( start + i, 0 ) ) );
-      }
-      machine->output( (Char) End );
+      outputReplayRegions<T>( machine, reg, BoxRegions( reg->dim, offset, size ) );
       machine->outputOK();
     }
   };
   using MatrixRead = MatrixReadT<>;
+
+  // G25 -- report what changed in a matrix since the last G25 on it. Poll-based
+  // (mirrors ts/ggggx/MatrixWatch.ts): the first G25 on a matrix, or one after
+  // its shape or name changed, answers with the G30 header and all of it; later
+  // ones answer with one G20 per region written since, and an idle matrix with
+  // just OK. P/S limit a poll to a box, as in G10: changes outside it are kept
+  // for a later poll.
+  template <class T = DefaultTraits>
+  class MatrixWatchT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::okay;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    MatrixBaseT<T> * reg = nullptr;
+    std::vector<Index> offset;
+    std::vector<Index> size;
+  public:
+    MatrixWatchT() {
+      name = "G25";
+      describe( "Report what changed in a buffer since the last watch." );
+      addArg( Register, "register index or name", "", ArgumentKind::Reference,
+        (Int) EnumGroupIndex::MatrixRegister );
+      addArg( Offset, "window corner (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      addArg( Size, "window size per axis (component-first); missing axes run to the end", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      this->addResponse( "G30", "Replayable header, on the first watch or a shape change." );
+      this->addResponse( "G20", "Replayable write, one per changed region." );
+      this->addResponse( "OK", "Changes reported." );
+    }
+
+    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); okay = 1; }
+
+    void hookCode() override {
+      if ( code == Offset ) offset.clear();
+      else if ( code == Size ) size.clear();
+    }
+
+    void hookNumber() override {
+      switch ( code ) {
+        case Register: reg = machine->getRegister( (Index) number ); break;
+        case Offset:   offset.push_back( (Index) number ); break;
+        case Size:     size.push_back( (Index) number ); break;
+        default: break;
+      }
+    }
+
+    void hookString() override {
+      if ( code == Register )
+        reg = machine->resolveRegisterByName( string );
+    }
+
+    void hookFinish() override {
+      if ( !reg ) {
+        machine->outputFail( (Int) GGGFail::BufferNotFound, "Buffer not found." );
+        return;
+      }
+
+      // A new watch or a changed shape restates the header and the whole matrix.
+      const String header = matrixHeaderLine<T>( reg );
+      const bool restate = !reg->watched || reg->watchSpec != header;
+      if ( restate ) {
+        reg->watched = true;
+        reg->watchSpec = header;
+        reg->dirty.clear();
+        if ( reg->sizeScalar() > 0 ) reg->dirty.push_back( Region{ 0, reg->sizeScalar() } );
+        machine->output( header );
+        machine->output( (Char) End );
+      }
+
+      const Regions windows = BoxRegions( reg->dim, offset, size );
+      Regions report;
+      for ( const Region &window : windows ) RegionsClip( reg->dirty, window, report );
+      for ( const Region &window : windows ) reg->dirty = RegionsSubtract( reg->dirty, window );
+
+      outputReplayRegions<T>( machine, reg, report );
+      machine->outputOK();
+    }
+  };
+  using MatrixWatch = MatrixWatchT<>;
+
+  // A matrix in one of the integer storages of ggggx.storage (UNorm8, Norm16,
+  // Uint8...). Wire values are scaled by the storage's norm1, clamped to its
+  // range and floored on write, and divided back out on read -- as
+  // StorageValueNorm / StorageNormValue in ts/ggggx/Storage.ts.
+  template <typename S, class T = DefaultTraits>
+  class StoredMatrixT : public MatrixBaseT<T> {
+    using Base = MatrixBaseT<T>;
+  public:
+    using Number = typename T::Number;
+    using Base::dim; using Base::size; using Base::scalarSize;
+    const StorageDescriptor * descriptor;
+    S * data = nullptr;
+
+    StoredMatrixT( DimType _dim, const StorageDescriptor * d ) : descriptor( d ) {
+      dim = _dim;
+      size = DimSize( dim );
+      scalarSize = sizeof( S );
+    }
+
+    const char* storageName() const override { return descriptor->name; }
+
+    bool allocate() override {
+      if ( !data ) data = (S*) calloc( size > 0 ? size : 1, sizeof( S ) );
+      return !!data;
+    }
+
+    void release() override { free( data ); data = nullptr; }
+
+    bool reshape( const DimType & newDim ) override {
+      if ( this->locked ) return false;
+      const Index newSize = DimSize( newDim );
+      S * next = (S*) calloc( newSize > 0 ? newSize : 1, sizeof( S ) );
+      if ( !next ) return false;
+      if ( data ) {
+        DimCopyCells( dim, newDim, [&]( Index from, Index to ) { next[to] = data[from]; } );
+        free( data );
+      }
+      data = next;
+      dim = newDim;
+      size = newSize;
+      this->setChanged();
+      return true;
+    }
+
+    Number readScalarFloat( Index index, Number defaultValue = 0 ) const override {
+      if ( index < 0 || index >= size || !data ) return defaultValue;
+      return Number( (int) data[index] ) / Number( (int) descriptor->norm1 );
+    }
+
+    bool readScalarChecked( Index index, Number &out ) const override {
+      if ( index < 0 || index >= size || !data ) return false;
+      out = readScalarFloat( index );
+      return true;
+    }
+
+    void writeScalarFloat( Number value, Index index ) override {
+      if ( index < 0 || index >= size || !data ) return;
+      const long lo = (long) descriptor->rangeMin, hi = (long) descriptor->rangeMax;
+      const Number scaled = value * Number( (int) descriptor->norm1 );
+      long q;
+      if ( !( scaled > Number( (int) lo ) ) ) q = lo;          // also NaN
+      else if ( !( scaled < Number( (int) hi ) ) ) q = hi;
+      else q = (long) NumberOps<Number>::floor( scaled );
+      const S next = (S) q;
+      if ( this->watched && !( data[index] == next ) ) this->markDirty( index );
+      data[index] = next;
+    }
+  };
+
+  // The ggggx.storage entry for a T argument: by index or by name.
+  inline const StorageDescriptor * storageByIndex( Index index ) {
+    for ( Index i = 0; i < StorageDescriptorCount; i++ )
+      if ( StorageDescriptors[i].index == index ) return &StorageDescriptors[i];
+    return nullptr;
+  }
+
+  inline const StorageDescriptor * storageByName( const String &name ) {
+    for ( Index i = 0; i < StorageDescriptorCount; i++ )
+      if ( name == StorageDescriptors[i].name ) return &StorageDescriptors[i];
+    return nullptr;
+  }
+
+  // A new zeroed matrix of a storage, owned by the machine; nullptr if the
+  // storage has no C++ element type here or memory runs out.
+  template <class T>
+  inline MatrixBaseT<T> * newStoredMatrix( const StorageDescriptor * d, const DimType &dim ) {
+    using Number = typename T::Number;
+    const String cxx( d->cxxStorage );
+    MatrixBaseT<T> * m = nullptr;
+    if ( d->index == 0 )             m = new Matrix<Number, false, T>( dim );
+    else if ( cxx == "uint8_t" )     m = new StoredMatrixT<uint8_t, T>( dim, d );
+    else if ( cxx == "int8_t" )      m = new StoredMatrixT<int8_t, T>( dim, d );
+    else if ( cxx == "int16_t" )     m = new StoredMatrixT<int16_t, T>( dim, d );
+    else if ( cxx == "uint16_t" )    m = new StoredMatrixT<uint16_t, T>( dim, d );
+    if ( !m ) return nullptr;
+    if ( !m->allocate() ) { delete m; return nullptr; }
+    m->machineCreated = true;
+    return m;
+  }
+
+  // G30 -- create a matrix register, or reshape / restore / rename one (mirrors
+  // ts/ggggx/MatrixInit.ts). R selects (index or name); with no R, L is the
+  // name to create or find. S gives the size per axis, component-first (a
+  // missing or zero axis keeps the current extent, trailing 1s are dropped);
+  // T the storage. A reshape keeps every cell inside both shapes. A host's
+  // matrix can only be reshaped in place, and only if the machine allocated
+  // its memory, and a locked one (MatrixBase::locked) not at all; anything
+  // else fails with LimitExceeded, as does a buffer past
+  // limits.maxRegisterSize or a new one past limits.maxRegisters.
+  template <class T = DefaultTraits>
+  class MatrixInitT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::okay;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    bool byName = false;
+    String selectName;
+    Index selectIndex = -1;
+    String newName;
+    bool hasNewName = false;
+    std::vector<Index> dims;
+    const StorageDescriptor * storage = nullptr;
+    bool badStorage = false;
+  public:
+    MatrixInitT() {
+      name = "G30";
+      describe( "Create or reshape a buffer." );
+      addArg( Register, "register index or name", "", ArgumentKind::Reference,
+        (Int) EnumGroupIndex::MatrixRegister );
+      addArg( Storage, "storage type", "", ArgumentKind::Enum, (Int) EnumGroupIndex::Storage );
+      addArg( Size, "dimensions (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      addArg( Alias, "buffer name", "", ArgumentKind::String );
+    }
+
+    void hookCommand() override {
+      byName = false; selectName.clear(); selectIndex = -1;
+      newName.clear(); hasNewName = false; dims.clear();
+      storage = nullptr; badStorage = false; okay = 1;
+    }
+
+    void hookCode() override {
+      if ( code == Size ) dims.clear();
+    }
+
+    void hookNumber() override {
+      switch ( code ) {
+        case Register: byName = false; selectIndex = (Index) number; break;
+        case Size: {
+          // DimFrom: ceil, at least 1.
+          Index d = (Index) number;
+          if ( Number( (int) d ) < number ) d++;
+          dims.push_back( d < 1 ? 1 : d );
+          break;
+        }
+        case Storage:
+          storage = storageByIndex( (Index) number );
+          badStorage = !storage;
+          break;
+        default: break;
+      }
+    }
+
+    void hookString() override {
+      if ( code == Register ) { byName = true; selectName = string; }
+      else if ( code == Alias ) { newName = string; hasNewName = true; }
+      else if ( code == Storage ) { storage = storageByName( string ); badStorage = !storage; }
+    }
+
+    using Number = typename T::Number;
+
+    void hookFinish() override {
+      auto *registers = machine->registers;
+      const MachineLimits &limits = machine->limits;
+
+      MatrixBaseT<T> * reg = nullptr;
+      if ( byName ) reg = registers->getByName( selectName );
+      else if ( selectIndex >= 0 ) reg = registers->getByIndex( selectIndex );
+      else if ( hasNewName ) reg = registers->getByName( newName );
+
+      if ( badStorage ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "unknown storage" );
+        return;
+      }
+
+      // The requested shape: a missing axis keeps the current extent.
+      DimType dim;
+      const Index rank = (Index) ( reg && reg->dim.size() > dims.size() ? reg->dim.size() : dims.size() );
+      for ( Index d = 0; d < rank; d++ ) {
+        const Index current = reg && d < (Index) reg->dim.size() && reg->dim[d] >= 1 ? reg->dim[d] : 1;
+        dim.push_back( d < (Index) dims.size() ? dims[d] : current );
+      }
+      while ( dim.size() > 1 && dim.back() == 1 ) dim.pop_back();
+      const Index size = DimSize( dim );
+
+      if ( limits.maxRegisterSize && size > limits.maxRegisterSize ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+        return;
+      }
+
+      if ( !reg ) {
+        // Registers are a dense list here: a new one takes the next index.
+        if ( !byName && selectIndex >= 0 && selectIndex != registers->count() ) {
+          machine->outputFail( (Int) GGGFail::BufferNotFound, "Buffer not found." );
+          return;
+        }
+        if ( limits.maxRegisters && registers->count() >= limits.maxRegisters ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "too many buffers" );
+          return;
+        }
+        MatrixBaseT<T> * m = newStoredMatrix<T>( storage ? storage : &StorageDescriptors[0], dim );
+        if ( !m ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+          return;
+        }
+        m->name = byName ? selectName : newName;
+        machine->addRegister( m );
+        reg = m;
+      } else {
+        const char * currentStorage = reg->storageName();
+        const bool sameStorage = !storage || ( currentStorage && String( currentStorage ) == storage->name );
+        const bool sameDim = reg->dim == dim;
+        if ( reg->locked && !( sameStorage && sameDim ) ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer is locked" );
+          return;
+        }
+        if ( sameStorage && !sameDim ) {
+          if ( !reg->reshape( dim ) ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot be reshaped" );
+            return;
+          }
+        } else if ( !sameStorage ) {
+          if ( !reg->machineCreated ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot change storage" );
+            return;
+          }
+          MatrixBaseT<T> * m = newStoredMatrix<T>( storage, dim );
+          if ( !m ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+            return;
+          }
+          DimCopyCells( reg->dim, dim, [&]( Index from, Index to ) {
+            m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
+          } );
+          m->name = reg->name;
+          MatrixBaseT<T> * old = registers->replace( reg->index, m );
+          if ( old ) { old->release(); delete old; }
+          reg = m;
+        }
+      }
+
+      if ( hasNewName && reg->name != newName ) registers->setItemName( reg, newName );
+      machine->outputOK();
+    }
+  };
+  using MatrixInit = MatrixInitT<>;
+
+  // G1 -- list the matrix registers: a G-1 line, then one replayable G30
+  // header per register (index, name, size, storage), as in TS MatrixList.
+  template <class T = DefaultTraits>
+  class MatrixListT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::name; using Base::describe;
+  public:
+    MatrixListT() {
+      name = "G1";
+      describe( "List buffers" );
+      this->addResponse( "G-1", "Matrix rows listed." );
+      this->addResponse( "G30", "Replayable header, one per buffer." );
+      this->addResponse( "OK", "Buffers listed successfully." );
+    }
+
+    void hookFinish() override {
+      machine->output( String( "G-1; List buffers" ) );
+      machine->output( (Char) End );
+      auto *registers = machine->registers;
+      for ( Index i = 0; i < registers->count(); i++ ) {
+        MatrixBaseT<T> * reg = registers->getByIndex( i );
+        if ( !reg ) continue;
+        machine->output( matrixHeaderLine<T>( reg ) );
+        machine->output( (Char) End );
+      }
+      machine->outputOK();
+    }
+  };
+  using MatrixList = MatrixListT<>;
 
 }; // namespace ggg
 #endif

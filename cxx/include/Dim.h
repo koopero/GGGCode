@@ -41,4 +41,29 @@ namespace ggg {
     }
     return size;
   };
+  // Call copy( fromIndex, toIndex ) for every cell whose coordinate lies
+  // inside both shapes (a missing axis is 1), so data survives a reshape by
+  // coordinate rather than by flat offset.
+  template <typename Copy>
+  inline void DimCopyCells( const DimType &from, const DimType &to, Copy copy ) {
+    const Index rank = (Index) ( from.size() > to.size() ? from.size() : to.size() );
+    Index total = 1;
+    for ( Index d = 0; d < (Index) to.size(); d++ ) total *= to[d];
+    std::vector<Index> coord( rank, 0 );
+    for ( Index toIndex = 0; toIndex < total; toIndex++ ) {
+      Index rest = toIndex;
+      bool inside = true;
+      Index fromIndex = 0, stride = 1;
+      for ( Index d = 0; d < rank; d++ ) {
+        const Index toExtent = d < (Index) to.size() && to[d] > 0 ? to[d] : 1;
+        const Index fromExtent = d < (Index) from.size() && from[d] > 0 ? from[d] : 1;
+        coord[d] = rest % toExtent;
+        rest /= toExtent;
+        if ( coord[d] >= fromExtent ) inside = false;
+        fromIndex += coord[d] * stride;
+        stride *= fromExtent;
+      }
+      if ( inside ) copy( fromIndex, toIndex );
+    }
+  }
 }; // namespace ggg

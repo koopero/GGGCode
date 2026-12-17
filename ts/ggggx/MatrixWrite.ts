@@ -16,6 +16,7 @@ function MatrixWriteHookCommand( arg:HookArgs ) {
   state.repeat = false
   state.size = undefined
   state.coord = null
+  state.exhausted = false
   state.data = []
   state.writingData = false
   state.operatorInvalid = false
@@ -30,6 +31,7 @@ function MatrixWriteHookCode( arg:HookArgs ) {
       TargetResolveNumbers( arg )
       const { state } = arg
       state.coord = null
+      state.exhausted = false
       state.writingData = true
       state.data = []
 
@@ -76,7 +78,17 @@ function MatrixWriteHookValue( arg:HookArgs ) {
         break
       }
 
-      coord = DimNext( coord, size as number[], offset ) || []
+      if ( state.exhausted )
+        break
+
+      // Values fill the box from P to the end of every axis. Once the box is
+      // full the rest are dropped: DimNext returns null there, and treating
+      // that as a fresh start would wrap them round to cell 0.
+      coord = DimNext( coord, size as number[], offset )
+      if ( !coord ) {
+        state.exhausted = true
+        break
+      }
       state.coord = coord
       const matrixIndex = DimOffset( buffer.dim, coord )
 

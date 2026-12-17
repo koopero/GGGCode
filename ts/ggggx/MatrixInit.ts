@@ -1,10 +1,9 @@
-import { GGG, Hooks, HookArgs } from "../ggg/Language"
-import { isString } from "../common/util"
+import { GGG, GGGFail, Hooks, HookArgs } from "../ggg/Language"
+import { isNumber, isString } from "../common/util"
+import { GXFails } from "./GXLanguage"
+import { StorageTypes } from "./Storage"
 import Matrix from "../ggg/Matrix"
 import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
-import { GXContext } from "./GXContext"
-import { toKeyDescription } from "../ggg/NamedList"
-import { describeMatrix } from "../ggg/Matrix"
 import { DimFrom, DimSize } from "../ggg/Dim"
 
 
@@ -12,6 +11,9 @@ import { DimFrom, DimSize } from "../ggg/Dim"
 export function MatrixInitHookCommand( arg:HookArgs ) {
   const { state } = arg
   TargetHookCommand( arg, { create: true } )
+  // Command state outlives the command: an L from an earlier G30 must not
+  // rename whatever the next G30 addresses.
+  state.newName = undefined
 }
 
 export function MatrixInitHookCode( arg:HookArgs ) {
@@ -33,23 +35,42 @@ export function MatrixInitHookValue( arg:HookArgs ) {
 
 export function MatrixInitHookEnd( arg:HookArgs ) {
   const { machine, state } = arg
+  const { index, name, newName, dim, storage } = state || {}
+  const registers = machine.getRegisterList( Matrix )
 
-  const ggggx = GXContext( { machine } )
-  const { MatrixInit } = ggggx
-  const { index, name, newName, dim, storage  } = state || {}
-  const exists = !!ggggx.MatrixResolve( name || newName || index )
-  if ( !machine.checkRegister( DimSize( DimFrom( dim ) ), !exists ) ) return
-  // Select with R (index or name); with no R, fall back to the name being
-  // assigned so a bare `G30 L"img"` still creates/addresses "img".
-  const buffer = MatrixInit({ name: name || newName, index }, { dim, storage } )
-  buffer.clear( { dim, storage})
+  // R selects (a name, or an index); only with no R does the name L assigns
+  // find or create the buffer. A bare G30 makes a new unnamed buffer.
+  const hasName = isString( name )
+  const hasIndex = !hasName && isNumber( index ) && index >= 0
+  const key = hasName ? name : hasIndex ? index : isString( newName ) ? newName : registers.list.length
+  let buffer = machine.getMatrix( key )
 
-  if ( newName && buffer.name !== newName ) {
-    machine.getRegisterList( Matrix ).setItemName( buffer, newName )
+  if ( storage && !StorageTypes.get( storage ) ) {
+    machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
+    return
   }
 
+  if ( !machine.checkRegister( DimSize( DimFrom( dim ) ), !buffer ) ) return
+
   if ( !buffer ) {
-    // buffer creation failed
+    // Registers are dense: a new buffer by index takes the next one.
+    if ( hasIndex && index !== registers.list.length ) {
+      machine.outputFail( GGGFail.BufferNotFound, GXFails.BufferNotFound )
+      return
+    }
+    buffer = new Matrix( { name: isString( key ) ? key : "" } )
+    machine.getRegister( Matrix, key, buffer )
+  }
+
+  if ( buffer.locked && !buffer.resizeTarget( { dim, storage } ).same ) {
+    machine.outputFail( GGGFail.LimitExceeded, "buffer is locked" )
+    return
+  }
+
+  buffer.clear( { dim, storage } )
+
+  if ( isString( newName ) && buffer.name !== newName ) {
+    registers.setItemName( buffer, newName )
   }
 
   machine.outputOk()

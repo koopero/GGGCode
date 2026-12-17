@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +174 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +176 more
 
 ### P13
 
@@ -122,7 +122,10 @@ List buffers
 Responses:
 
 - `G-1` — Matrix rows listed.
+- `G30` — Replayable header, one per buffer.
 - `OK` — Buffers listed successfully.
+
+Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick)
 
 ### G10
 
@@ -135,14 +138,14 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
 | `E` | `enum` | `ggggx.encoding` |  | string encoding |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 
 Responses:
 
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +82 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +92 more
 
 ### G13
 
@@ -172,11 +175,11 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +41 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +53 more
 
 ### G25
 
-Watch buffer.
+Report what changed in a buffer since the last watch.
 
 Arguments:
 
@@ -185,7 +188,15 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
 | `E` | `enum` | `ggggx.encoding` |  | string encoding |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
+
+Responses:
+
+- `G30` — Replayable header, on the first watch or a shape change.
+- `G20` — Replayable write, one per changed region.
+- `OK` — Changes reported.
+
+Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_window](cases.md#watch_window), +3 more
 
 ### G30
 
@@ -200,6 +211,8 @@ Arguments:
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
 
+Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), [matrix_init_storage_change](cases.md#matrix_init_storage_change), [matrix_init_index_gap](cases.md#matrix_init_index_gap), +4 more
+
 ### G40
 
 Blit (transform-copy) between buffers.
@@ -213,7 +226,7 @@ Arguments:
 | `M` | `number` |  | `comma-list:number;one-or-more` | Transform coefficients (per mode): box = source min,max pairs; map = (srcAxis,min,max) triples per dest axis; affine = matrix; offset = source pixel offsets. |
 | `T` | `enum` | `ggggx.transform` |  | Transform mode: box (default) / affine / map / offset (index or name). |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |
@@ -235,7 +248,7 @@ Arguments:
 | `T` | `enum` | `ggggx.convolve` |  | Mode: add (default) / normalized / min / max (index or name). |
 | `V` | `number` |  | `comma-list:number;one-or-more` | Kernel anchor per axis: the kernel cell over each destination cell (default floor(size/2)). |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part). |
@@ -258,7 +271,7 @@ Arguments:
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-lookup-axis filter (list, continue-last): 0 linear (default) / 1 nearest (the cell at or below); fold filters are refused. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-lookup-axis edge for values off the table (list, continue-last): 0 loop / 1 hold (default) / 2 mirror / 3 zero. |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 
