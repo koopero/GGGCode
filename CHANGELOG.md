@@ -18,6 +18,11 @@
   name, size, storage) instead of a comment line, so a client can read the
   list or run it to recreate the buffers.
 - `G1` and `G30` in C++, so every conformance case now runs in both engines.
+- `G30` takes `V` and `G`, in both engines: `V` writes values from the first
+  cell after the reshape, the same write as a `G20` with no `P`, and `G1` repeats
+  them to fill the buffer. Their place on the line doesn't matter. With no `S`,
+  a new buffer gets one cell per value: `G30 L"k" V1,2,1`.
+- `G20 G1` (repeat) works in C++ too. As in TS, it must come before `V`.
   `G30` creates a buffer in any storage that has a C++ element type (`Array`
   as the machine's Number, the 8- and 16-bit `Norm`/`UNorm`/`Int` storages
   scaled and clamped as in TS), reshapes one keeping cells by coordinate, and
@@ -43,6 +48,12 @@
 
 ### Fixed
 
+- TypeScript engine: a command hook that throws no longer takes down the
+  machine. The line fails with the new `CommandFailed` (`F11`), its comment
+  carrying the first line of the error message, and the run goes on with the
+  next line. Before, the error escaped as an unhandled rejection: `run()`
+  never settled and the CLI crashed. The machine also emits a `fail` event
+  with the error, for the host to log.
 - `G10` read-backs (and `G25` reports) of a 2-D or larger buffer replayed
   into the wrong cells whenever a line's `P` was above 0, which included
   every 128-value chunk after the first. `G20` reads `P` as a coordinate, so

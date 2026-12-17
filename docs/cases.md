@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-340 cases across 45 tags.
+353 cases across 46 tags.
 
 ## Tags
 
@@ -20,23 +20,24 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
 - [edge](#edge) (6)
+- [encoding](#encoding) (5)
 - [enum](#enum) (4)
 - [failure](#failure) (31)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
-- [init](#init) (7)
+- [init](#init) (14)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
 - [lists](#lists) (25)
 - [map](#map) (46)
-- [matrix](#matrix) (50)
+- [matrix](#matrix) (63)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
-- [offset](#offset) (21)
+- [offset](#offset) (22)
 - [operator](#operator) (19)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
@@ -49,7 +50,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
 - [signs](#signs) (3)
-- [storage](#storage) (2)
+- [storage](#storage) (4)
 - [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -1528,6 +1529,75 @@ G10 R"kx"
 
 - values: `[0,7,2]`
 - needs: `ggggx`
+
+## encoding
+
+### matrix_read_encoding_hexlist2
+
+G10 E"0G" reads integers 0..255 back as raw two-digit hex: V0G010fc8ff.
+
+```
+G20 R"q" V1,15,200,255
+G10 R"q" P0 S4,1 E"0G"
+```
+
+- values: `[1,15,200,255]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist1
+
+G10 E"0I" reads integers 0..15 back as raw one-digit hex: V0I07af.
+
+```
+G20 R"q" V0,7,10,15
+G10 R"q" P0 S4,1 E"0I"
+```
+
+- values: `[0,7,10,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_by_index
+
+E also selects an encoding by its index: 23 is 0G, 24 is 0I.
+
+```
+G20 R"kx" V3,12,0
+G10 R"kx" E23
+G10 R"kx" E24
+```
+
+- values: `[3,12,0,3,12,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist_clamp
+
+Raw lists floor and clamp: 300 reads as ff, -5 as 00 and 2.7 as 02.
+
+```
+G20 R"kx" V300,-5,2.7
+G10 R"kx" E"0G"
+```
+
+- values: `[255,0,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexnorm
+
+G10 E"0H" and E"0J" scale 0..1 to the digit range, flooring and clamping: 0.5 is 7f in 0H and 7 in 0J.
+
+```
+G20 R"q" V0,0.5,1,2
+G10 R"q" P0 S4,1 E"0H"
+G10 R"q" P0 S4,1 E"0J"
+```
+
+- values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## enum
 
@@ -3080,6 +3150,97 @@ G30 L"w" T"bogus"
 - values: `[]`
 - status: `OZ`
 - needs: `ggggx`
+
+### matrix_init_values
+
+G30 V fills a new buffer from the first cell; cells past the values are 0.
+
+```
+G30 L"w" S2,3 V1,2,3
+G10 R"w"
+```
+
+- values: `[1,2,3,0,0,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_repeat
+
+G1 repeats V to fill the whole buffer, wherever it comes on the line.
+
+```
+G30 L"w" V1,2 G1 S2,3
+G10 R"w"
+```
+
+- values: `[1,2,1,2,1,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_size
+
+With no S, a new buffer takes one cell per value.
+
+```
+G30 L"w" V5,6,7
+G10 R"w"
+```
+
+- values: `[5,6,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_past_end
+
+Values past the end of the buffer are dropped.
+
+```
+G30 L"w" S2 V1,2,3,4
+G10 R"w"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_reshape
+
+On an existing buffer V writes over the reshaped cells and leaves the rest as the reshape kept them: register 0 grown to 4 keeps 20 and 30.
+
+```
+G30 R0 S4 V1
+G10 R0
+```
+
+- values: `[1,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_storage
+
+V goes through the storage as a G20 would: Uint8 clamps 300 to 255 and -1 to 0.
+
+```
+G30 L"w" S3 T"Uint8" V300,-1,7
+G10 R"w" E"V"
+```
+
+- values: `[255,0,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_hex
+
+V can be a hex list: 0G gives raw bytes, so a new Uint8 buffer of three cells holds 1, 255, 128.
+
+```
+G30 L"w" T"Uint8" V0G01ff80
+G10 R"w" E"V"
+```
+
+- values: `[1,255,128]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## irrational
 
@@ -4710,6 +4871,73 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+### matrix_read_encoding_hexlist2
+
+G10 E"0G" reads integers 0..255 back as raw two-digit hex: V0G010fc8ff.
+
+```
+G20 R"q" V1,15,200,255
+G10 R"q" P0 S4,1 E"0G"
+```
+
+- values: `[1,15,200,255]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist1
+
+G10 E"0I" reads integers 0..15 back as raw one-digit hex: V0I07af.
+
+```
+G20 R"q" V0,7,10,15
+G10 R"q" P0 S4,1 E"0I"
+```
+
+- values: `[0,7,10,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_by_index
+
+E also selects an encoding by its index: 23 is 0G, 24 is 0I.
+
+```
+G20 R"kx" V3,12,0
+G10 R"kx" E23
+G10 R"kx" E24
+```
+
+- values: `[3,12,0,3,12,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist_clamp
+
+Raw lists floor and clamp: 300 reads as ff, -5 as 00 and 2.7 as 02.
+
+```
+G20 R"kx" V300,-5,2.7
+G10 R"kx" E"0G"
+```
+
+- values: `[255,0,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexnorm
+
+G10 E"0H" and E"0J" scale 0..1 to the digit range, flooring and clamping: 0.5 is 7f in 0H and 7 in 0J.
+
+```
+G20 R"q" V0,0.5,1,2
+G10 R"q" P0 S4,1 E"0H"
+G10 R"q" P0 S4,1 E"0J"
+```
+
+- values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### matrix_list
 
 G1 answers with one replayable G30 header per buffer.
@@ -4838,6 +5066,110 @@ G30 L"w" T"bogus"
 - values: `[]`
 - status: `OZ`
 - needs: `ggggx`
+
+### matrix_init_values
+
+G30 V fills a new buffer from the first cell; cells past the values are 0.
+
+```
+G30 L"w" S2,3 V1,2,3
+G10 R"w"
+```
+
+- values: `[1,2,3,0,0,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_repeat
+
+G1 repeats V to fill the whole buffer, wherever it comes on the line.
+
+```
+G30 L"w" V1,2 G1 S2,3
+G10 R"w"
+```
+
+- values: `[1,2,1,2,1,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_size
+
+With no S, a new buffer takes one cell per value.
+
+```
+G30 L"w" V5,6,7
+G10 R"w"
+```
+
+- values: `[5,6,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_past_end
+
+Values past the end of the buffer are dropped.
+
+```
+G30 L"w" S2 V1,2,3,4
+G10 R"w"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_reshape
+
+On an existing buffer V writes over the reshaped cells and leaves the rest as the reshape kept them: register 0 grown to 4 keeps 20 and 30.
+
+```
+G30 R0 S4 V1
+G10 R0
+```
+
+- values: `[1,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_storage
+
+V goes through the storage as a G20 would: Uint8 clamps 300 to 255 and -1 to 0.
+
+```
+G30 L"w" S3 T"Uint8" V300,-1,7
+G10 R"w" E"V"
+```
+
+- values: `[255,0,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_hex
+
+V can be a hex list: 0G gives raw bytes, so a new Uint8 buffer of three cells holds 1, 255, 128.
+
+```
+G30 L"w" T"Uint8" V0G01ff80
+G10 R"w" E"V"
+```
+
+- values: `[1,255,128]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_repeat
+
+G20 G1 repeats V over the box from P to the end of every axis: P0,1 on the 2x3 "m" tiles 7,8 over cells 1 and 2.
+
+```
+G20 R"m" P0,1 G1 V7,8
+G10 R"m"
+```
+
+- values: `[10,11,7,8,7,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### watch_first
 
@@ -5502,6 +5834,19 @@ G10 R"m"
 ```
 
 - values: `[10,11,12,7,14,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_repeat
+
+G20 G1 repeats V over the box from P to the end of every axis: P0,1 on the 2x3 "m" tiles 7,8 over cells 1 and 2.
+
+```
+G20 R"m" P0,1 G1 V7,8
+G10 R"m"
+```
+
+- values: `[10,11,7,8,7,8]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
@@ -7628,6 +7973,32 @@ P10 V$w
 
 - values: `[0.4980392,1]`
 - needs: `ggggx`, `gggpx`
+
+### matrix_init_values_storage
+
+V goes through the storage as a G20 would: Uint8 clamps 300 to 255 and -1 to 0.
+
+```
+G30 L"w" S3 T"Uint8" V300,-1,7
+G10 R"w" E"V"
+```
+
+- values: `[255,0,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_values_hex
+
+V can be a hex list: 0G gives raw bytes, so a new Uint8 buffer of three cells holds 1, 255, 128.
+
+```
+G30 L"w" T"Uint8" V0G01ff80
+G10 R"w" E"V"
+```
+
+- values: `[1,255,128]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## strings
 

@@ -145,7 +145,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +92 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +105 more
 
 ### G13
 
@@ -175,7 +175,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +53 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +59 more
 
 ### G25
 
@@ -210,8 +210,10 @@ Arguments:
 | `T` | `enum` | `ggggx.storage` |  | storage type |
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
+| `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), [matrix_init_storage_change](cases.md#matrix_init_storage_change), [matrix_init_index_gap](cases.md#matrix_init_index_gap), +4 more
+Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), [matrix_init_storage_change](cases.md#matrix_init_storage_change), [matrix_init_index_gap](cases.md#matrix_init_index_gap), +11 more
 
 ### G40
 
@@ -478,4 +480,5 @@ Every command returns a control line. By default it is `OK` (an `O`-prefixed oka
 | `F8` | BlitFailed |
 | `F9` | LimitExceeded |
 | `F10` | LabelNotFound |
+| `F11` | CommandFailed |
 

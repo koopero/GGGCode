@@ -144,11 +144,24 @@ namespace ggg_conformance {
   static const double values_op_cos[] = { 1.0, 0.0, -1.0 };
   static const double values_op_atan[] = { -0.78539816339744828, 0.0, 0.78539816339744828 };
   static const double values_op_atan2[] = { 0.78539816339744828, 2.3561944901923448, -2.3561944901923448 };
+  static const double values_matrix_read_encoding_hexlist2[] = { 1.0, 15.0, 200.0, 255.0 };
+  static const double values_matrix_read_encoding_hexlist1[] = { 0.0, 7.0, 10.0, 15.0 };
+  static const double values_matrix_read_encoding_by_index[] = { 3.0, 12.0, 0.0, 3.0, 12.0, 0.0 };
+  static const double values_matrix_read_encoding_hexlist_clamp[] = { 255.0, 0.0, 2.0 };
+  static const double values_matrix_read_encoding_hexnorm[] = { 0.0, 0.49803920000000002, 1.0, 1.0, 0.0, 0.46666669999999999, 1.0, 1.0 };
   static const double values_matrix_init_reshape_by_index[] = { 10.0, 20.0, 30.0, 0.0 };
   static const double values_matrix_init_reshape_by_coordinate[] = { 10.0, 11.0, 0.0, 12.0, 13.0, 0.0 };
   static const double values_matrix_init_r_selects[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_init_storage[] = { 0.49803920000000002, 1.0 };
   static const double values_matrix_init_storage_change[] = { 0.49803920000000002, 1.0 };
+  static const double values_matrix_init_values[] = { 1.0, 2.0, 3.0, 0.0, 0.0, 0.0 };
+  static const double values_matrix_init_values_repeat[] = { 1.0, 2.0, 1.0, 2.0, 1.0, 2.0 };
+  static const double values_matrix_init_values_size[] = { 5.0, 6.0, 7.0 };
+  static const double values_matrix_init_values_past_end[] = { 1.0, 2.0 };
+  static const double values_matrix_init_values_reshape[] = { 1.0, 20.0, 30.0, 0.0 };
+  static const double values_matrix_init_values_storage[] = { 255.0, 0.0, 7.0 };
+  static const double values_matrix_init_values_hex[] = { 1.0, 255.0, 128.0 };
+  static const double values_matrix_write_repeat[] = { 10.0, 11.0, 7.0, 8.0, 7.0, 8.0 };
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
@@ -175,8 +188,8 @@ namespace ggg_conformance {
   static const double values_print_tab_ignored_in_values[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 };
   static const double values_print_space_ends_argument[] = { 1.0, 3.0 };
   static const double values_print_tab_separates_like_comma[] = { 10.0, 0.0, 1.0, 2.0, 10.0, 0.0, 1.0, 2.0, 97.0, 0.0, 1.0, 2.0 };
-  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
-  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_range_incl[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_excl[] = { 1.0, 2.0, 3.0, 4.0 };
   static const double values_range_count[] = { 0.0, 2.5000000000000000, 5.0, 7.5000000000000000, 10.0 };
@@ -481,6 +494,11 @@ namespace ggg_conformance {
     { "op_cos", "G20 R0 P0 V0,1.5707963267948966,3.141592653589793\nG20 R0 P0 Q\"cos\" V0,0,0\nG10 R0 P0 S3\n", "OK", 4u, values_op_cos, 3, nullptr, false, nullptr, 0 },
     { "op_atan", "G20 R0 P0 V-1,0,1\nG20 R0 P0 Q\"atan\" V0,0,0\nG10 R0 P0 S3\n", "OK", 4u, values_op_atan, 3, nullptr, false, nullptr, 0 },
     { "op_atan2", "G20 R0 P0 V1,1,-1\nG20 R0 P0 Q\"atan2\" V1,-1,-1\nG10 R0 P0 S3\n", "OK", 4u, values_op_atan2, 3, nullptr, false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist2", "G20 R\"q\" V1,15,200,255\nG10 R\"q\" P0 S4,1 E\"0G\"\n", "OK", 4u, values_matrix_read_encoding_hexlist2, 4, "OK\nG20 R13 P0 V0G010fc8ff\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist1", "G20 R\"q\" V0,7,10,15\nG10 R\"q\" P0 S4,1 E\"0I\"\n", "OK", 4u, values_matrix_read_encoding_hexlist1, 4, "OK\nG20 R13 P0 V0I07af\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_by_index", "G20 R\"kx\" V3,12,0\nG10 R\"kx\" E23\nG10 R\"kx\" E24\n", "OK", 4u, values_matrix_read_encoding_by_index, 6, "OK\nG20 R6 P0 V0G030c00\nOK\nG20 R6 P0 V0I3c0\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist_clamp", "G20 R\"kx\" V300,-5,2.7\nG10 R\"kx\" E\"0G\"\n", "OK", 4u, values_matrix_read_encoding_hexlist_clamp, 3, "OK\nG20 R6 P0 V0Gff0002\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexnorm", "G20 R\"q\" V0,0.5,1,2\nG10 R\"q\" P0 S4,1 E\"0H\"\nG10 R\"q\" P0 S4,1 E\"0J\"\n", "OK", 4u, values_matrix_read_encoding_hexnorm, 8, "OK\nG20 R13 P0 V0H007fffff\nOK\nG20 R13 P0 V0J07ff\nOK", false, nullptr, 0 },
     { "matrix_list", "G1\n", "OK", 4u, nullptr, 0, "G-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nOK", false, nullptr, 0 },
     { "matrix_list_new", "G30 L\"w\" S2,2 T\"UNorm8\"\nG1\n", "OK", 4u, nullptr, 0, "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2,2 T\"UNorm8\"\nOK", false, nullptr, 0 },
     { "matrix_init_name_does_not_stick", "G30 L\"w\" S2\nG30 R6 S3\nG1\n", "OK", 4u, nullptr, 0, "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2 T\"Array\"\nOK", false, nullptr, 0 },
@@ -491,6 +509,14 @@ namespace ggg_conformance {
     { "matrix_init_storage_change", "G30 L\"w\" S2\nG20 R\"w\" V0.5,2\nG30 R\"w\" T\"UNorm8\"\nP10 V$w\n", "OK", 5u, values_matrix_init_storage_change, 2, nullptr, false, nullptr, 0 },
     { "matrix_init_index_gap", "G30 R40 S2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "matrix_init_unknown_storage", "G30 L\"w\" T\"bogus\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "matrix_init_values", "G30 L\"w\" S2,3 V1,2,3\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values, 6, "OK\nG20 R14 P0 V1,2,3,0,0,0\nOK", false, nullptr, 0 },
+    { "matrix_init_values_repeat", "G30 L\"w\" V1,2 G1 S2,3\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_repeat, 6, "OK\nG20 R14 P0 V1,2,1,2,1,2\nOK", false, nullptr, 0 },
+    { "matrix_init_values_size", "G30 L\"w\" V5,6,7\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_size, 3, "OK\nG20 R14 P0 V5,6,7\nOK", false, nullptr, 0 },
+    { "matrix_init_values_past_end", "G30 L\"w\" S2 V1,2,3,4\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_past_end, 2, "OK\nG20 R14 P0 V1,2\nOK", false, nullptr, 0 },
+    { "matrix_init_values_reshape", "G30 R0 S4 V1\nG10 R0\n", "OK", 4u, values_matrix_init_values_reshape, 4, "OK\nG20 R0 P0 V1,20,30,0\nOK", false, nullptr, 0 },
+    { "matrix_init_values_storage", "G30 L\"w\" S3 T\"Uint8\" V300,-1,7\nG10 R\"w\" E\"V\"\n", "OK", 4u, values_matrix_init_values_storage, 3, "OK\nG20 R14 P0 V255,0,7\nOK", false, nullptr, 0 },
+    { "matrix_init_values_hex", "G30 L\"w\" T\"Uint8\" V0G01ff80\nG10 R\"w\" E\"V\"\n", "OK", 4u, values_matrix_init_values_hex, 3, "OK\nG20 R14 P0 V1,255,128\nOK", false, nullptr, 0 },
+    { "matrix_write_repeat", "G20 R\"m\" P0,1 G1 V7,8\nG10 R\"m\"\n", "OK", 4u, values_matrix_write_repeat, 6, "OK\nG20 R1 P0 V10,11,7,8,7,8\nOK", false, nullptr, 0 },
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
@@ -518,10 +544,10 @@ namespace ggg_conformance {
     { "print_tab_ignored_in_values", "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8\n", "OK", 1u, values_print_tab_ignored_in_values, 8, nullptr, false, nullptr, 0 },
     { "print_space_ends_argument", "P10 V1 ,2\nP10 V3, 4\n", "OK", 1u, values_print_space_ends_argument, 2, nullptr, false, nullptr, 0 },
     { "print_tab_separates_like_comma", "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2\n", "OK", 1u, values_print_tab_separates_like_comma, 12, nullptr, false, nullptr, 0 },
-    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 46, nullptr, false, nullptr, 0 },
+    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 47, nullptr, false, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
-    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 46, nullptr, false, nullptr, 0 },
+    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 47, nullptr, false, nullptr, 0 },
     { "d6_control_catalog", "D6\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "range_incl", "P10 V1:5\n", "OK", 1u, values_range_incl, 5, nullptr, false, nullptr, 0 },
     { "range_excl", "P10 V1>5\n", "OK", 1u, values_range_excl, 4, nullptr, false, nullptr, 0 },

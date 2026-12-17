@@ -159,7 +159,7 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
 
     // Encoding is a representation concern, defaulted from the buffer's storage
     // (the C++ peer needs none); it never gates locating the buffer.
-    const encoding = state.encoding || ( buffer.storage && buffer.storage.encoding )
+    const encoding = state.encoding?.encoding || ( buffer.storage && buffer.storage.encoding )
 
     // P and S give a box, component-first: P its corner (missing axes 0), S its
     // size per axis (missing axes run to the end). The box goes out as flat runs,

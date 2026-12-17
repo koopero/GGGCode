@@ -67,6 +67,15 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
         [GGG.Storage]: ArgsBufferStorage,
         [GGG.Size]: ArgsDimension,
         [GGG.Alias]: ArgsName,
+        [GGG.Value]: {
+          description: "Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value.",
+          type: ArgType.Number,
+          format: "comma-list:number;one-or-more",
+        },
+        [GGG.Repeat]: {
+          description: "Repeat V to fill the buffer.",
+          kind: ArgumentKind.Boolean,
+        },
       },
       ...MatrixInitHooks,
     }

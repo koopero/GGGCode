@@ -39,6 +39,15 @@ namespace ggg {
           case 3: return "max";
           default: return nullptr;
         }
+      case EnumGroupIndex::Encoding:
+        switch ( value ) {
+          case 0: return "V";
+          case 4: return "0J";
+          case 8: return "0H";
+          case 23: return "0G";
+          case 24: return "0I";
+          default: return nullptr;
+        }
       default: return nullptr;
     }
   }

@@ -6,6 +6,7 @@ import PrintCommands from "../gggpx/PrintCommands"
 import { gggtxFlowCommands } from "../gggtx/gggtxCommands"
 import { GXCommands } from "../ggggx/GXCommands"
 import DocCommands from "../gggdx/DocCommands"
+import ParseData from "../ggg/ParseData"
 
 //
 // Human-authored conformance cases (cases/*.yaml). A case is one artifact wearing
@@ -184,6 +185,12 @@ export function decodeOutput( text: string ): { values: number[], statuses: stri
       if ( arg[1] === GGG.Quote || arg[1] === GGG.StringToEOL ) continue
       for ( const piece of arg.slice( 1 ).split( "," ) ) {
         if ( piece === "" ) continue
+        // Hex forms (0X, and the 0G/0I/0H/0J lists G10 E emits) go through the
+        // language's own value parser; everything else stays a plain decimal.
+        if ( /^-?0[GHIJX]/i.test( piece ) ) {
+          for ( const p of ParseData( piece )[0] ) if ( typeof p === "number" ) values.push( p )
+          continue
+        }
         const n = parseFloat( piece )
         if ( !Number.isNaN( n ) ) values.push( n )
       }

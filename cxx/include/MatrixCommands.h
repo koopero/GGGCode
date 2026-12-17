@@ -7,6 +7,8 @@
 #include "./Format.h"
 #include "./Operators.h"
 #include "./gen/CommandConvention.h"
+#include "./gen/GXRuntimeEnums.h"
+#include "./ggg/NumberOps.h"
 #include "./gen/Storage.h"
 #include "./Regions.h"
 
@@ -33,6 +35,8 @@ namespace ggg {
     bool started = false;            // first V value placed
     bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
+    bool repeat = false;             // G: tile V over the box (V after G only)
+    std::vector<Number> tile;        // V values held for G
 
     // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
     // outside the matrix gives -1).
@@ -59,6 +63,35 @@ namespace ggg {
       }
       return false;
     }
+
+    // Put one value in the next cell of the box, combined by the Q operator.
+    // False once the box is used up.
+    bool writeNext( Number value ) {
+      // P is a coordinate: values fill the box from it to the end of every
+      // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
+      if ( !started ) {
+        started = true;
+        const Index rank = (Index) reg->dim.size() > (Index) offset.size()
+          ? (Index) reg->dim.size() : (Index) offset.size();
+        coord.assign( rank > 0 ? rank : 1, 0 );
+        for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
+      } else if ( !advance() ) {
+        exhausted = true;
+        return false;
+      }
+      const Index cell = flatIndex( coord );
+      if ( cell < 0 || cell >= reg->sizeScalar() ) return true;
+      // Apply the operator: read the current cell, combine with the incoming
+      // value, write back (mirrors TS OperatorApply in MatrixWrite).
+      Number current = reg->readScalarFloat( cell, 0 );
+      Number result;
+      if ( applyOperator( op, current, value, result ) ) {
+        reg->writeScalarFloat( result, cell );
+      } else {
+        okay = 0;                    // unknown operator -> report failure
+      }
+      return true;
+    }
   public:
     MatrixWriteT() {
       name = "G20";
@@ -69,11 +102,12 @@ namespace ggg {
       addArg( Operator, "write operator (set/add/mult/...)", "",
         ArgumentKind::Enum, (Int) EnumGroupIndex::Operator );
       addArg( Value, "values to write", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( Repeat, "repeat values to size", "", ArgumentKind::Boolean );
     }
 
     void hookCommand() override {
       reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
-      op = OperatorId::Set; okay = 1;
+      op = OperatorId::Set; okay = 1; repeat = false; tile.clear();
     }
 
     void hookCode() override {
@@ -88,31 +122,13 @@ namespace ggg {
           op = operatorIdByIndex( (Int) number );
           if ( op == OperatorId::Unknown ) okay = 0;
           break;
+        case Repeat: repeat = number != Number( 0 ); break;
         case Value: {                // 'V' -- the values slot
-          if ( !reg || exhausted ) break;
-          // P is a coordinate: values fill the box from it to the end of every
-          // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
-          if ( !started ) {
-            started = true;
-            const Index rank = (Index) reg->dim.size() > (Index) offset.size()
-              ? (Index) reg->dim.size() : (Index) offset.size();
-            coord.assign( rank > 0 ? rank : 1, 0 );
-            for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
-          } else if ( !advance() ) {
-            exhausted = true;
-            break;
-          }
-          const Index cell = flatIndex( coord );
-          if ( cell < 0 || cell >= reg->sizeScalar() ) break;
-          // Apply the operator: read the current cell, combine with the incoming
-          // value, write back (mirrors TS OperatorApply in MatrixWrite).
-          Number current = reg->readScalarFloat( cell, 0 );
-          Number result;
-          if ( applyOperator( op, current, number, result ) ) {
-            reg->writeScalarFloat( result, cell );
-          } else {
-            okay = 0;                // unknown operator -> report failure
-          }
+          if ( !reg ) break;
+          // With G (given before V, as in TS) the values are held and tiled
+          // over the box at the end.
+          if ( repeat ) { tile.push_back( number ); break; }
+          if ( !exhausted ) writeNext( number );
           break;
         }
         default: break;
@@ -132,6 +148,9 @@ namespace ggg {
     }
 
     void hookFinish() override {
+      if ( reg && okay && !tile.empty() ) {
+        for ( size_t i = 0; okay && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
+      }
       if ( !reg ) machine->outputFail( (Int) GGGFail::BufferNotFound );
       else if ( okay ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BadOperator );
@@ -139,13 +158,46 @@ namespace ggg {
   };
   using MatrixWrite = MatrixWriteT<>;
 
+  // Hex-list wire encodings (ggggx.encoding): the letter after the 0 prefix,
+  // or 0 for decimal. Names come from the generated domain ("V", "0H", "0J",
+  // "0G", "0I"); anything else falls back to decimal, as in TS.
+  inline Char matrixEncodingLetter( const char *name ) {
+    if ( !name || name[0] != '0' || !name[1] || name[2] ) return 0;
+    switch ( name[1] ) {
+      case HexEncodings::HexNorm2: case HexEncodings::HexNorm1:
+      case HexEncodings::HexList2: case HexEncodings::HexList1:
+        return name[1];
+      default: return 0;
+    }
+  }
+
+  // One hex-list item, mirroring formatHexListItem in ts/ggg/Format.ts:
+  // floor( value * div ) clamped to 0..16^digits-1, lowercase, zero-padded.
+  // Bounds are tested before multiplying so Q16.16 never overflows; NaN and
+  // values at or below zero give 0.
+  template <typename N>
+  inline void appendHexListItem( String &out, N value, Char letter ) {
+    const bool wide = letter == HexEncodings::HexNorm2 || letter == HexEncodings::HexList2;
+    const bool norm = letter == HexEncodings::HexNorm2 || letter == HexEncodings::HexNorm1;
+    const long max = wide ? 255 : 15;
+    long q;
+    if ( !( value > N( 0 ) ) ) q = 0;
+    else if ( norm ) q = value >= N( 1 ) ? max : (long) NumberOps<N>::floor( value * N( (int) max ) );
+    else q = value >= N( (int) max ) ? max : (long) NumberOps<N>::floor( value );
+    if ( q < 0 ) q = 0;
+    if ( q > max ) q = max;
+    static const char digits[] = "0123456789abcdef";
+    if ( wide ) out += digits[ ( q >> 4 ) & 15 ];
+    out += digits[ q & 15 ];
+  }
+
   // Replayable output shared by G10 and G25 (mirrors MatrixReadCode in
   // ts/ggggx/MatrixRead.ts). Each region goes out in chunks of up to 128
   // values, each chunk split where a flat run would wrap an axis mid-way, as
   // one `G20 R# P<coordinate> V...` line per piece.
   template <class T>
   inline void outputReplayRegions( MachineT<T> *machine, MatrixBaseT<T> *reg,
-                                   const Regions &regions ) {
+                                   const Regions &regions, Char encoding = 0 ) {
     const Index chunk = 128;
     for ( const Region &region : regions ) {
       for ( Index chunkStart = region.start; chunkStart < region.end; chunkStart += chunk ) {
@@ -165,9 +217,17 @@ namespace ggg {
           }
           machine->output( (Char) EndArgument );
           machine->output( (Char) Value );
-          for ( Index i = pos; i < pieceEnd; i++ ) {
-            if ( i > pos ) machine->output( (Char) Comma );
-            machine->output( FormatNumber( reg->readScalarFloat( i, 0 ) ) );
+          if ( encoding ) {
+            String list( "0" );
+            list += encoding;
+            for ( Index i = pos; i < pieceEnd; i++ )
+              appendHexListItem( list, reg->readScalarFloat( i, 0 ), encoding );
+            machine->output( list );
+          } else {
+            for ( Index i = pos; i < pieceEnd; i++ ) {
+              if ( i > pos ) machine->output( (Char) Comma );
+              machine->output( FormatNumber( reg->readScalarFloat( i, 0 ) ) );
+            }
           }
           machine->output( (Char) End );
           pos = pieceEnd;
@@ -217,6 +277,26 @@ namespace ggg {
   // client can replay. P is the box's corner and S its size per axis, both
   // component-first; a missing P axis is 0 and a missing S axis runs to the
   // end of that axis.
+  // The wire encoding a matrix's storage reads out in by default (TS takes
+  // storage.encoding): a hex-list letter for the 8-bit storages, 0 (decimal)
+  // otherwise.
+  template <class T>
+  inline Char storageEncoding( MatrixBaseT<T> *reg ) {
+    const char *name = reg->storageName();
+    if ( !name ) return 0;
+    for ( Index i = 0; i < StorageDescriptorCount; i++ ) {
+      if ( String( name ) != StorageDescriptors[i].name ) continue;
+      const Char letter = StorageDescriptors[i].encoding;
+      switch ( letter ) {
+        case HexEncodings::HexNorm2: case HexEncodings::HexNorm1:
+        case HexEncodings::HexList2: case HexEncodings::HexList1:
+          return letter;
+        default: return 0;
+      }
+    }
+    return 0;
+  }
+
   template <class T = DefaultTraits>
   class MatrixReadT : public CommandTypeT<T> {
     using Base = CommandTypeT<T>;
@@ -228,6 +308,8 @@ namespace ggg {
     MatrixBaseT<T> * reg = nullptr;
     std::vector<Index> offset;
     std::vector<Index> size;
+    Char encoding = 0;               // hex-list letter from E; 0 = the storage's
+    bool hasEncoding = false;
   public:
     MatrixReadT() {
       name = "G10";
@@ -235,12 +317,14 @@ namespace ggg {
       addArg( Register, "register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
       addArg( Offset, "box corner (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      addArg( Encoding, "wire encoding (index or name); default the storage's", "", ArgumentKind::Enum,
+        (Int) EnumGroupIndex::Encoding );
       addArg( Size, "box size per axis (component-first); missing axes run to the end", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       this->addResponse( "G20", "Replayable buffer write." );
       this->addResponse( "OK", "Buffer read successfully." );
     }
 
-    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); okay = 1; }
+    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); encoding = 0; hasEncoding = false; okay = 1; }
 
     void hookCode() override {
       if ( code == Offset ) offset.clear();
@@ -252,6 +336,11 @@ namespace ggg {
         case Register: reg = machine->getRegister( (Index) number ); break;
         case Offset:   offset.push_back( (Index) number ); break;
         case Size:     size.push_back( (Index) number ); break;
+        case Encoding:
+          encoding = matrixEncodingLetter(
+            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+          hasEncoding = true;
+          break;
         default: break;
       }
     }
@@ -261,6 +350,10 @@ namespace ggg {
     void hookString() override {
       if ( code == Register )
         reg = machine->resolveRegisterByName( string );
+      else if ( code == Encoding ) {
+        encoding = matrixEncodingLetter( string.c_str() );
+        hasEncoding = true;
+      }
     }
 
     void hookFinish() override {
@@ -268,7 +361,8 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BufferNotFound );
         return;
       }
-      outputReplayRegions<T>( machine, reg, BoxRegions( reg->dim, offset, size ) );
+      outputReplayRegions<T>( machine, reg, BoxRegions( reg->dim, offset, size ),
+        hasEncoding ? encoding : storageEncoding( reg ) );
       machine->outputOK();
     }
   };
@@ -290,12 +384,16 @@ namespace ggg {
     MatrixBaseT<T> * reg = nullptr;
     std::vector<Index> offset;
     std::vector<Index> size;
+    Char encoding = 0;               // hex-list letter from E; 0 = the storage's
+    bool hasEncoding = false;
   public:
     MatrixWatchT() {
       name = "G25";
       describe( "Report what changed in a buffer since the last watch." );
       addArg( Register, "register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
+      addArg( Encoding, "wire encoding (index or name); default the storage's", "", ArgumentKind::Enum,
+        (Int) EnumGroupIndex::Encoding );
       addArg( Offset, "window corner (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       addArg( Size, "window size per axis (component-first); missing axes run to the end", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       this->addResponse( "G30", "Replayable header, on the first watch or a shape change." );
@@ -303,7 +401,7 @@ namespace ggg {
       this->addResponse( "OK", "Changes reported." );
     }
 
-    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); okay = 1; }
+    void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); encoding = 0; hasEncoding = false; okay = 1; }
 
     void hookCode() override {
       if ( code == Offset ) offset.clear();
@@ -315,6 +413,11 @@ namespace ggg {
         case Register: reg = machine->getRegister( (Index) number ); break;
         case Offset:   offset.push_back( (Index) number ); break;
         case Size:     size.push_back( (Index) number ); break;
+        case Encoding:
+          encoding = matrixEncodingLetter(
+            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+          hasEncoding = true;
+          break;
         default: break;
       }
     }
@@ -322,6 +425,10 @@ namespace ggg {
     void hookString() override {
       if ( code == Register )
         reg = machine->resolveRegisterByName( string );
+      else if ( code == Encoding ) {
+        encoding = matrixEncodingLetter( string.c_str() );
+        hasEncoding = true;
+      }
     }
 
     void hookFinish() override {
@@ -347,7 +454,7 @@ namespace ggg {
       for ( const Region &window : windows ) RegionsClip( reg->dirty, window, report );
       for ( const Region &window : windows ) reg->dirty = RegionsSubtract( reg->dirty, window );
 
-      outputReplayRegions<T>( machine, reg, report );
+      outputReplayRegions<T>( machine, reg, report, hasEncoding ? encoding : storageEncoding( reg ) );
       machine->outputOK();
     }
   };
@@ -477,6 +584,9 @@ namespace ggg {
     std::vector<Index> dims;
     const StorageDescriptor * storage = nullptr;
     bool badStorage = false;
+    std::vector<typename T::Number> values; // V: written from cell 0 after the reshape
+    bool hasValues = false;
+    bool repeat = false;                    // G: tile V over the whole buffer
   public:
     MatrixInitT() {
       name = "G30";
@@ -486,12 +596,16 @@ namespace ggg {
       addArg( Storage, "storage type", "", ArgumentKind::Enum, (Int) EnumGroupIndex::Storage );
       addArg( Size, "dimensions (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       addArg( Alias, "buffer name", "", ArgumentKind::String );
+      addArg( Value, "values to write from the first cell; with no S, a new buffer takes one cell per value",
+        "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( Repeat, "repeat V to fill the buffer", "", ArgumentKind::Boolean );
     }
 
     void hookCommand() override {
       byName = false; selectName.clear(); selectIndex = -1;
       newName.clear(); hasNewName = false; dims.clear();
       storage = nullptr; badStorage = false; okay = 1;
+      values.clear(); hasValues = false; repeat = false;
     }
 
     void hookCode() override {
@@ -512,6 +626,9 @@ namespace ggg {
           storage = storageByIndex( (Index) number );
           badStorage = !storage;
           break;
+        // V is held until the end, so its place on the line doesn't matter.
+        case Value: values.push_back( number ); hasValues = true; break;
+        case Repeat: repeat = number != Number( 0 ); break;
         default: break;
       }
     }
@@ -537,6 +654,9 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::LimitExceeded, "unknown storage" );
         return;
       }
+
+      // With no S, a new buffer is as long as its V.
+      if ( !reg && dims.empty() && hasValues ) dims.push_back( (Index) values.size() );
 
       // The requested shape: a missing axis keeps the current extent.
       DimType dim;
@@ -605,6 +725,15 @@ namespace ggg {
       }
 
       if ( hasNewName && reg->name != newName ) registers->setItemName( reg, newName );
+
+      // The same write as `G20 R<buffer> V...` (G1 to tile), after the
+      // reshape: from cell 0 in flat order, which is G20's walk from P0.
+      if ( hasValues ) {
+        const Index cells = reg->sizeScalar();
+        const Index count = (Index) values.size();
+        for ( Index i = 0; i < cells && ( repeat || i < count ); i++ )
+          reg->writeScalarFloat( values[ i % count ], i );
+      }
       machine->outputOK();
     }
   };

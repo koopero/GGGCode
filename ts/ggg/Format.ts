@@ -14,7 +14,7 @@ function formatHexListItem( num, digits:number = 2, div:number = 1 ) {
   }
   num = floor( num * div )
   const max = Math.pow( 16, digits ) - 1
-  num = num < 0 ? 0 : num > max ? max : num
+  num = !( num > 0 ) ? 0 : num > max ? max : num   // NaN and negatives give 0
   return num.toString(16).padStart( digits, "0" )
 }
 

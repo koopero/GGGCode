@@ -114,6 +114,9 @@ export enum GGGFail {
   LimitExceeded = 9,
   // A T21 jump named a label its block does not have.
   LabelNotFound = 10,
+  // A command broke while running (in TypeScript, one of its hooks threw):
+  // that line fails and the run goes on with the next.
+  CommandFailed = 11,
 }
 
 export type CommandArgDescribed = {
