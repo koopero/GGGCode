@@ -1,0 +1,437 @@
+# Map (ggggx G42): look each source value up in a TABLE register and write the
+# result into the destination cell at the same coordinate. G40 moves values
+# between coordinates and G41 combines neighbours; G42 changes a value according
+# to what it is (thresholds, curves, palettes, rule tables). These run against
+# the shared fixtures: "r" = [10,20,30] is the usual table, "i" = [2,0,1] a 1-D
+# index source with "kx" ([3], zeroed) as its destination, "bs" = 3x3 [1..9]
+# into "bd" (zeroed 3x3), "m" = 2x3 [10..15] as a 2-channel table, and "cs"/"cd"
+# a zeroed 2x3 channel source/destination. Each case maps, then reads back with
+# G10.
+#
+# Arguments:
+#   R / W   source / destination register. The source MAY be the destination:
+#           each cell is read before it is written, so an in-place map is safe
+#           (unlike G40 and G41, which refuse it).
+#   M       table register: D channel axes (or none), then T lookup axes.
+#   T       lookup rank K: how many lookup axes the table has (default 1), so
+#           how many source values make one table position. T2 is a 2-D table
+#           indexed by two values, T3 a 3-D one, and so on.
+#   V       domain, as lo,hi pairs, one per lookup axis; the last pair
+#           continues, like F and E. On axis k a value v reads table position
+#           x = (v - lo) / (hi - lo) * (N - 1), where N is that axis's size.
+#           Omitted, the domain is 0,N-1, so a value is its own table index.
+#           hi < lo runs the table backwards.
+#   F       filter per lookup axis (continue-last), as in G40 but only the
+#           point filters: 0 linear (default) interpolates between neighbouring
+#           cells -- bilinear on a 2-D table -- so whole-number positions read
+#           cells exactly; 1 nearest takes the cell at or below x (floor -- the
+#           sampler's rule), which makes the table a step function.
+#   E       edge per lookup axis (continue-last), as in G40, for positions off
+#           the table: 0 loop / 1 hold (DEFAULT here, unlike G40's loop) /
+#           2 mirror / 3 zero (reads 0).
+#   D       leading channel axes of the destination, as in G40/G41 (default 0).
+#   P / S   destination region offset / size; cells outside are untouched.
+#   Q       operator combining the looked-up value into the destination cell.
+#
+# Channels. The destination has C channels (product of its first D dims) and a
+# spatial shape (the rest). The source must end in that same spatial shape; any
+# axes before it are its channels, S of them. The table is either rank K (no
+# channel axes: shared by every channel) or rank D+K with its first D dims
+# equal to the destination's channel dims (one table per channel). Then:
+#   S == K      one set of K values makes the position for every channel: with
+#               a channel table this is palette expansion (index -> RGB).
+#   S == C*K    channel c reads its own K values, source channels c*K to
+#               c*K+K-1 (per-channel curves at K = 1).
+#   otherwise   BlitFailed.
+# Source value k always indexes lookup axis k (axis 0 innermost, as in every
+# buffer).
+#
+# Fails with BufferNotFound for a missing register, and BlitFailed when the map
+# cannot run: the table is the destination, T is below 1, the spatial shapes
+# differ, the channel counts don't fit the rules above, the table rank is
+# neither K nor D+K, V has an odd count or more pairs than lookup axes, lo == hi
+# on an axis of more than one cell, a fold filter (mean/min/max/add) is given
+# on any axis, D is out of range, or Q is unknown.
+#
+# Decided with review: hold is the default edge (values clamp where coordinates
+# tile); nearest uses floor, from the shared sampler, rather than rounding; the
+# lookup rank is an explicit argument (T), never guessed from the table's
+# shape, so a rank-1 table stays shared under D1 and existing programs keep
+# their meaning.
+#
+# Multi-axis cases also use "t3" ([2,3,3], a 2-channel 3x3 table: channel 0 is
+# 1+x+3y like "bs", channel 1 ten times that) and "q" ([4,3], a zeroed
+# 4-channel source).
+#
+# The motivating program is Game of Life (example/life.gggx): with the ring
+# kernel's centre weight set to 9, one G41 gives count + 9*state (0..17), and
+#   G42 R"count" W"state" M"rule"
+# with an 18-cell rule table (1 at 3, 11 and 12) replaces the five-command rule
+# step. It needs G30 to make the table, which C++ lacks, so it lives in the
+# example rather than here.
+
+- name: map_index
+  description: "With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30]."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"i" W"kx" M"r"
+    G10 R"kx"
+  values: [ 30, 10, 20 ]
+
+- name: map_domain_linear
+  description: "V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9
+    G10 R"bd"
+  values: [ 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30 ]
+
+- name: map_domain_reversed
+  description: "A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V9,1
+    G10 R"bd"
+  values: [ 30, 27.5, 25, 22.5, 20, 17.5, 15, 12.5, 10 ]
+
+- name: map_nearest_steps
+  description: "Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9 F1
+    G10 R"bd"
+  values: [ 10, 10, 10, 10, 20, 20, 20, 20, 30 ]
+
+- name: map_fractional_index
+  description: "A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G20 R"kx" V0.5,1.25,2
+    G42 R"kx" W"kx" M"r"
+    G10 R"kx"
+  values: [ 15, 22.5, 30 ]
+
+- name: map_edge_hold_default
+  description: "Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r"
+    G10 R"bd"
+  values: [ 20, 30, 30, 30, 30, 30, 30, 30, 30 ]
+
+- name: map_edge_loop
+  description: "The loop edge (E0) wraps a value around the table: the index is the value mod 3."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E0
+    G10 R"bd"
+  values: [ 20, 30, 10, 20, 30, 10, 20, 30, 10 ]
+
+- name: map_edge_by_name
+  description: "Edges also go by name, as in G40: E\"loop\" is the same as E0."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E"loop"
+    G10 R"bd"
+  values: [ 20, 30, 10, 20, 30, 10, 20, 30, 10 ]
+
+- name: map_edge_mirror
+  description: "The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E2
+    G10 R"bd"
+  values: [ 20, 30, 30, 20, 10, 10, 20, 30, 30 ]
+
+- name: map_edge_zero
+  description: "The zero edge (E3) reads 0 for a value off the table."
+  needs: [ ggggx ]
+  tags: [ map, edge ]
+  program: |
+    G42 R"bs" W"bd" M"r" E3
+    G10 R"bd"
+  values: [ 20, 30, 0, 0, 0, 0, 0, 0, 0 ]
+
+- name: map_in_place
+  description: "The source may be the destination: each cell is read before it is written."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bs" M"r" V1,9 F1
+    G10 R"bs"
+  values: [ 10, 10, 10, 10, 20, 20, 20, 20, 30 ]
+
+- name: map_palette
+  description: "A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15)."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G42 R"i" W"cd" M"m" D1
+    G10 R"cd"
+  values: [ 14, 15, 10, 11, 12, 13 ]
+
+- name: map_per_channel
+  description: "When the source has as many channels as the destination, channel c looks up source channel c in table row c."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G20 R"cs" V0,2,1,1,2,0
+    G42 R"cs" W"cd" M"m" D1
+    G10 R"cd"
+  values: [ 10, 15, 12, 13, 14, 11 ]
+
+- name: map_shared_table
+  description: "A rank-1 table is shared by every channel: each channel of cs looks up the same r."
+  needs: [ ggggx ]
+  tags: [ map, channels ]
+  program: |
+    G20 R"cs" V0,2,1,1,2,0
+    G42 R"cs" W"cd" M"r" D1
+    G10 R"cd"
+  values: [ 10, 30, 20, 20, 30, 10 ]
+
+- name: map_region
+  description: "P and S limit the destination region; cells outside it are left as they were."
+  needs: [ ggggx ]
+  tags: [ map ]
+  program: |
+    G42 R"bs" W"bd" M"r" V1,9 P1,1 S1,1
+    G10 R"bd"
+  values: [ 0, 0, 0, 0, 20, 0, 0, 0, 0 ]
+
+- name: map_operator_add
+  description: "Q combines the looked-up value into the destination cell: Q\"add\" adds each step to the 100 already there."
+  needs: [ ggggx ]
+  tags: [ map, operator ]
+  program: |
+    G20 R"bd" V100,100,100,100,100,100,100,100,100
+    G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+    G10 R"bd"
+  values: [ 110, 110, 110, 110, 120, 120, 120, 120, 130 ]
+
+- name: map_2d_index
+  description: "T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G20 R"cs" V0,0,2,1,1,2
+    G42 R"cs" W"kx" M"bs" T2
+    G10 R"kx"
+  values: [ 1, 6, 8 ]
+
+- name: map_2d_bilinear
+  description: "The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G20 R"cs" V0.5,0,0.5,0.5,2,1.5
+    G42 R"cs" W"kx" M"bs" T2
+    G10 R"kx"
+  values: [ 1.5, 3, 7.5 ]
+
+- name: map_2d_domain_per_axis
+  description: "V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2)."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G20 R"cs" V0,0,1,1,0.5,2
+    G42 R"cs" W"kx" M"bs" T2 V0,1,0,2
+    G10 R"kx"
+  values: [ 1, 6, 8 ]
+
+- name: map_2d_domain_continues
+  description: "A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G20 R"cs" V0,0,1,0.5,0.5,1
+    G42 R"cs" W"kx" M"bs" T2 V0,1
+    G10 R"kx"
+  values: [ 1, 6, 8 ]
+
+- name: map_2d_filter_per_axis
+  description: "F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G20 R"cs" V0.5,1.5,1.5,0.5,0,2.9
+    G42 R"cs" W"kx" M"bs" T2 F0,1
+    G10 R"kx"
+  values: [ 4.5, 2.5, 7 ]
+
+- name: map_2d_edge_per_axis
+  description: "E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, edge ]
+  program: |
+    G20 R"cs" V3,0,0,5,1,-1
+    G42 R"cs" W"kx" M"bs" T2 E3,1
+    G10 R"kx"
+  values: [ 0, 7, 2 ]
+
+- name: map_2d_channel_table
+  description: "One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v)."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, channels ]
+  program: |
+    G20 R"cs" V0,0,2,1,1,2
+    G42 R"cs" W"cd" M"t3" T2 D1
+    G10 R"cd"
+  values: [ 1, 10, 6, 60, 8, 80 ]
+
+- name: map_2d_per_channel
+  description: "With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, channels ]
+  program: |
+    G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+    G42 R"q" W"cd" M"bs" T2 D1
+    G10 R"cd"
+  values: [ 1, 9, 2, 4, 6, 8 ]
+
+- name: map_3d_trilinear
+  description: "T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis ]
+  program: |
+    G42 R"bs" W"kx" M"t3" T3 V1,9
+    G10 R"kx"
+  values: [ 2.75, 25.15625, 67.8125 ]
+
+- name: map_missing_table
+  description: "A table register that does not exist fails with BufferNotFound."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"nope\""
+  values: []
+
+- name: map_table_is_destination
+  description: "The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"r\" M\"r\""
+  values: []
+
+- name: map_shape_mismatch
+  description: "The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"bd\" M\"r\""
+  values: []
+
+- name: map_channel_mismatch
+  description: "A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, channels, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"cd\" M\"r\" D1"
+  values: []
+
+- name: map_table_rank
+  description: "A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"m\""
+  values: []
+
+- name: map_bad_domain
+  description: "V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" V1
+    G42 R"bs" W"bd" M"r" V5,5
+  values: []
+
+- name: map_fold_filter
+  description: "Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" F"mean"
+    G42 R"bs" W"bd" M"r" F4
+  values: []
+
+- name: map_dimension_out_of_range
+  description: "A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41."
+  needs: [ ggggx ]
+  tags: [ map, failure ]
+  status: "OZ"
+  program: |
+    G42 R"bs" W"bd" M"r" D3
+    G42 R"bs" W"bd" M"r" D-1
+  values: []
+
+- name: map_unknown_operator
+  description: "An unpublished Q operator fails with BlitFailed instead of falling back to set."
+  needs: [ ggggx ]
+  tags: [ map, operator, failure ]
+  status: "OZ"
+  program: "G42 R\"bs\" W\"bd\" M\"r\" Q999"
+  values: []
+
+
+- name: map_lookup_rank_zero
+  description: "T must be at least 1: T0 fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"kx\" M\"r\" T0"
+  values: []
+
+- name: map_lookup_rank_too_high
+  description: "A table must have T lookup axes: the 1-D r cannot be read as a 2-D table."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: "G42 R\"cs\" W\"kx\" M\"r\" T2"
+  values: []
+
+- name: map_lookup_rank_source
+  description: "A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: "G42 R\"i\" W\"kx\" M\"bs\" T2"
+  values: []
+
+- name: map_domain_pairs
+  description: "V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: |
+    G42 R"cs" W"kx" M"bs" T2 V0,1,2
+    G42 R"i" W"kx" M"r" V0,2,0,2
+  values: []
+
+- name: map_domain_empty_axis
+  description: "A pair with lo == hi fails on any axis of more than one cell, here the second."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,2,5,5"
+  values: []
+
+- name: map_fold_filter_per_axis
+  description: "A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis."
+  needs: [ ggggx ]
+  tags: [ map, multi-axis, failure ]
+  status: "OZ"
+  program: "G42 R\"cs\" W\"kx\" M\"bs\" T2 F0,2"
+  values: []

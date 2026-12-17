@@ -5,7 +5,7 @@ import { FIXTURES } from "./conformance"
 // Renders a case's data as a self-contained SVG so the docs *show* what GGGCode
 // does instead of flattening it to a number list. Three renderers, chosen by tag:
 //
-//   blit                      -> source grid -> result grid (colour-coded cells),
+//   blit|convolve             -> source grid -> result grid (colour-coded cells),
 //                                so flips/rotations/transposes read at a glance
 //   ranges|multiaxis|lists    -> a number strip (dots on a line), so the spacing
 //                                of stepped/divided sweeps is visible
@@ -71,7 +71,7 @@ function label( text: string, x: number, y: number ): string {
   return `<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="#555">${text}</text>\n`
 }
 
-function renderBlit( c: Case ): Visual {
+function renderBlit( c: Case, kind: string ): Visual {
   const block = 3 * CELL                    // 108
   const arrow = 44
   const ox1 = 12, ox2 = ox1 + block + arrow
@@ -84,7 +84,7 @@ function renderBlit( c: Case ): Visual {
   const ax = ox1 + block + 8, bx = ox2 - 8
   body += `<line x1="${ax}" y1="${midY}" x2="${bx}" y2="${midY}" stroke="#555" stroke-width="2"/>\n`
   body += `<path d="M${bx} ${midY} l-8 -5 v10 z" fill="#555"/>\n`
-  return { filename: `${c.name}.svg`, svg: svgDoc( w, h, body ), alt: `${c.name}: blit source to result` }
+  return { filename: `${c.name}.svg`, svg: svgDoc( w, h, body ), alt: `${c.name}: ${kind} source to result` }
 }
 
 function renderStrip( c: Case ): Visual {
@@ -128,7 +128,10 @@ function renderSwatches( c: Case ): Visual {
 // Choose a renderer by tag (first match wins); null = no meaningful visual.
 export function visualFor( c: Case ): Visual | null {
   const t = c.tags
-  if ( t.includes( "blit" ) && c.values.length === 9 ) return renderBlit( c )
+  if ( c.values.length === 9 ) {
+    if ( t.includes( "blit" ) ) return renderBlit( c, "blit" )
+    if ( t.includes( "convolve" ) ) return renderBlit( c, "convolve" )
+  }
   if ( t.includes( "hex" ) || t.includes( "normalized" ) ) return renderSwatches( c )
   if ( t.includes( "ranges" ) || t.includes( "multiaxis" ) || t.includes( "lists" ) ) {
     if ( c.values.length ) return renderStrip( c )

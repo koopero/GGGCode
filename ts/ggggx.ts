@@ -15,3 +15,5 @@ export type { MatrixSpec, MatrixKey, RemoteMatricesMap, RemoteMatricesOptions, P
 export * from "./ggggx/Domains"
 export { BlitModes } from "./ggggx/Blit"
 export { FilterList, EdgeList } from "./ggggx/Sample"
+export { Convolve, ConvolveModes } from "./ggggx/Convolve"
+export { MapTable } from "./ggggx/Map"

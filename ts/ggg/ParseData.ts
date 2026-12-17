@@ -3,7 +3,10 @@ import { HexModifiers, HexModifier } from "./hexlist"
 
 
 const hexPrefixCodes = HexEncodings.HexList1 + HexEncodings.HexList2 + HexEncodings.HexNorm1 + HexEncodings.HexNorm2 + HexEncodings.HexNumber
-const hexNumberPattern = `^0[${hexPrefixCodes}][0-9a-f]+`
+// A leading sign negates every value the hex token carries ("-0I5A" is -5,-10).
+// Without it the sign fell to the decimal match, which read "-0" and left the
+// prefix letter to start a new argument ("V-0X1F" became V0 then X1 and F).
+const hexNumberPattern = `^([+-]?)0[${hexPrefixCodes}][0-9a-f]+`
 const hexNumber = new RegExp( hexNumberPattern, "i" )
 // The `\.\d+` alternative accepts a leading decimal point (".5" is 0.5). Without
 // it a number had to start with a digit, so ".5" matched nothing at all and was
@@ -21,7 +24,7 @@ const unitaryPattern = new RegExp( `^([+-]?)([${Object.values(UnitaryNames).map(
 const signedUnicode = /^([+-])(.)/u
 // "0X" with no hex digits after it is not a number; consume it and yield nothing
 // rather than falling through to the decimal match and producing a bare 0.
-const hexPrefixEmpty = new RegExp( `^0[${hexPrefixCodes}]`, "i" )
+const hexPrefixEmpty = new RegExp( `^[+-]?0[${hexPrefixCodes}]`, "i" )
 const unitaryMap: Record<string, number> = {}
 for ( const [name, value] of Object.entries(UnitaryValues) ) {
   unitaryMap[name] = value
@@ -31,8 +34,11 @@ for ( const [name, value] of Object.entries(UnitaryValues) ) {
 
 const hexDigitReg = /[0-9a-fA-F]/g
 
-function parseHexList( str:string, hexConfig:HexModifier, pushNumber:( num:number, encoding:string, finish:boolean ) => void ) : void {
-  const { digits, div, encoding } = hexConfig
+// A negated value is pushed with no encoding: the hex formats cannot write a
+// sign, so it formats back out as a plain decimal.
+function parseHexList( str:string, hexConfig:HexModifier, negative:boolean, pushNumber:( num:number, encoding:string, finish:boolean ) => void ) : void {
+  const { digits, div } = hexConfig
+  const encoding = negative ? "" : hexConfig.encoding
 
   let accum = ""
   let count = 0
@@ -41,7 +47,7 @@ function parseHexList( str:string, hexConfig:HexModifier, pushNumber:( num:numbe
     count += 1
     if ( count == digits ) {
       const value = parseInt( accum, 16 ) / div
-      pushNumber( value, encoding, true )
+      pushNumber( negative ? -value : value, encoding, true )
       accum = ""
       count = 0
     }
@@ -282,6 +288,14 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
   }
 
   while( str ) {
+    // Whitespace other than a space is ignored inside the value stream, as in
+    // the C++ parser: "V1,\t2" is 1,2 (a tab ended the value, the next
+    // separator or digit continues the list). A space still ends the argument
+    // -- it is EndArgument in the output format too.
+    while ( str && ( str[0] == "\t" || str[0] == "\r" || str[0] == "\v" || str[0] == "\f" ) )
+      str = str.substring( 1 )
+    if ( !str ) break
+
     let match:RegExpMatchArray|null = null
 
     const unicode = (str.match( /^./u ) || [""])[0].codePointAt(0) || 0
@@ -338,16 +352,17 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
     } else if ( ( match = str.match( hexNumber ) ) ) {
       // Hex number
-      const hexMatch = match[0]
+      const negative = match[1] === "-"
+      const hexMatch = match[0].substring( match[1].length )
       const hexData = hexMatch.substring(2)
       const hexModCode = CasedString(hexMatch[1])
       const hexConfig = HexModifiers[ hexModCode ]
 
       if ( hexConfig ) {
-        parseHexList( hexData, hexConfig, pushNumber )
+        parseHexList( hexData, hexConfig, negative, pushNumber )
       } else {
         const value = parseInt( hexData, 16 )
-        pushNumber( value, HexEncodings.HexNumber, false )
+        pushNumber( negative ? -value : value, negative ? "" : HexEncodings.HexNumber, false )
       }
     } else if ( ( match = str.match( hexPrefixEmpty ) ) ) {
       // Matched but pushes no value: an empty hex prefix is not a number.
@@ -367,13 +382,16 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const tail = str[0]
       // A `]` with no value before it closes the open subscript: straight after
       // another one closed ($a[$b[0]]) or after a trailing symbol ($r[1:]).
-      // Straight after a subscript closed, a comma carries the list on ($r[0],7).
       if ( tail == GGG.SubscriptEnd && subscriptStack.length ) {
         str = str.substring(1)
         closeSubscript()
         continue
       }
-      if ( afterSubscript && tail == GGG.Comma ) {
+      // A comma with no value before it carries the list on: straight after a
+      // subscript closed ($r[0],7), after a trailing symbol ("1:,2"), or as an
+      // empty item (",1", "1,,2"). An empty item yields nothing; it used to stop
+      // the parse, silently dropping every value after it ("V1,,2" gave just 1).
+      if ( tail == GGG.Comma ) {
         afterSubscript = false
         finishExpression()
         str = str.substring(1)
@@ -393,19 +411,29 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
         pushSymbol( tail )
         continue
       }
-      // Allow consecutive symbols (e.g. ":/3" — open range with count)
-      // by injecting NaN for the missing number before consuming the symbol.
-      // A symbol with no number before it ("$m[:|1]") counts as consecutive.
-      if ( ( numbers.length > 0 || symbols.length > 0 ) && (
+      // A symbol with no number before it gets a blank number slot injected
+      // ("$m[:|1]", or a leading ":" in "V:2"), so the symbol routing stays
+      // aligned and the blank resolves like any omitted component (a blank
+      // start counts as 0). The slot used to require a number or symbol
+      // already in flight, so a symbol at the very start of a value ended the
+      // parse and dropped the rest of the line ("V:2" yielded nothing).
+      if (
         tail == GGG.Range ||
         tail == GGG.Uninclusive ||
         tail == GGG.Multiplier ||
         tail == GGG.Count ||
         tail == GGG.NextAxis
-      )) {
+      ) {
         pushNumber( NaN, "", false )
         str = str.substring(1)
         pushSymbol( tail )
+        continue
+      }
+      // A sign with no value after it signs nothing: drop it and carry on, as
+      // the C++ parser does ("V-:2" is the blank-start range 0..2, "V-,2" is
+      // 2). It used to end the parse, dropping the rest of the line.
+      if ( tail == "-" || tail == "+" ) {
+        str = str.substring(1)
         continue
       }
       break
@@ -438,7 +466,15 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       tail == GGG.Count ||
       tail == GGG.NextAxis
     ) {
-      // Meaningful seperator
+      // Meaningful seperator. A symbol that opens a subscript ("$m[:2]") gets
+      // a blank slot first: the value after it is the range's end, not a lone
+      // number with the ":" lost ($m[:2] would read the bare index 2). The
+      // blank belongs to the subscript's fresh buffer; at top level a symbol
+      // with nothing in flight still just separates, so a flushed hex list's
+      // bound ("0G0A:5") keeps the number after the ":" standalone.
+      if ( subscriptStack.length && !numbers.length && !symbols.length ) {
+        pushNumber( NaN, "", false )
+      }
       str = str.substring(1)
       pushSymbol( tail )
       continue

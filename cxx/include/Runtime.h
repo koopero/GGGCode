@@ -8,6 +8,8 @@
 #if GGGGX_ENABLE
 #include "./MatrixCommands.h"
 #include "./Blit.h"
+#include "./Convolve.h"
+#include "./Map.h"
 #endif
 #if GGGTX_ENABLE
 #include "./FlowCommands.h"
@@ -31,6 +33,8 @@ namespace ggg {
     machine->addCommand( new MatrixReadT<T>() );
     machine->addCommand( new MatrixWriteT<T>() );
     machine->addCommand( new MatrixBlitT<T>() );
+    machine->addCommand( new MatrixConvolveT<T>() );
+    machine->addCommand( new MatrixMapT<T>() );
     machine->addCommand( new MatrixWatchT<T>() );
     #endif
 

@@ -58,6 +58,7 @@ A range lazily expands into values:
 | --- | --- |
 | `1:5` | Inclusive: `1,2,3,4,5`. |
 | `1>5` | End-exclusive: `1,2,3,4`. |
+| `:5` | Blank start counts as 0: `0,1,2`. |
 | `0:10/5` | Five points: `0,2.5,5,7.5,10`. |
 | `0:10:2` | Step by two: `0,2,4,6,8,10`. |
 | `5*3` | Multiply the resolved value: `15`. |
@@ -144,6 +145,11 @@ belong to the block they appear in.
 | `0G` | two hex digits | Raw list: `0G5A3B` → `90,59`. |
 | `0J` | one hex digit | Normalized list: `0J8` → `8/15`. |
 | `0H` | two hex digits | Normalized list: `0H80` → `128/255`. |
+
+Prefixes and digits are case-insensitive: `0x1f` is `0X1F`. A leading sign
+negates every value the token carries: `-0X1F` → `-31`, `-0I5A` → `-5,-10`,
+`-0H80` → `-128/255`. A negated value has no hex form, so it formats back out
+as a decimal.
 
 ### Unitary constant and Unicode literal
 
@@ -262,7 +268,7 @@ GGGCode is CommonJS-compatible and provides conditional browser exports.
 | --- | --- |
 | `gggcode` | Parsers, formatter, `Machine`, `Runner`, `NamedList`, protocol/enum domains, and storage helpers. |
 | `gggcode/ggg` | Core `Machine`, `NamedList`, and enum repository. |
-| `gggcode/ggggx` | `Matrix`, `Sample`, `GXContext`, `SavePNG`, blit/filter/edge domains. |
+| `gggcode/ggggx` | `Matrix`, `Sample`, `GXContext`, `SavePNG`, `Convolve`, blit/filter/edge/convolve domains. |
 | `gggcode/math` | Common scalar/vector math helpers. |
 | `gggcode/SavePNG` | PNG encoder. |
 | `gggcode/LoadPNG` | Node PNG decoder. |

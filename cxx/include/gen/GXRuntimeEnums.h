@@ -31,6 +31,14 @@ namespace ggg {
           case 3: return "zero";
           default: return nullptr;
         }
+      case EnumGroupIndex::ConvolveMode:
+        switch ( value ) {
+          case 0: return "add";
+          case 1: return "normalized";
+          case 2: return "min";
+          case 3: return "max";
+          default: return nullptr;
+        }
       default: return nullptr;
     }
   }

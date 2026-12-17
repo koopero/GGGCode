@@ -187,12 +187,18 @@ namespace ggg {
       }
       case OperatorId::Trunc:
         out = guard( N( static_cast<long>( a ) ) ); return true;
-      case OperatorId::Rand:
-        out = guard( N::fromRatio(
-          static_cast<Wide>( std::rand() ),
-          static_cast<Wide>( RAND_MAX ) + 1
-        ) );
+      case OperatorId::Rand: {
+        // floor( rand * Scale / ( RAND_MAX + 1 ) ), in [0, 1) like the float
+        // path. Done in uint64: RAND_MAX + 1 overflows a 32-bit Wide, and so
+        // can rand * Scale (fromRatio's numerator); fromRatio also rounds to
+        // nearest, which could yield exactly 1.
+        const std::uint64_t r = static_cast<std::uint64_t>( std::rand() );
+        const std::uint64_t span = static_cast<std::uint64_t>( RAND_MAX ) + 1;
+        out = guard( N::fromRaw( static_cast<Wide>(
+          r * static_cast<std::uint64_t>( Scale ) / span
+        ) ) );
         return true;
+      }
       case OperatorId::And: out = boolOf( a != 0 && b != 0 ); return true;
       case OperatorId::Or:  out = boolOf( a != 0 || b != 0 ); return true;
       case OperatorId::Xor:

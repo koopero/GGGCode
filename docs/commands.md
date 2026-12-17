@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +147 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +174 more
 
 ### P13
 
@@ -145,7 +145,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +45 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +87 more
 
 ### G13
 
@@ -175,7 +175,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_coord](cases.md#matrix_write_coord), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), +20 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +49 more
 
 ### G25
 
@@ -232,7 +232,50 @@ Arguments:
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero. |
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +21 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +23 more
+
+### G41
+
+Convolve (correlate) a buffer with a kernel buffer.
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `ggggx.register` |  | buffer specifier |
+| `W` | `reference` | `ggggx.register` |  | Destination buffer (index or name); must differ from the source and kernel. |
+| `M` | `reference` | `ggggx.register` |  | Kernel buffer (index or name); its dims are the kernel size per spatial axis. |
+| `T` | `enum` | `ggggx.convolve` |  | Mode: add (default) / normalized / min / max (index or name). |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Kernel anchor per axis: the kernel cell over each destination cell (default floor(size/2)). |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
+| `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
+| `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
+| `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part). |
+
+Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +16 more
+
+### G42
+
+Map each source value through a lookup table buffer.
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `ggggx.register` |  | buffer specifier |
+| `W` | `reference` | `ggggx.register` |  | Destination buffer (index or name); may be the source, must differ from the table. |
+| `M` | `reference` | `ggggx.register` |  | Table buffer (index or name): D channel axes (or none), then T lookup axes. |
+| `T` | `number` |  |  | Lookup rank: how many lookup axes the table has, so how many source values make one position (default 1). |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Domain lo,hi per lookup axis (continue-last): the source values that land on the first and last table cells (default 0,N-1). |
+| `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-lookup-axis filter (list, continue-last): 0 linear (default) / 1 nearest (the cell at or below); fold filters are refused. |
+| `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-lookup-axis edge for values off the table (list, continue-last): 0 loop / 1 hold (default) / 2 mirror / 3 zero. |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
+| `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
+| `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
+
+Examples: [map_index](cases.md#map_index), [map_domain_linear](cases.md#map_domain_linear), [map_domain_reversed](cases.md#map_domain_reversed), [map_nearest_steps](cases.md#map_nearest_steps), [map_fractional_index](cases.md#map_fractional_index), [map_edge_hold_default](cases.md#map_edge_hold_default), [map_edge_loop](cases.md#map_edge_loop), [map_edge_by_name](cases.md#map_edge_by_name), +32 more
 
 ## gggdx — protocol self-description
 

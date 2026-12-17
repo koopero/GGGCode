@@ -17,15 +17,6 @@
 - `G1` MatrixList answers with one replayable `G30` header per buffer (index,
   name, size, storage) instead of a comment line, so a client can read the
   list or run it to recreate the buffers.
-- Labels and jumps inside blocks, in both engines. `T20 L"x"` marks a place in
-  the running block; `T21 R"x"` jumps to it, forward or back, and takes the
-  same `A`/`Y`/`N` conditions as `T9`, so a conditional jump back is a loop. A
-  block is a procedure run, the half of a conditional that ran, one iteration
-  pass or one async fire. Only the block's own labels are targets, never one
-  inside a nested block, and the first match wins. Outside a block both fail
-  with `F4`; a missing label fails with the new `LabelNotFound` (`F10`). Jump
-  loops count against the work budget like any machine work; lines passed
-  over on the way to a label are free.
 
 ### Changed
 
@@ -42,9 +33,6 @@
 
 ### Fixed
 
-- The C++ work budget counted callback queue items (iteration register
-  writes) as well as lines, so it could trip earlier than TS. It now counts
-  lines only, as TS does.
 - `G10` read-backs (and `G25` reports) of a 2-D or larger buffer replayed
   into the wrong cells whenever a line's `P` was above 0, which included
   every 128-value chunk after the first. `G20` reads `P` as a coordinate, so
@@ -54,6 +42,174 @@
   renamed whatever buffer it addressed.
 - `RegionsAdd` dropped regions after a merge, and could lose the start of a
   region it merged into.
+
+## 0.6.0 — 2026-12-16
+
+GGGCode 0.6.0 adds `G42` MatrixMap, a lookup-table command with one or more
+lookup axes, in both engines. It also fixes eight bugs. Two of them change
+output for existing programs. `G40` now interpolates and pools correctly
+along two or more axes, so 2-D linear and mean results differ from 0.5.
+Some malformed input that used to be dropped, or read differently by the two
+engines, now parses the same way in both; six of the fixes are of this kind.
+
+### Added
+
+- `G42` MatrixMap, in both engines: look each source value up in a table
+  register and write the result at the same coordinate -- thresholds,
+  curves, palettes and rule tables. `T` sets how many lookup axes the table
+  has (default 1), so `T2` reads a 2-D table at a position made of two source
+  values and `T3` a 3-D one. `V` maps value ranges onto the table, one
+  `lo,hi` pair per lookup axis (default: a value is its own index); `F` is
+  linear (default; bilinear and trilinear on 2-D and 3-D tables) or nearest
+  (the cell at or below), and `E` handles values off the table, with hold as
+  the default; both are per lookup axis. A table may have one block per
+  destination channel: one source position then reads every channel (a
+  palette), and a source with a position per channel reads each channel at
+  its own. The source may be the destination. The Game of Life example now
+  runs one `G41` and one `G42` per generation instead of seven commands.
+
+### Fixed
+
+- `G40` interpolated or pooled wrongly whenever it combined texels along two
+  or more axes at once, in both engines. The sampler moved its shared position
+  onto each texel it read and left it there, so after the first neighbour on
+  an outer axis the inner axes read from a whole texel index instead of their
+  real (fractional) position. A 2-D linear magnify of a linear ramp came out
+  bent (the centre of the 3x3 case read 2.75 instead of 3), and mean pooling
+  mixed in the wrong cells. Each axis now puts its coordinate back after
+  reading. Three conformance cases and the unit tests had the wrong values
+  written in; they now expect the right ones.
+- An out-of-range `D` in `G40`/`G41` killed the process instead of failing the
+  command. `D` counts the leading channel axes, so it has to fit inside the
+  destination's dim list, and nothing checked it: a negative `D` threw in
+  TypeScript (a negative-length array) and aborted C++ (`std::length_error`),
+  so one mistyped argument rebooted the firmware and dropped every queued
+  line, while a `D` past the end threw in TypeScript and quietly did the wrong
+  thing in C++ (a full copy for `G40`, zeros for `G41`). Both engines now fail
+  the command with `BlitFailed` (`F8`), leaving the destination untouched.
+- Whitespace inside a value stream was handled differently by the two engines,
+  and TypeScript silently dropped data: a tab ended the parse in TypeScript
+  (`V1,<tab>2` gave just `1`) while C++ carried on, and C++ resumed a list when
+  a comma followed a space-ended argument (`V1 ,2` gave `1,2`, though a space
+  ends the argument). Both engines now ignore tabs and other non-space
+  whitespace inside the value stream -- it ends the current value and the list
+  carries on, the same way a sign does -- and a space still ends the argument,
+  with a comma after it no longer resuming the list. The comma that follows a
+  closing quote (`E"a","b"`) still delivers both strings.
+- C++ silently dropped string arguments to `P10`, the print-numbers command,
+  while TypeScript echoes the code point of each character (`V"abc"` is
+  `V97,98,99`): the C++ command had no string hook, so `P10 V"abc"` returned
+  only `OK`. C++ now decodes the quoted string -- quoted strings reach the
+  command as raw UTF-8 bytes -- and prints each character's code point, under
+  the argument code as before. Like TypeScript, the argument code prints once
+  per argument, so an empty string still prints its code (`V""` is `V`).
+- A value that started with a range symbol parsed differently in the two
+  engines, and TypeScript dropped the whole line: a leading `:` had no number
+  to bind to, so `V:2` ended the parse and killed the rest of the line, while
+  C++ routed the bound into the wrong slot (`V:2` became the point `2`,
+  `V0|:2` became `0|2`, `$m[:2]` read the bare index 2). A symbol with no
+  number before it now writes a blank component in both engines -- the slot
+  keeps the symbol routing aligned, and a blank start resolves as 0 like any
+  omitted component -- so `V:2` and `V0|:2` both sweep `0,1,2`, the open forms
+  `V:|2` and `V0:|2` stay the point `2` without a register, and subscripts
+  follow (`$r[:2]` is indices 0..2, `$m[0|:2]` a partial column). A symbol
+  after a token that ended its own expression -- a hex list's last group, a
+  closing quote -- still separates rather than opening a range, so
+  `V0G0A:5` remains `10,5`.
+- C++ dropped everything after a closing quote up to the next argument, unless
+  a comma came first, while TypeScript carried the value list on: `V"a"5`
+  printed only `97` instead of `97,5`, and `V"a""b"`, `V"a"$r` and `V"a"K`
+  lost their second value. A value right after a closing quote now continues
+  the list in C++ too.
+- After a hex group or a string, a tab followed by a range symbol parsed
+  differently in the two engines: `V0G0A<tab>:5` gave `10,0,1,2,3,4,5` in
+  TypeScript but `10,5` in C++. The tab separates values the way a comma does,
+  so C++ now opens the same blank-start range as after `V0G0A,:5`.
+- In TypeScript, a sign with no value after it ended the parse and dropped the
+  rest of the line (`V-:2` and `V-,2` printed nothing). Both engines now drop the
+  lone sign and carry on, so `V-:2` is `0,1,2` and `V-,2` is `2`, as C++
+  already gave.
+
+New conformance cases pin the refused dimensions (blit, convolve), the
+in-list whitespace rules, string arguments to `P10` (print), values and
+symbols after a closing quote, tabs before a range symbol, lone signs, and
+ranges and subscripts with a leading or blank-start symbol.
+
+## 0.5.1 — 2026-12-14
+
+GGGCode 0.5.1 fixes two bugs in the C++ engine. Neither changes what valid
+input means.
+
+### Fixed
+
+- Writing to a matrix with fewer coordinates than it has dimensions (a 2-D
+  coordinate on a 3-D buffer) read past the end of the coordinate in C++, so
+  the write could land in the wrong place. Missing trailing coordinates now
+  count as 0, as they already did for brace-list coordinates. This is what
+  made the C++ tests abort on Linux since 0.4.0.
+- Fixed-point `Rand` overflowed when the number type works in 32 bits (Q8.8),
+  and returned garbage. It could also return exactly 1 in any fixed-point
+  format. It now gives a value in [0, 1) in every format, as the float engine
+  does.
+
+## 0.5.0 — 2026-12-14
+
+GGGCode 0.5.0 adds `G41` MatrixConvolve and labels and jumps inside blocks, in
+both engines. It also changes how some input reads: a sign before a hex value
+now negates it (`V-0X1F` is -31, where it used to read as `V0` followed by new
+arguments), and an empty list item no longer drops the rest of the list
+(`V1,,2` is `1,2`, where TypeScript used to give `1`). The build scripts now
+run on Node with tsx, so Bun is no longer needed.
+
+### Added
+
+- Labels and jumps inside blocks, in both engines. `T20 L"x"` marks a place in
+  the running block; `T21 R"x"` jumps to it, forward or back, and takes the
+  same `A`/`Y`/`N` conditions as `T9`, so a conditional jump back is a loop. A
+  block is a procedure run, the half of a conditional that ran, one iteration
+  pass or one async fire. Only the block's own labels are targets, never one
+  inside a nested block, and the first match wins. Outside a block both fail
+  with `F4`; a missing label fails with the new `LabelNotFound` (`F10`). Jump
+  loops count against the work budget like any machine work; lines passed
+  over on the way to a label are free.
+- `G41` MatrixConvolve, in both engines. It slides a kernel buffer (`M`) over a
+  source (`R`) into a destination (`W`); the kernel's dims are its size, and
+  kernel axes past its rank count as size 1, so 1-D kernels make separable
+  passes. It is correlation (no flip). `T` picks the mode: `add` (default
+  weighted sum), `normalized` (divided by the weight of the taps that took
+  part), `min` or `max`; zero weights are skipped, so a 0/1 kernel is a mask.
+  `V` sets the kernel anchor (default the centre). `P`/`S`/`D`/`Q`/`E` work as
+  in `G40`, except that the zero edge (`E3`) leaves outside taps out instead of
+  reading 0. Convolving into the source or kernel, or a normalized kernel whose
+  weights sum to 0, fails with `BlitFailed` (`F8`). C++ fixed-point builds
+  keep the sums in the number's wide integer and clamp once at the end, so a
+  partial sum that leaves the range does not change a result that fits.
+  Conformance cases that use a command C++ lacks can now be left out of the
+  C++ suite by command (`CXX_MISSING_COMMANDS`), not only by subsystem; the
+  list is empty. The conformance fixtures gain zeroed kernel and scratch
+  registers (`k`, `kx`, `ky`, `k1`, `bt`, `cs`, `cd`) in both harnesses.
+
+### Changed
+
+- The build scripts run on Node with the `tsx` devDependency instead of Bun,
+  so the repository no longer needs Bun. `npm run check:bun` is gone with it:
+  the trap it guarded against, a skipped Bun install that let every build step
+  "pass" without running, cannot happen with tsx.
+
+### Fixed
+
+- The C++ work budget counted callback queue items (iteration register
+  writes) as well as lines, so it could trip earlier than TS. It now counts
+  lines only, as TS does.
+- A sign before a hex value negates it, in both engines: `-0X1F` is -31,
+  `-0I5A` is -5,-10 and `-0H80` is -0.502. Before, the sign broke the line
+  apart: `V-0X1F` read as `V0` followed by new arguments `X1` and `F`, with
+  no error. A negated value formats back out as a decimal.
+- An empty item in a value list stopped the TS parser, so every value after
+  it was silently lost: `V1,,2` gave just `1`. An empty item is now skipped
+  and the list carries on (`V1,,2` gives `1,2`, `V,1` and `V1,` give `1`), as
+  it already did in C++. A comma straight after an open range (`V2:,9`) no
+  longer drops the rest of the list either.
 
 ## 0.4.0 — 2026-12-10
 
@@ -161,5 +317,8 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.6.0]: https://github.com/koopero/GGGCode/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/koopero/GGGCode/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/koopero/GGGCode/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/koopero/GGGCode/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koopero/GGGCode/compare/v0.2.1...v0.3.0

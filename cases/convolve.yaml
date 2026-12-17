@@ -1,0 +1,259 @@
+# Convolve (ggggx G41): slide a KERNEL register over a source register and write
+# one reduced value per destination cell. These run against the blit fixtures:
+# source "bs" = a 3x3 matrix [1..9] and destination "bd" = a zeroed 3x3. Kernels
+# go into the zeroed fixtures "k" (3x3), "kx" ([3]), "ky" ([1,3]) and "k1"
+# ([1]), written with G20; "bt" is a zeroed 3x3 scratch and "cs"/"cd" a zeroed
+# 2x3 channel source/destination. Each case convolves, then reads back with G10.
+# Axis 0 is the innermost (stride-1) axis, so "bs" rows are 1,2,3 / 4,5,6 /
+# 7,8,9.
+#
+# M names the kernel register; its dims are the kernel size per axis, and axes
+# past its own rank count as size 1 (a [3] kernel runs along axis 0, a [1,3]
+# kernel along axis 1). It is correlation: the source cell for kernel tap t is
+# dest + t - anchor, with no flip. V sets the anchor per axis (default
+# floor(size/2)).
+#
+# T = mode: 0 add (default) / 1 normalized / 2 min / 3 max. Every mode uses
+# weight * value per tap and skips taps whose weight is 0, so a 0/1 kernel is a
+# shape mask. E = edge, as in G40 (0 loop default / 1 hold / 2 mirror / 3 zero),
+# except that zero means ABSENT: an outside tap takes no part, so normalized
+# renormalizes at the border and min is not pinned to 0. A cell where no tap
+# takes part gets 0.
+
+- name: convolve_add_loop
+  description: "The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k"
+    G10 R"bd"
+  values: [ 45, 45, 45, 45, 45, 45, 45, 45, 45 ]
+
+- name: convolve_add_zero_edge
+  description: "With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" E3
+    G10 R"bd"
+  values: [ 12, 21, 16, 27, 45, 33, 24, 39, 28 ]
+
+- name: convolve_separable
+  description: "A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"kx" V1,1,1
+    G20 R"ky" V1,1,1
+    G41 R"bs" W"bt" M"kx" E3
+    G41 R"bt" W"bd" M"ky" E3
+    G10 R"bd"
+  values: [ 12, 21, 16, 27, 45, 33, 24, 39, 28 ]
+
+- name: convolve_is_correlation
+  description: "An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"kx" V-1,0,1
+    G41 R"bs" W"bd" M"kx" E1
+    G10 R"bd"
+  values: [ 1, 2, 1, 1, 2, 1, 1, 2, 1 ]
+
+- name: convolve_mirror_edge
+  description: "The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"kx" V1,1,1
+    G41 R"bs" W"bd" M"kx" E2
+    G10 R"bd"
+  values: [ 4, 6, 8, 13, 15, 17, 22, 24, 26 ]
+
+- name: convolve_channels
+  description: "D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"cs" V1,10,2,20,3,30
+    G20 R"kx" V1,1,1
+    G41 R"cs" W"cd" M"kx" D1 E3
+    G10 R"cd"
+  values: [ 3, 30, 6, 60, 5, 50 ]
+
+- name: convolve_normalized_zero_edge
+  description: "Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" T"normalized" E3
+    G10 R"bd"
+  values: [ 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7 ]
+
+- name: convolve_normalized_weighted
+  description: "A [1,2,1] kernel in normalized mode (T1) is a weighted average; the hold edge repeats the border cell."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"kx" V1,2,1
+    G41 R"bs" W"bd" M"kx" T1 E1
+    G10 R"bd"
+  values: [ 1.25, 2, 2.75, 4.25, 5, 5.75, 7.25, 8, 8.75 ]
+
+- name: convolve_max_dilate
+  description: "max with an all-ones 3x3 is a flat dilation; outside taps are excluded."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" T"max" E3
+    G10 R"bd"
+  values: [ 5, 6, 6, 8, 9, 9, 8, 9, 9 ]
+
+- name: convolve_min_erode
+  description: "min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" T"min" E3
+    G10 R"bd"
+  values: [ 1, 1, 2, 1, 1, 2, 4, 4, 5 ]
+
+- name: convolve_mask
+  description: "Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V0,1,0,1,1,1,0,1,0
+    G41 R"bs" W"bd" M"k" T3 E3
+    G10 R"bd"
+  values: [ 4, 5, 6, 7, 8, 9, 8, 9, 9 ]
+
+- name: convolve_anchor_forward
+  description: "V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"kx" V1,1,1
+    G41 R"bs" W"bd" M"kx" V0 E3
+    G10 R"bd"
+  values: [ 6, 5, 3, 15, 11, 6, 24, 17, 9 ]
+
+- name: convolve_anchor_shift
+  description: "A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k1" V1
+    G41 R"bs" W"bd" M"k1" V1 E3
+    G10 R"bd"
+  values: [ 0, 1, 2, 0, 4, 5, 0, 7, 8 ]
+
+- name: convolve_region
+  description: "P and S limit the destination region; cells outside it are left as they were."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" P1,1 S1,1 E3
+    G10 R"bd"
+  values: [ 0, 0, 0, 0, 45, 0, 0, 0, 0 ]
+
+- name: convolve_edge_per_axis
+  description: "Edges are per axis: E3,1 leaves outside taps out along axis 0 and holds the border row along axis 1."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" E3,1
+    G10 R"bd"
+  values: [ 15, 27, 21, 27, 45, 33, 39, 63, 45 ]
+
+- name: convolve_normalized_edge_per_axis
+  description: "With E3,1 only the axis-0 outside taps are absent, so normalized divides by 6 at the left and right columns and by 9 in the middle."
+  needs: [ ggggx ]
+  tags: [ convolve ]
+  program: |
+    G20 R"k" V1,1,1,1,1,1,1,1,1
+    G41 R"bs" W"bd" M"k" T"normalized" E3,1
+    G10 R"bd"
+  values: [ 2.5, 3, 3.5, 4.5, 5, 5.5, 6.5, 7, 7.5 ]
+
+- name: convolve_operator_add
+  description: "Q combines the result into the destination cell: Q\"add\" adds each row sum to the 10 already there."
+  needs: [ ggggx ]
+  tags: [ convolve, operator ]
+  program: |
+    G20 R"bd" V10,10,10,10,10,10,10,10,10
+    G20 R"kx" V1,1,1
+    G41 R"bs" W"bd" M"kx" Q"add" E3
+    G10 R"bd"
+  values: [ 13, 16, 15, 19, 25, 21, 25, 34, 27 ]
+
+- name: convolve_in_place
+  description: "A convolve cannot write into its own source: it fails with BlitFailed and writes nothing."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: "G41 R\"bs\" W\"bs\" M\"r\""
+  values: []
+
+- name: convolve_normalized_zero_sum
+  description: "Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\""
+  values: []
+
+- name: convolve_missing_kernel
+  description: "A kernel register that does not exist fails with BufferNotFound."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: "G41 R\"bs\" W\"bd\" M\"nope\""
+  values: []
+
+- name: convolve_unknown_mode
+  description: "A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: |
+    G41 R"bs" W"bd" M"k" T"bogus"
+    G41 R"bs" W"bd" M"k" T9
+  values: []
+
+- name: convolve_unknown_operator
+  description: "An unpublished Q operator fails with BlitFailed instead of falling back to set."
+  needs: [ ggggx ]
+  tags: [ convolve, operator, failure ]
+  status: "OZ"
+  program: "G41 R\"bs\" W\"bd\" M\"k\" Q999"
+  values: []
+
+- name: convolve_kernel_rank
+  description: "A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: "G41 R\"i\" W\"r\" M\"k\""
+  values: []
+
+- name: convolve_dimension_out_of_range
+  # D counts the leading channel axes: it has to fit inside the destination's own
+  # dim list (a negative count, or one past the end, leaves a negative spatial
+  # rank). TS used to throw on a NaN channel count; C++ used to clamp the rank
+  # and write zeros. Both now refuse with BlitFailed, touching nothing.
+  description: "A D past the destination's dim list, or negative, fails with BlitFailed."
+  needs: [ ggggx ]
+  tags: [ convolve, failure ]
+  status: "OZ"
+  program: |
+    G41 R"bs" W"bd" M"k" D3
+    G41 R"bs" W"bd" M"k" D-1
+  values: []

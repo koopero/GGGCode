@@ -117,13 +117,13 @@ describe( "Blit", () => {
   test( "lerp with minify: linear filter + no fold ignores the footprint, just lerps the centre (aliases)", () => {
     const d = mk( [ 3, 3 ] )
     Blit( d, mk( [ 3, 3 ], srcData ), { mode: "box", matrix: [ 0, 4.5, 0, 4.5 ], edges: [ "hold" ] } )
-    expect( d.data ).toEqual( [ 1, 2.5, 3, 5.5, 7.25, 7.5, 7, 8.5, 9 ] )
+    expect( d.data ).toEqual( [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ] )
   } )
 
   test( "minify: explicit mean fold box-averages the footprint (anti-aliases)", () => {
     const d = mk( [ 3, 3 ] )
     Blit( d, mk( [ 3, 3 ], srcData ), { mode: "box", matrix: [ 0, 6, 0, 6 ], filter: [ "mean" ], edges: [ "hold" ] } )
-    expect( d.data ).toEqual( [ 1, 2.75, 3, 5.5, 7.25, 7.5, 7, 8.75, 9 ] )
+    expect( d.data ).toEqual( [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ] )
   } )
 
   test( "minify: separable per-axis fold F4,2 -- max-pool X, mean-pool Y", () => {

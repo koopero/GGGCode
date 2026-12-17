@@ -67,3 +67,40 @@
   tags: [ hex ]
   program: "P10 V0x2 V5"
   values: [ 2, 5 ]
+
+- name: hex_negative
+  description: "A leading sign negates a hex number."
+  needs: [ gggpx ]
+  tags: [ hex, sign ]
+  program: "P10 V-0X1F"
+  values: [ -31 ]
+
+- name: hex_positive_sign
+  description: "A leading plus sign leaves a hex number positive."
+  needs: [ gggpx ]
+  tags: [ hex, sign ]
+  program: "P10 V+0X1F"
+  values: [ 31 ]
+
+- name: hexlist_negative
+  description: "A leading sign negates every value in a hex list."
+  needs: [ gggpx ]
+  tags: [ hex, lists, sign ]
+  program: "P10 V-0I5A"
+  values: [ -5, -10 ]
+
+- name: hexnorm_negative
+  description: "A leading sign negates normalized hex values too."
+  needs: [ gggpx ]
+  tags: [ hex, normalized, sign ]
+  program: "P10 V-0H80"
+  values: [ -0.5019607843137255 ]
+
+- name: hex_negative_in_list
+  # The sign must reach the hex value, not end it as "-0" followed by an
+  # argument X (which is what "V-0X1F" did before).
+  description: "A signed hex value is one value in a list and a range bound."
+  needs: [ gggpx ]
+  tags: [ hex, lists, ranges, sign ]
+  program: "P10 V1,-0X2,-0X1:0X1"
+  values: [ 1, -2, -1, 0, 1 ]

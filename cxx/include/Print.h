@@ -52,6 +52,61 @@ namespace ggg {
       firstValue = false;
     }
 
+    // Mirrors the TS reference (ts/gggpx/PrintCommands.ts PrintNumbersHookValue):
+    // a string argument prints as the code point of each of its characters under
+    // the current arg code -- "abc" is V97,98,99 -- and the arg code prints once
+    // per argument even when the string carries no characters ("V\"\"" is V).
+    // Quoted strings reach the command as raw UTF-8 bytes (Machine.h decodes
+    // UTF-8 only outside quotes), so the decoding happens here. A byte that
+    // cannot start a valid sequence prints as itself instead of voiding the
+    // rest of the string.
+    void hookString() override {
+      if ( string.empty() ) {
+        if ( !wroteCode ) {
+          if ( needSeperator ) {
+            machine->output( GGG::EndArgument );
+          }
+          machine->output( code );
+          wroteCode = true;
+          needSeperator = true;
+        }
+        return;
+      }
+
+      const String &text = string;
+      size_t i = 0;
+      while ( i < text.size() ) {
+        uint8_t lead = (uint8_t) text[i];
+        unsigned cp;
+        int extra = 0;
+        if ( lead >= 0xF0 ) { cp = lead & 0x07; extra = 3; }
+        else if ( lead >= 0xE0 ) { cp = lead & 0x0F; extra = 2; }
+        else if ( lead >= 0xC0 ) { cp = lead & 0x1F; extra = 1; }
+        else { cp = lead; }  // ASCII, or a stray continuation byte
+
+        size_t used = 1;  // ASCII, or a malformed lead: the byte alone
+        if ( extra > 0 ) {
+          unsigned acc = cp;
+          bool valid = true;
+          for ( int k = 1; k <= extra; k++ ) {
+            if ( i + (size_t) k >= text.size() || ( (uint8_t) text[i + k] & 0xC0 ) != 0x80 ) {
+              valid = false;
+              break;
+            }
+            acc = (acc << 6) | ( (uint8_t) text[i + k] & 0x3F );
+          }
+          if ( valid ) {
+            cp = acc;
+            used = (size_t) extra + 1;
+          }
+        }
+
+        number = (Number) cp;
+        hookNumber();
+        i += used;
+      }
+    }
+
     void hookFinish() override {
       machine->output( End );
       machine->outputOK();

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 76" width="480" height="76" font-family="ui-monospace, monospace">
+<rect x="0" y="0" width="480" height="76" rx="8" fill="#ffffff"/>
+<text x="240" y="18" font-size="12" text-anchor="middle" fill="#555">8 values</text>
+<line x1="32" y1="46" x2="448" y2="46" stroke="#bbb" stroke-width="1"/>
+<line x1="32" y1="41" x2="32" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="32" cy="46" r="4" fill="#4363d8"/>
+<line x1="91.42857142857142" y1="41" x2="91.42857142857142" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="91.42857142857142" cy="46" r="4" fill="#4363d8"/>
+<line x1="150.85714285714283" y1="41" x2="150.85714285714283" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="150.85714285714283" cy="46" r="4" fill="#4363d8"/>
+<line x1="210.28571428571428" y1="41" x2="210.28571428571428" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="210.28571428571428" cy="46" r="4" fill="#4363d8"/>
+<line x1="269.71428571428567" y1="41" x2="269.71428571428567" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="269.71428571428567" cy="46" r="4" fill="#4363d8"/>
+<line x1="329.14285714285717" y1="41" x2="329.14285714285717" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="329.14285714285717" cy="46" r="4" fill="#4363d8"/>
+<line x1="388.57142857142856" y1="41" x2="388.57142857142856" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="388.57142857142856" cy="46" r="4" fill="#4363d8"/>
+<line x1="448" y1="41" x2="448" y2="51" stroke="#4363d8" stroke-width="1"/>
+<circle cx="448" cy="46" r="4" fill="#4363d8"/>
+<text x="32" y="66" font-size="11" text-anchor="middle" fill="#333">1</text>
+<text x="91.42857142857142" y="66" font-size="11" text-anchor="middle" fill="#333">2</text>
+<text x="150.85714285714283" y="66" font-size="11" text-anchor="middle" fill="#333">3</text>
+<text x="210.28571428571428" y="66" font-size="11" text-anchor="middle" fill="#333">4</text>
+<text x="269.71428571428567" y="66" font-size="11" text-anchor="middle" fill="#333">5</text>
+<text x="329.14285714285717" y="66" font-size="11" text-anchor="middle" fill="#333">6</text>
+<text x="388.57142857142856" y="66" font-size="11" text-anchor="middle" fill="#333">7</text>
+<text x="448" y="66" font-size="11" text-anchor="middle" fill="#333">8</text>
+</svg>

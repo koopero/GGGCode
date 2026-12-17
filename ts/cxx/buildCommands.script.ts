@@ -1,4 +1,4 @@
-import { loadCases, Case, SUBSYSTEMS, Subsystem } from "./cases"
+import { loadCases, Case, SUBSYSTEMS, Subsystem, commandsIn } from "./cases"
 import { Command, CommandArgDescribed, ResponseDescribed, GGGFail } from "../ggg/Language"
 import { argumentKind, enumValueNames } from "../ggg/EnumRepository"
 import { resolve, dirname } from "path"
@@ -26,18 +26,6 @@ const SUBSYSTEM_TITLES: Record<Subsystem, string> = {
   ggggx: "ggggx — graphics / matrix buffers",
   gggtx: "gggtx — flow control",
   gggdx: "gggdx — protocol self-description",
-}
-
-// The first whitespace-delimited token of every program line is its command code
-// (e.g. `G40 R"bs" ...` -> `G40`). Collect them so we can list, per command, the
-// cases that use it.
-function commandsUsedBy( program: string ): Set<string> {
-  const used = new Set<string>()
-  for ( const line of program.split( "\n" ) ) {
-    const first = line.trim().split( /\s+/ )[0]
-    if ( first ) used.add( first )
-  }
-  return used
 }
 
 function responseText( r: ResponseDescribed ): string {
@@ -111,7 +99,7 @@ function build(): string {
     }
     for ( const code of Object.keys( messages ).sort() ) {
       const examples = cases.filter(
-        c => c.needs.includes( sub ) && commandsUsedBy( c.program ).has( code ),
+        c => c.needs.includes( sub ) && commandsIn( c.program ).has( code ),
       )
       md += renderCommand( code, messages[ code ], examples )
     }

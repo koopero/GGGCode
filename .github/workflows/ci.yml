@@ -25,13 +25,10 @@ jobs:
           node-version: '20'
           cache: npm
 
+      # Also installs the pinned `bun` devDependency, which the npm scripts
+      # use to run ts/cxx/*.script.ts (so no separate Bun setup is needed).
       - name: Install npm dependencies
         run: npm ci
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
 
       - name: Set up Python
         uses: actions/setup-python@v5

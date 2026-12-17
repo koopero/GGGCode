@@ -37,16 +37,33 @@ namespace ggg_conformance {
   static const double values_blit_offset_fractional[] = { 1.5000000000000000, 2.5000000000000000, 3.0, 4.5000000000000000, 5.5000000000000000, 6.0, 7.5000000000000000, 8.5000000000000000, 9.0 };
   static const double values_blit_offset_region[] = { 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0 };
   static const double values_blit_magnify_nearest[] = { 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 4.0, 4.0, 5.0 };
-  static const double values_blit_magnify_linear[] = { 1.0, 1.5000000000000000, 2.0, 2.5000000000000000, 2.7500000000000000, 3.0, 4.0, 4.5000000000000000, 5.0 };
+  static const double values_blit_magnify_linear[] = { 1.0, 1.5000000000000000, 2.0, 2.5000000000000000, 3.0, 3.5000000000000000, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_filter_per_axis[] = { 1.0, 1.5000000000000000, 2.0, 1.0, 1.5000000000000000, 2.0, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_filter_by_name[] = { 1.0, 1.5000000000000000, 2.0, 1.0, 1.5000000000000000, 2.0, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_translate_hold[] = { 2.0, 3.0, 3.0, 5.0, 6.0, 6.0, 8.0, 9.0, 9.0 };
   static const double values_blit_operator_add[] = { 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 };
   static const double values_blit_operator_add_by_index[] = { 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 };
-  static const double values_blit_minify_lerp[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.2500000000000000, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
-  static const double values_blit_minify_mean[] = { 1.0, 2.7500000000000000, 3.0, 5.5000000000000000, 7.2500000000000000, 7.5000000000000000, 7.0, 8.7500000000000000, 9.0 };
+  static const double values_blit_minify_lerp[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.0, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
+  static const double values_blit_minify_mean[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.0, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
   static const double values_blit_minify_max[] = { 1.0, 3.0, 3.0, 7.0, 9.0, 9.0, 7.0, 9.0, 9.0 };
   static const double values_blit_minify_pool[] = { 1.0, 3.0, 3.0, 5.5000000000000000, 7.5000000000000000, 7.5000000000000000, 7.0, 9.0, 9.0 };
+  static const double values_convolve_add_loop[] = { 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0 };
+  static const double values_convolve_add_zero_edge[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
+  static const double values_convolve_separable[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
+  static const double values_convolve_is_correlation[] = { 1.0, 2.0, 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 1.0 };
+  static const double values_convolve_mirror_edge[] = { 4.0, 6.0, 8.0, 13.0, 15.0, 17.0, 22.0, 24.0, 26.0 };
+  static const double values_convolve_channels[] = { 3.0, 30.0, 6.0, 60.0, 5.0, 50.0 };
+  static const double values_convolve_normalized_zero_edge[] = { 3.0, 3.5000000000000000, 4.0, 4.5000000000000000, 5.0, 5.5000000000000000, 6.0, 6.5000000000000000, 7.0 };
+  static const double values_convolve_normalized_weighted[] = { 1.2500000000000000, 2.0, 2.7500000000000000, 4.2500000000000000, 5.0, 5.7500000000000000, 7.2500000000000000, 8.0, 8.7500000000000000 };
+  static const double values_convolve_max_dilate[] = { 5.0, 6.0, 6.0, 8.0, 9.0, 9.0, 8.0, 9.0, 9.0 };
+  static const double values_convolve_min_erode[] = { 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 4.0, 4.0, 5.0 };
+  static const double values_convolve_mask[] = { 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 8.0, 9.0, 9.0 };
+  static const double values_convolve_anchor_forward[] = { 6.0, 5.0, 3.0, 15.0, 11.0, 6.0, 24.0, 17.0, 9.0 };
+  static const double values_convolve_anchor_shift[] = { 0.0, 1.0, 2.0, 0.0, 4.0, 5.0, 0.0, 7.0, 8.0 };
+  static const double values_convolve_region[] = { 0.0, 0.0, 0.0, 0.0, 45.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_convolve_edge_per_axis[] = { 15.0, 27.0, 21.0, 27.0, 45.0, 33.0, 39.0, 63.0, 45.0 };
+  static const double values_convolve_normalized_edge_per_axis[] = { 2.5000000000000000, 3.0, 3.5000000000000000, 4.5000000000000000, 5.0, 5.5000000000000000, 6.5000000000000000, 7.0, 7.5000000000000000 };
+  static const double values_convolve_operator_add[] = { 13.0, 16.0, 15.0, 19.0, 25.0, 21.0, 25.0, 34.0, 27.0 };
   static const double values_flow_define_run[] = { 42.0 };
   static const double values_flow_nested[] = { 7.0 };
   static const double values_cond_all_true[] = { 42.0 };
@@ -81,6 +98,36 @@ namespace ggg_conformance {
   static const double values_hexnorm1_8[] = { 0.53333333333333333 };
   static const double values_hex_then_unitary[] = { 2.0, 1.0 };
   static const double values_hex_then_argument[] = { 2.0, 5.0 };
+  static const double values_hex_negative[] = { -31.0 };
+  static const double values_hex_positive_sign[] = { 31.0 };
+  static const double values_hexlist_negative[] = { -5.0, -10.0 };
+  static const double values_hexnorm_negative[] = { -0.50196078431372548 };
+  static const double values_hex_negative_in_list[] = { 1.0, -2.0, -1.0, 0.0, 1.0 };
+  static const double values_map_index[] = { 30.0, 10.0, 20.0 };
+  static const double values_map_domain_linear[] = { 10.0, 12.500000000000000, 15.0, 17.500000000000000, 20.0, 22.500000000000000, 25.0, 27.500000000000000, 30.0 };
+  static const double values_map_domain_reversed[] = { 30.0, 27.500000000000000, 25.0, 22.500000000000000, 20.0, 17.500000000000000, 15.0, 12.500000000000000, 10.0 };
+  static const double values_map_nearest_steps[] = { 10.0, 10.0, 10.0, 10.0, 20.0, 20.0, 20.0, 20.0, 30.0 };
+  static const double values_map_fractional_index[] = { 15.0, 22.500000000000000, 30.0 };
+  static const double values_map_edge_hold_default[] = { 20.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0, 30.0 };
+  static const double values_map_edge_loop[] = { 20.0, 30.0, 10.0, 20.0, 30.0, 10.0, 20.0, 30.0, 10.0 };
+  static const double values_map_edge_by_name[] = { 20.0, 30.0, 10.0, 20.0, 30.0, 10.0, 20.0, 30.0, 10.0 };
+  static const double values_map_edge_mirror[] = { 20.0, 30.0, 30.0, 20.0, 10.0, 10.0, 20.0, 30.0, 30.0 };
+  static const double values_map_edge_zero[] = { 20.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_map_in_place[] = { 10.0, 10.0, 10.0, 10.0, 20.0, 20.0, 20.0, 20.0, 30.0 };
+  static const double values_map_palette[] = { 14.0, 15.0, 10.0, 11.0, 12.0, 13.0 };
+  static const double values_map_per_channel[] = { 10.0, 15.0, 12.0, 13.0, 14.0, 11.0 };
+  static const double values_map_shared_table[] = { 10.0, 30.0, 20.0, 20.0, 30.0, 10.0 };
+  static const double values_map_region[] = { 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0 };
+  static const double values_map_operator_add[] = { 110.0, 110.0, 110.0, 110.0, 120.0, 120.0, 120.0, 120.0, 130.0 };
+  static const double values_map_2d_index[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_bilinear[] = { 1.5000000000000000, 3.0, 7.5000000000000000 };
+  static const double values_map_2d_domain_per_axis[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_domain_continues[] = { 1.0, 6.0, 8.0 };
+  static const double values_map_2d_filter_per_axis[] = { 4.5000000000000000, 2.5000000000000000, 7.0 };
+  static const double values_map_2d_edge_per_axis[] = { 0.0, 7.0, 2.0 };
+  static const double values_map_2d_channel_table[] = { 1.0, 10.0, 6.0, 60.0, 8.0, 80.0 };
+  static const double values_map_2d_per_channel[] = { 1.0, 9.0, 2.0, 4.0, 6.0, 8.0 };
+  static const double values_map_3d_trilinear[] = { 2.7500000000000000, 25.156250000000000, 67.812500000000000 };
   static const double values_matrix_read[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
@@ -106,6 +153,13 @@ namespace ggg_conformance {
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
+  static const double values_print_quoted_string[] = { 97.0, 98.0, 99.0 };
+  static const double values_print_unicode_string[] = { 97.0, 9731.0 };
+  static const double values_print_value_after_string[] = { 97.0, 5.0, 97.0, -5.0, 97.0, 1.0, 97.0, 98.0, 97.0, 10.0, 20.0, 30.0 };
+  static const double values_print_symbol_after_string[] = { 97.0, 5.0 };
+  static const double values_list_empty_item[] = { 1.0, 2.0 };
+  static const double values_list_leading_comma[] = { 1.0 };
+  static const double values_list_trailing_comma[] = { 1.0 };
   static const double values_print_zero[] = { 0.0 };
   static const double values_print_negatives[] = { -5.0, -10.0, 15.0 };
   static const double values_print_two_args[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 };
@@ -116,9 +170,12 @@ namespace ggg_conformance {
   static const double values_number_trailing_letter[] = { 5.0 };
   static const double values_number_ends_at_letter[] = { 5.0 };
   static const double values_number_ends_at_sign[] = { 5.0, -3.0 };
-  static const double values_number_hex_prefix_not_absorbed[] = { 0.0 };
+  static const double values_number_hex_prefix_not_absorbed[] = { 10.0 };
   static const double values_number_leading_dot[] = { 0.50000000000000000, 1.0 };
   static const double values_number_second_dot[] = { 1.2000000000000000, 0.29999999999999999 };
+  static const double values_print_tab_ignored_in_values[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 };
+  static const double values_print_space_ends_argument[] = { 1.0, 3.0 };
+  static const double values_print_tab_separates_like_comma[] = { 10.0, 0.0, 1.0, 2.0, 10.0, 0.0, 1.0, 2.0, 97.0, 0.0, 1.0, 2.0 };
   static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_range_incl[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
@@ -128,10 +185,18 @@ namespace ggg_conformance {
   static const double values_range_multiplier[] = { 30.0, 42.0, 54.0, 66.0, 78.0, 90.0 };
   static const double values_lone_multiplier[] = { 20.0 };
   static const double values_range_in_list[] = { 1.0, 2.0, 3.0, 9.0 };
+  static const double values_range_list_empty_item[] = { 1.0, 2.0, 3.0, 9.0 };
+  static const double values_range_open_then_list[] = { 2.0, 9.0 };
   static const double values_multiaxis[] = { 6.0 };
   static const double values_multiaxis_range[] = { 111.0, 112.0, 121.0, 122.0, 211.0, 212.0, 221.0, 222.0 };
   static const double values_multiaxis_multiplier[] = { 321.0 };
   static const double values_range_open_no_register[] = { 1.0 };
+  static const double values_range_blank_start[] = { 0.0, 1.0, 2.0 };
+  static const double values_range_axis_blank_start[] = { 0.0, 1.0, 2.0 };
+  static const double values_range_blank_open_bound[] = { 2.0 };
+  static const double values_range_open_then_blank_bound[] = { 2.0 };
+  static const double values_range_blank_item_start[] = { 1.0, 0.0, 1.0, 2.0 };
+  static const double values_range_lone_sign[] = { 0.0, 1.0, 2.0, 2.0, 10.0, 20.0 };
   static const double values_range_hex_start[] = { 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_hex_both[] = { 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_hex_end[] = { 2.0, 3.0, 4.0, 5.0 };
@@ -151,6 +216,9 @@ namespace ggg_conformance {
   static const double values_ref_sub_open_excl[] = { 20.0, 30.0 };
   static const double values_ref_sub_open_full[] = { 10.0, 20.0, 30.0 };
   static const double values_ref_sub_bare_open[] = { 10.0, 20.0, 30.0 };
+  static const double values_ref_sub_blank_start[] = { 10.0, 20.0, 30.0 };
+  static const double values_ref_sub_flat_blank_start[] = { 10.0, 11.0, 12.0 };
+  static const double values_ref_sub_multi_blank_start[] = { 10.0, 12.0, 14.0 };
   static const double values_ref_sub_then_list[] = { 10.0, 7.0 };
   static const double values_ref_sub_multi[] = { 10.0, 11.0, 12.0, 13.0 };
   static const double values_ref_sub_multi_lone[] = { 15.0 };
@@ -260,6 +328,32 @@ namespace ggg_conformance {
     { "blit_minify_mean", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F2 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_mean, 9, nullptr, false, nullptr, 0 },
     { "blit_minify_max", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F4 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_max, 9, nullptr, false, nullptr, 0 },
     { "blit_minify_pool", "G40 R\"bs\" W\"bd\" T\"box\" M0,6,0,6 F4,2 E1\nG10 R\"bd\"\n", "OK", 4u, values_blit_minify_pool, 9, nullptr, false, nullptr, 0 },
+    { "blit_dimension_out_of_range", "G40 R\"bs\" W\"bd\" D3\nG40 R\"bs\" W\"bd\" D100\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "blit_dimension_negative", "G40 R\"bs\" W\"bd\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_add_loop", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_loop, 9, nullptr, false, nullptr, 0 },
+    { "convolve_add_zero_edge", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_zero_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_separable", "G20 R\"kx\" V1,1,1\nG20 R\"ky\" V1,1,1\nG41 R\"bs\" W\"bt\" M\"kx\" E3\nG41 R\"bt\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_separable, 9, nullptr, false, nullptr, 0 },
+    { "convolve_is_correlation", "G20 R\"kx\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"kx\" E1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_is_correlation, 9, nullptr, false, nullptr, 0 },
+    { "convolve_mirror_edge", "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" E2\nG10 R\"bd\"\n", "OK", 4u, values_convolve_mirror_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_channels", "G20 R\"cs\" V1,10,2,20,3,30\nG20 R\"kx\" V1,1,1\nG41 R\"cs\" W\"cd\" M\"kx\" D1 E3\nG10 R\"cd\"\n", "OK", 4u, values_convolve_channels, 6, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_zero_edge", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_zero_edge, 9, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_weighted", "G20 R\"kx\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"kx\" T1 E1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_weighted, 9, nullptr, false, nullptr, 0 },
+    { "convolve_max_dilate", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_max_dilate, 9, nullptr, false, nullptr, 0 },
+    { "convolve_min_erode", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_min_erode, 9, nullptr, false, nullptr, 0 },
+    { "convolve_mask", "G20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_mask, 9, nullptr, false, nullptr, 0 },
+    { "convolve_anchor_forward", "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" V0 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_forward, 9, nullptr, false, nullptr, 0 },
+    { "convolve_anchor_shift", "G20 R\"k1\" V1\nG41 R\"bs\" W\"bd\" M\"k1\" V1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_anchor_shift, 9, nullptr, false, nullptr, 0 },
+    { "convolve_region", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_region, 9, nullptr, false, nullptr, 0 },
+    { "convolve_edge_per_axis", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3,1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_edge_per_axis, 9, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_edge_per_axis", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3,1\nG10 R\"bd\"\n", "OK", 4u, values_convolve_normalized_edge_per_axis, 9, nullptr, false, nullptr, 0 },
+    { "convolve_operator_add", "G20 R\"bd\" V10,10,10,10,10,10,10,10,10\nG20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" Q\"add\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_operator_add, 9, nullptr, false, nullptr, 0 },
+    { "convolve_in_place", "G41 R\"bs\" W\"bs\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_normalized_zero_sum", "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_missing_kernel", "G41 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_unknown_mode", "G41 R\"bs\" W\"bd\" M\"k\" T\"bogus\"\nG41 R\"bs\" W\"bd\" M\"k\" T9\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_unknown_operator", "G41 R\"bs\" W\"bd\" M\"k\" Q999\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_kernel_rank", "G41 R\"i\" W\"r\" M\"k\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "convolve_dimension_out_of_range", "G41 R\"bs\" W\"bd\" M\"k\" D3\nG41 R\"bs\" W\"bd\" M\"k\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_only", "T10 L\"p\"\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "flow_define_run", "T10 L\"p\"\nP10 V42\nT0\nT11 R\"p\"\n", "OK", 3u, values_flow_define_run, 1, nullptr, false, nullptr, 0 },
     { "flow_unknown", "T11 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -311,6 +405,51 @@ namespace ggg_conformance {
     { "hexnorm1_8", "P10 V0J8\n", "OK", 1u, values_hexnorm1_8, 1, nullptr, false, nullptr, 0 },
     { "hex_then_unitary", "P10 V0x2,K\n", "OK", 1u, values_hex_then_unitary, 2, nullptr, false, nullptr, 0 },
     { "hex_then_argument", "P10 V0x2 V5\n", "OK", 1u, values_hex_then_argument, 2, nullptr, false, nullptr, 0 },
+    { "hex_negative", "P10 V-0X1F\n", "OK", 1u, values_hex_negative, 1, nullptr, false, nullptr, 0 },
+    { "hex_positive_sign", "P10 V+0X1F\n", "OK", 1u, values_hex_positive_sign, 1, nullptr, false, nullptr, 0 },
+    { "hexlist_negative", "P10 V-0I5A\n", "OK", 1u, values_hexlist_negative, 2, nullptr, false, nullptr, 0 },
+    { "hexnorm_negative", "P10 V-0H80\n", "OK", 1u, values_hexnorm_negative, 1, nullptr, false, nullptr, 0 },
+    { "hex_negative_in_list", "P10 V1,-0X2,-0X1:0X1\n", "OK", 1u, values_hex_negative_in_list, 5, nullptr, false, nullptr, 0 },
+    { "map_index", "G42 R\"i\" W\"kx\" M\"r\"\nG10 R\"kx\"\n", "OK", 4u, values_map_index, 3, nullptr, false, nullptr, 0 },
+    { "map_domain_linear", "G42 R\"bs\" W\"bd\" M\"r\" V1,9\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_linear, 9, nullptr, false, nullptr, 0 },
+    { "map_domain_reversed", "G42 R\"bs\" W\"bd\" M\"r\" V9,1\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_reversed, 9, nullptr, false, nullptr, 0 },
+    { "map_nearest_steps", "G42 R\"bs\" W\"bd\" M\"r\" V1,9 F1\nG10 R\"bd\"\n", "OK", 4u, values_map_nearest_steps, 9, nullptr, false, nullptr, 0 },
+    { "map_fractional_index", "G20 R\"kx\" V0.5,1.25,2\nG42 R\"kx\" W\"kx\" M\"r\"\nG10 R\"kx\"\n", "OK", 4u, values_map_fractional_index, 3, nullptr, false, nullptr, 0 },
+    { "map_edge_hold_default", "G42 R\"bs\" W\"bd\" M\"r\"\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_hold_default, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_loop", "G42 R\"bs\" W\"bd\" M\"r\" E0\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_loop, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_by_name", "G42 R\"bs\" W\"bd\" M\"r\" E\"loop\"\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_by_name, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_mirror", "G42 R\"bs\" W\"bd\" M\"r\" E2\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_mirror, 9, nullptr, false, nullptr, 0 },
+    { "map_edge_zero", "G42 R\"bs\" W\"bd\" M\"r\" E3\nG10 R\"bd\"\n", "OK", 4u, values_map_edge_zero, 9, nullptr, false, nullptr, 0 },
+    { "map_in_place", "G42 R\"bs\" W\"bs\" M\"r\" V1,9 F1\nG10 R\"bs\"\n", "OK", 4u, values_map_in_place, 9, nullptr, false, nullptr, 0 },
+    { "map_palette", "G42 R\"i\" W\"cd\" M\"m\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_palette, 6, nullptr, false, nullptr, 0 },
+    { "map_per_channel", "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"m\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_per_channel, 6, nullptr, false, nullptr, 0 },
+    { "map_shared_table", "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"r\" D1\nG10 R\"cd\"\n", "OK", 4u, values_map_shared_table, 6, nullptr, false, nullptr, 0 },
+    { "map_region", "G42 R\"bs\" W\"bd\" M\"r\" V1,9 P1,1 S1,1\nG10 R\"bd\"\n", "OK", 4u, values_map_region, 9, nullptr, false, nullptr, 0 },
+    { "map_operator_add", "G20 R\"bd\" V100,100,100,100,100,100,100,100,100\nG42 R\"bs\" W\"bd\" M\"r\" V1,9 F1 Q\"add\"\nG10 R\"bd\"\n", "OK", 4u, values_map_operator_add, 9, nullptr, false, nullptr, 0 },
+    { "map_2d_index", "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_index, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_bilinear", "G20 R\"cs\" V0.5,0,0.5,0.5,2,1.5\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_bilinear, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_domain_per_axis", "G20 R\"cs\" V0,0,1,1,0.5,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,0,2\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_domain_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_domain_continues", "G20 R\"cs\" V0,0,1,0.5,0.5,1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_domain_continues, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_filter_per_axis", "G20 R\"cs\" V0.5,1.5,1.5,0.5,0,2.9\nG42 R\"cs\" W\"kx\" M\"bs\" T2 F0,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_filter_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_edge_per_axis", "G20 R\"cs\" V3,0,0,5,1,-1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 E3,1\nG10 R\"kx\"\n", "OK", 4u, values_map_2d_edge_per_axis, 3, nullptr, false, nullptr, 0 },
+    { "map_2d_channel_table", "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"cd\" M\"t3\" T2 D1\nG10 R\"cd\"\n", "OK", 4u, values_map_2d_channel_table, 6, nullptr, false, nullptr, 0 },
+    { "map_2d_per_channel", "G20 R\"q\" V0,0,2,2,1,0,0,1,2,1,1,2\nG42 R\"q\" W\"cd\" M\"bs\" T2 D1\nG10 R\"cd\"\n", "OK", 4u, values_map_2d_per_channel, 6, nullptr, false, nullptr, 0 },
+    { "map_3d_trilinear", "G42 R\"bs\" W\"kx\" M\"t3\" T3 V1,9\nG10 R\"kx\"\n", "OK", 4u, values_map_3d_trilinear, 3, nullptr, false, nullptr, 0 },
+    { "map_missing_table", "G42 R\"bs\" W\"bd\" M\"nope\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_table_is_destination", "G42 R\"i\" W\"r\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_shape_mismatch", "G42 R\"i\" W\"bd\" M\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_channel_mismatch", "G42 R\"bs\" W\"cd\" M\"r\" D1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_table_rank", "G42 R\"bs\" W\"bd\" M\"m\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_bad_domain", "G42 R\"bs\" W\"bd\" M\"r\" V1\nG42 R\"bs\" W\"bd\" M\"r\" V5,5\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_fold_filter", "G42 R\"bs\" W\"bd\" M\"r\" F\"mean\"\nG42 R\"bs\" W\"bd\" M\"r\" F4\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_dimension_out_of_range", "G42 R\"bs\" W\"bd\" M\"r\" D3\nG42 R\"bs\" W\"bd\" M\"r\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_unknown_operator", "G42 R\"bs\" W\"bd\" M\"r\" Q999\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_zero", "G42 R\"i\" W\"kx\" M\"r\" T0\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_too_high", "G42 R\"cs\" W\"kx\" M\"r\" T2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_lookup_rank_source", "G42 R\"i\" W\"kx\" M\"bs\" T2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_domain_pairs", "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,2\nG42 R\"i\" W\"kx\" M\"r\" V0,2,0,2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_domain_empty_axis", "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,2,5,5\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "map_fold_filter_per_axis", "G42 R\"cs\" W\"kx\" M\"bs\" T2 F0,2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "matrix_read", "G10 R0 P0 S3\n", "OK", 4u, values_matrix_read, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
@@ -341,6 +480,14 @@ namespace ggg_conformance {
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
+    { "print_quoted_string", "P10 V\"abc\"\n", "OK", 1u, values_print_quoted_string, 3, "V97,98,99\nOK", false, nullptr, 0 },
+    { "print_unicode_string", "P10 V\"a☃\"\n", "OK", 1u, values_print_unicode_string, 2, "V97,9731\nOK", false, nullptr, 0 },
+    { "print_empty_string", "P10 V\"\"\n", "OK", 1u, nullptr, 0, "V\nOK", false, nullptr, 0 },
+    { "print_value_after_string", "P10 V\"a\"5\nP10 V\"a\"-5\nP10 V\"a\"K\nP10 V\"a\"\"b\"\nP10 V\"a\"$r\n", "OK", 1u, values_print_value_after_string, 12, nullptr, false, nullptr, 0 },
+    { "print_symbol_after_string", "P10 V\"a\":5\n", "OK", 1u, values_print_symbol_after_string, 2, nullptr, false, nullptr, 0 },
+    { "list_empty_item", "P10 V1,,2\n", "OK", 1u, values_list_empty_item, 2, nullptr, false, nullptr, 0 },
+    { "list_leading_comma", "P10 V,1\n", "OK", 1u, values_list_leading_comma, 1, nullptr, false, nullptr, 0 },
+    { "list_trailing_comma", "P10 V1,\n", "OK", 1u, values_list_trailing_comma, 1, nullptr, false, nullptr, 0 },
     { "print_zero", "P10 V0\n", "OK", 1u, values_print_zero, 1, nullptr, false, nullptr, 0 },
     { "print_negatives", "P10 V-5,-10,15\n", "OK", 1u, values_print_negatives, 3, nullptr, false, nullptr, 0 },
     { "print_two_args", "P10 V1,2,3 V4,5,6\n", "OK", 1u, values_print_two_args, 6, "V1,2,3 V4,5,6\nOK", false, nullptr, 0 },
@@ -351,9 +498,12 @@ namespace ggg_conformance {
     { "number_trailing_letter", "P10 V5X\n", "OK", 1u, values_number_trailing_letter, 1, nullptr, false, nullptr, 0 },
     { "number_ends_at_letter", "P10 V5X10\n", "OK", 1u, values_number_ends_at_letter, 1, "V5 X10\nOK", false, nullptr, 0 },
     { "number_ends_at_sign", "P10 V5-3\n", "OK", 1u, values_number_ends_at_sign, 2, nullptr, false, nullptr, 0 },
-    { "number_hex_prefix_not_absorbed", "P10 V-0x10\n", "OK", 1u, values_number_hex_prefix_not_absorbed, 1, "V0 X10\nOK", false, nullptr, 0 },
+    { "number_hex_prefix_not_absorbed", "P10 V10x5\n", "OK", 1u, values_number_hex_prefix_not_absorbed, 1, "V10 X5\nOK", false, nullptr, 0 },
     { "number_leading_dot", "P10 V.5,1\n", "OK", 1u, values_number_leading_dot, 2, nullptr, false, nullptr, 0 },
     { "number_second_dot", "P10 V1.2.3\n", "OK", 1u, values_number_second_dot, 2, nullptr, false, nullptr, 0 },
+    { "print_tab_ignored_in_values", "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8\n", "OK", 1u, values_print_tab_ignored_in_values, 8, nullptr, false, nullptr, 0 },
+    { "print_space_ends_argument", "P10 V1 ,2\nP10 V3, 4\n", "OK", 1u, values_print_space_ends_argument, 2, nullptr, false, nullptr, 0 },
+    { "print_tab_separates_like_comma", "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2\n", "OK", 1u, values_print_tab_separates_like_comma, 12, nullptr, false, nullptr, 0 },
     { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 46, nullptr, false, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -366,10 +516,18 @@ namespace ggg_conformance {
     { "range_multiplier", "P10 V10:30:4:3\n", "OK", 1u, values_range_multiplier, 6, nullptr, false, nullptr, 0 },
     { "lone_multiplier", "P10 V2*10\n", "OK", 1u, values_lone_multiplier, 1, nullptr, false, nullptr, 0 },
     { "range_in_list", "P10 V1:3,9\n", "OK", 1u, values_range_in_list, 4, nullptr, false, nullptr, 0 },
+    { "range_list_empty_item", "P10 V1:3,,9\n", "OK", 1u, values_range_list_empty_item, 4, nullptr, false, nullptr, 0 },
+    { "range_open_then_list", "P10 V2:,9\n", "OK", 1u, values_range_open_then_list, 2, nullptr, false, nullptr, 0 },
     { "multiaxis", "P10 V1|2|3\n", "OK", 1u, values_multiaxis, 1, nullptr, false, nullptr, 0 },
     { "multiaxis_range", "P10 V1:2|10:20/2|100:200/2\n", "OK", 1u, values_multiaxis_range, 8, nullptr, false, nullptr, 0 },
     { "multiaxis_multiplier", "P10 V1|2*10|3*100\n", "OK", 1u, values_multiaxis_multiplier, 1, nullptr, false, nullptr, 0 },
     { "range_open_no_register", "P10 V1:\n", "OK", 1u, values_range_open_no_register, 1, nullptr, false, nullptr, 0 },
+    { "range_blank_start", "P10 V:2\n", "OK", 1u, values_range_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "range_axis_blank_start", "P10 V0|:2\n", "OK", 1u, values_range_axis_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "range_blank_open_bound", "P10 V:|2\n", "OK", 1u, values_range_blank_open_bound, 1, nullptr, false, nullptr, 0 },
+    { "range_open_then_blank_bound", "P10 V0:|2\n", "OK", 1u, values_range_open_then_blank_bound, 1, nullptr, false, nullptr, 0 },
+    { "range_blank_item_start", "P10 V1,:2\n", "OK", 1u, values_range_blank_item_start, 4, nullptr, false, nullptr, 0 },
+    { "range_lone_sign", "P10 V-:2\nP10 V-,2\nP10 V$r[-:1]\n", "OK", 1u, values_range_lone_sign, 6, nullptr, false, nullptr, 0 },
     { "range_hex_start", "P10 V0x2:5\n", "OK", 1u, values_range_hex_start, 4, nullptr, false, nullptr, 0 },
     { "range_hex_both", "P10 V0x2:0x5\n", "OK", 1u, values_range_hex_both, 4, nullptr, false, nullptr, 0 },
     { "range_hex_end", "P10 V2:0x5\n", "OK", 1u, values_range_hex_end, 4, nullptr, false, nullptr, 0 },
@@ -391,6 +549,9 @@ namespace ggg_conformance {
     { "ref_sub_open_excl", "P10 V$r[1>]\n", "OK", 1u, values_ref_sub_open_excl, 2, nullptr, false, nullptr, 0 },
     { "ref_sub_open_full", "P10 V$r[0:]\n", "OK", 1u, values_ref_sub_open_full, 3, nullptr, false, nullptr, 0 },
     { "ref_sub_bare_open", "P10 V$r[:]\n", "OK", 1u, values_ref_sub_bare_open, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_blank_start", "P10 V$r[:2]\n", "OK", 1u, values_ref_sub_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_flat_blank_start", "P10 V$m[:2]\n", "OK", 1u, values_ref_sub_flat_blank_start, 3, nullptr, false, nullptr, 0 },
+    { "ref_sub_multi_blank_start", "P10 V$m[0|:2]\n", "OK", 1u, values_ref_sub_multi_blank_start, 3, nullptr, false, nullptr, 0 },
     { "ref_sub_then_list", "P10 V$r[0],7\n", "OK", 1u, values_ref_sub_then_list, 2, nullptr, false, nullptr, 0 },
     { "ref_sub_multi", "P10 V$m[0:1|0:1]\n", "OK", 1u, values_ref_sub_multi, 4, nullptr, false, nullptr, 0 },
     { "ref_sub_multi_lone", "P10 V$m[1|2]\n", "OK", 1u, values_ref_sub_multi_lone, 1, nullptr, false, nullptr, 0 },

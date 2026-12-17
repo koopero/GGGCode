@@ -212,6 +212,15 @@ namespace ggg {
     { -60, "description", "D1/D6 self-contained JSON control description." },
   };
 
+  #if GGGGX_ENABLE
+  constexpr EnumValueDescriptor EnumValues_ggggx_convolve[] = {
+    { 0, "add", "Weighted sum of taps." },
+    { 1, "normalized", "Weighted sum divided by the weight of the taps that took part." },
+    { 2, "min", "Minimum of weighted taps." },
+    { 3, "max", "Maximum of weighted taps." },
+  };
+
+  #endif
   constexpr EnumDomainDescriptor EnumDomainDescriptors[] = {
     { EnumGroupIndex::EnumGroup, "EnumGroup", "Enum groups available on this machine.", EnumDomainKind::Reference, nullptr, 0 },
     { EnumGroupIndex::CommandResultRecord, "CommandResultRecord", "Record types emitted by D1 and D4.", EnumDomainKind::Enum, EnumValues_CommandResultRecord, sizeof( EnumValues_CommandResultRecord ) / sizeof( EnumValues_CommandResultRecord[0] ) },
@@ -245,6 +254,9 @@ namespace ggg {
     { EnumGroupIndex::Edge, "ggggx.edge", "G40 per-axis edge modes.", EnumDomainKind::Enum, EnumValues_ggggx_edge, sizeof( EnumValues_ggggx_edge ) / sizeof( EnumValues_ggggx_edge[0] ) },
   #endif
     { EnumGroupIndex::ControlResultRecord, "ControlResultRecord", "Record types emitted by D1 and D6.", EnumDomainKind::Enum, EnumValues_ControlResultRecord, sizeof( EnumValues_ControlResultRecord ) / sizeof( EnumValues_ControlResultRecord[0] ) },
+  #if GGGGX_ENABLE
+    { EnumGroupIndex::ConvolveMode, "ggggx.convolve", "G41 kernel reduction modes.", EnumDomainKind::Enum, EnumValues_ggggx_convolve, sizeof( EnumValues_ggggx_convolve ) / sizeof( EnumValues_ggggx_convolve[0] ) },
+  #endif
   #if GGGTX_ENABLE
     { EnumGroupIndex::ProcedureRegister, "gggtx.procedure", "Live procedure register index/name pairs.", EnumDomainKind::Reference, nullptr, 0 },
   #endif

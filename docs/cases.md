@@ -4,50 +4,57 @@
 
 Each case is one artifact wearing four hats: a behavioural **spec**, a piece of **documentation**, a runnable **example**, and a cross-engine conformance **test**. The contract is the decoded `values` stream within a global epsilon; `status` is the control response. Cases are grouped below by `tag` (a case appears under each tag it carries).
 
-Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`. The tour expands fixture-dependent cases into standalone CLI programs.
+Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3]` = `[10,20,30]`; `m` dim `[2,3]` = `[10,11,12,13,14,15]`; `bs` dim `[3,3]` = `[1,2,3,4,5,6,7,8,9]`; `bd` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `i` dim `[3]` = `[2,0,1]`; `k` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `kx` dim `[3]` = `[0,0,0]`; `ky` dim `[1,3]` = `[0,0,0]`; `k1` dim `[1]` = `[0]`; `bt` dim `[3,3]` = `[0,0,0,0,0,0,0,0,0]`; `cs` dim `[2,3]` = `[0,0,0,0,0,0]`; `cd` dim `[2,3]` = `[0,0,0,0,0,0]`; `t3` dim `[2,3,3]` = `[1,10,2,20,3,30,4,40,5,50,6,60,7,70,8,80,9,90]`; `q` dim `[4,3]` = `[0,0,0,0,0,0,0,0,0,0,0,0]`. The tour expands fixture-dependent cases into standalone CLI programs.
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-238 cases across 36 tags.
+331 cases across 43 tags.
 
 ## Tags
 
 - [async](#async) (6)
-- [blit](#blit) (29)
+- [blit](#blit) (31)
+- [channels](#channels) (6)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
-- [decimals](#decimals) (15)
+- [convolve](#convolve) (24)
+- [decimals](#decimals) (18)
+- [edge](#edge) (6)
 - [enum](#enum) (4)
-- [failure](#failure) (5)
+- [failure](#failure) (29)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
-- [hex](#hex) (20)
+- [hex](#hex) (26)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
-- [lists](#lists) (14)
-- [map](#map) (6)
+- [lists](#lists) (25)
+- [map](#map) (46)
 - [matrix](#matrix) (41)
-- [multiaxis](#multiaxis) (7)
-- [normalized](#normalized) (2)
+- [multi-axis](#multi-axis) (15)
+- [multiaxis](#multiaxis) (10)
+- [normalized](#normalized) (3)
 - [offset](#offset) (19)
-- [operator](#operator) (15)
+- [operator](#operator) (19)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
-- [ranges](#ranges) (34)
+- [ranges](#ranges) (45)
 - [reference](#reference) (2)
-- [references](#references) (50)
+- [references](#references) (53)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
-- [signs](#signs) (2)
-- [subscript](#subscript) (27)
+- [sign](#sign) (5)
+- [signs](#signs) (3)
+- [strings](#strings) (6)
+- [subscript](#subscript) (30)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
 - [watch](#watch) (11)
+- [whitespace](#whitespace) (3)
 
 ## async
 
@@ -414,7 +421,7 @@ G10 R"bd"
 
 ![blit_magnify_linear: blit source to result](img/blit_magnify_linear.svg)
 
-- values: `[1,1.5,2,2.5,2.75,3,4,4.5,5]`
+- values: `[1,1.5,2,2.5,3,3.5,4,4.5,5]`
 - needs: `ggggx`
 
 ### blit_filter_per_axis
@@ -500,7 +507,7 @@ G10 R"bd"
 
 ![blit_minify_lerp: blit source to result](img/blit_minify_lerp.svg)
 
-- values: `[1,2.5,3,5.5,7.25,7.5,7,8.5,9]`
+- values: `[1,2.5,3,5.5,7,7.5,7,8.5,9]`
 - needs: `ggggx`
 
 ### blit_minify_mean
@@ -514,7 +521,7 @@ G10 R"bd"
 
 ![blit_minify_mean: blit source to result](img/blit_minify_mean.svg)
 
-- values: `[1,2.75,3,5.5,7.25,7.5,7,8.75,9]`
+- values: `[1,2.5,3,5.5,7,7.5,7,8.5,9]`
 - needs: `ggggx`
 
 ### blit_minify_max
@@ -543,6 +550,109 @@ G10 R"bd"
 ![blit_minify_pool: blit source to result](img/blit_minify_pool.svg)
 
 - values: `[1,3,3,5.5,7.5,7.5,7,9,9]`
+- needs: `ggggx`
+
+### blit_dimension_out_of_range
+
+A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.
+
+```
+G40 R"bs" W"bd" D3
+G40 R"bs" W"bd" D100
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### blit_dimension_negative
+
+A negative D fails with BlitFailed instead of crashing the engine.
+
+```
+G40 R"bs" W"bd" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+## channels
+
+### map_palette
+
+A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).
+
+```
+G42 R"i" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[14,15,10,11,12,13]`
+- needs: `ggggx`
+
+### map_per_channel
+
+When the source has as many channels as the destination, channel c looks up source channel c in table row c.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[10,15,12,13,14,11]`
+- needs: `ggggx`
+
+### map_shared_table
+
+A rank-1 table is shared by every channel: each channel of cs looks up the same r.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"r" D1
+G10 R"cd"
+```
+
+- values: `[10,30,20,20,30,10]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ## conditionals
@@ -780,6 +890,351 @@ D6
 - output: structured GGG records ending in `OK`; see the [self-description protocol](protocol.md)
 - needs: `gggdx`
 
+## convolve
+
+### convolve_add_loop
+
+The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k"
+G10 R"bd"
+```
+
+![convolve_add_loop: convolve source to result](img/convolve_add_loop.svg)
+
+- values: `[45,45,45,45,45,45,45,45,45]`
+- needs: `ggggx`
+
+### convolve_add_zero_edge
+
+With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" E3
+G10 R"bd"
+```
+
+![convolve_add_zero_edge: convolve source to result](img/convolve_add_zero_edge.svg)
+
+- values: `[12,21,16,27,45,33,24,39,28]`
+- needs: `ggggx`
+
+### convolve_separable
+
+A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1.
+
+```
+G20 R"kx" V1,1,1
+G20 R"ky" V1,1,1
+G41 R"bs" W"bt" M"kx" E3
+G41 R"bt" W"bd" M"ky" E3
+G10 R"bd"
+```
+
+![convolve_separable: convolve source to result](img/convolve_separable.svg)
+
+- values: `[12,21,16,27,45,33,24,39,28]`
+- needs: `ggggx`
+
+### convolve_is_correlation
+
+An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient.
+
+```
+G20 R"kx" V-1,0,1
+G41 R"bs" W"bd" M"kx" E1
+G10 R"bd"
+```
+
+![convolve_is_correlation: convolve source to result](img/convolve_is_correlation.svg)
+
+- values: `[1,2,1,1,2,1,1,2,1]`
+- needs: `ggggx`
+
+### convolve_mirror_edge
+
+The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again.
+
+```
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" E2
+G10 R"bd"
+```
+
+![convolve_mirror_edge: convolve source to result](img/convolve_mirror_edge.svg)
+
+- values: `[4,6,8,13,15,17,22,24,26]`
+- needs: `ggggx`
+
+### convolve_channels
+
+D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only.
+
+```
+G20 R"cs" V1,10,2,20,3,30
+G20 R"kx" V1,1,1
+G41 R"cs" W"cd" M"kx" D1 E3
+G10 R"cd"
+```
+
+- values: `[3,30,6,60,5,50]`
+- needs: `ggggx`
+
+### convolve_normalized_zero_edge
+
+Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" T"normalized" E3
+G10 R"bd"
+```
+
+![convolve_normalized_zero_edge: convolve source to result](img/convolve_normalized_zero_edge.svg)
+
+- values: `[3,3.5,4,4.5,5,5.5,6,6.5,7]`
+- needs: `ggggx`
+
+### convolve_normalized_weighted
+
+A [1,2,1] kernel in normalized mode (T1) is a weighted average; the hold edge repeats the border cell.
+
+```
+G20 R"kx" V1,2,1
+G41 R"bs" W"bd" M"kx" T1 E1
+G10 R"bd"
+```
+
+![convolve_normalized_weighted: convolve source to result](img/convolve_normalized_weighted.svg)
+
+- values: `[1.25,2,2.75,4.25,5,5.75,7.25,8,8.75]`
+- needs: `ggggx`
+
+### convolve_max_dilate
+
+max with an all-ones 3x3 is a flat dilation; outside taps are excluded.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" T"max" E3
+G10 R"bd"
+```
+
+![convolve_max_dilate: convolve source to result](img/convolve_max_dilate.svg)
+
+- values: `[5,6,6,8,9,9,8,9,9]`
+- needs: `ggggx`
+
+### convolve_min_erode
+
+min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" T"min" E3
+G10 R"bd"
+```
+
+![convolve_min_erode: convolve source to result](img/convolve_min_erode.svg)
+
+- values: `[1,1,2,1,1,2,4,4,5]`
+- needs: `ggggx`
+
+### convolve_mask
+
+Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only.
+
+```
+G20 R"k" V0,1,0,1,1,1,0,1,0
+G41 R"bs" W"bd" M"k" T3 E3
+G10 R"bd"
+```
+
+![convolve_mask: convolve source to result](img/convolve_mask.svg)
+
+- values: `[4,5,6,7,8,9,8,9,9]`
+- needs: `ggggx`
+
+### convolve_anchor_forward
+
+V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells.
+
+```
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" V0 E3
+G10 R"bd"
+```
+
+![convolve_anchor_forward: convolve source to result](img/convolve_anchor_forward.svg)
+
+- values: `[6,5,3,15,11,6,24,17,9]`
+- needs: `ggggx`
+
+### convolve_anchor_shift
+
+A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1.
+
+```
+G20 R"k1" V1
+G41 R"bs" W"bd" M"k1" V1 E3
+G10 R"bd"
+```
+
+![convolve_anchor_shift: convolve source to result](img/convolve_anchor_shift.svg)
+
+- values: `[0,1,2,0,4,5,0,7,8]`
+- needs: `ggggx`
+
+### convolve_region
+
+P and S limit the destination region; cells outside it are left as they were.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" P1,1 S1,1 E3
+G10 R"bd"
+```
+
+![convolve_region: convolve source to result](img/convolve_region.svg)
+
+- values: `[0,0,0,0,45,0,0,0,0]`
+- needs: `ggggx`
+
+### convolve_edge_per_axis
+
+Edges are per axis: E3,1 leaves outside taps out along axis 0 and holds the border row along axis 1.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" E3,1
+G10 R"bd"
+```
+
+![convolve_edge_per_axis: convolve source to result](img/convolve_edge_per_axis.svg)
+
+- values: `[15,27,21,27,45,33,39,63,45]`
+- needs: `ggggx`
+
+### convolve_normalized_edge_per_axis
+
+With E3,1 only the axis-0 outside taps are absent, so normalized divides by 6 at the left and right columns and by 9 in the middle.
+
+```
+G20 R"k" V1,1,1,1,1,1,1,1,1
+G41 R"bs" W"bd" M"k" T"normalized" E3,1
+G10 R"bd"
+```
+
+![convolve_normalized_edge_per_axis: convolve source to result](img/convolve_normalized_edge_per_axis.svg)
+
+- values: `[2.5,3,3.5,4.5,5,5.5,6.5,7,7.5]`
+- needs: `ggggx`
+
+### convolve_operator_add
+
+Q combines the result into the destination cell: Q"add" adds each row sum to the 10 already there.
+
+```
+G20 R"bd" V10,10,10,10,10,10,10,10,10
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" Q"add" E3
+G10 R"bd"
+```
+
+![convolve_operator_add: convolve source to result](img/convolve_operator_add.svg)
+
+- values: `[13,16,15,19,25,21,25,34,27]`
+- needs: `ggggx`
+
+### convolve_in_place
+
+A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G41 R"bs" W"bs" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_normalized_zero_sum
+
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+
+```
+G41 R"bs" W"bd" M"k" T"normalized"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_missing_kernel
+
+A kernel register that does not exist fails with BufferNotFound.
+
+```
+G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_mode
+
+A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.
+
+```
+G41 R"bs" W"bd" M"k" T"bogus"
+G41 R"bs" W"bd" M"k" T9
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_kernel_rank
+
+A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.
+
+```
+G41 R"i" W"r" M"k"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed.
+
+```
+G41 R"bs" W"bd" M"k" D3
+G41 R"bs" W"bd" M"k" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ## decimals
 
 ### print_single
@@ -816,6 +1271,45 @@ P10 V1,2,3
 ![print_list: 1, 2, 3](img/print_list.svg)
 
 - values: `[1,2,3]`
+- needs: `gggpx`
+
+### list_empty_item
+
+An empty list item is skipped; the values after it still count.
+
+```
+P10 V1,,2
+```
+
+![list_empty_item: 1, 2](img/list_empty_item.svg)
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### list_leading_comma
+
+A comma before the first value is an empty item and is skipped.
+
+```
+P10 V,1
+```
+
+![list_leading_comma: 1](img/list_leading_comma.svg)
+
+- values: `[1]`
+- needs: `gggpx`
+
+### list_trailing_comma
+
+A comma after the last value is an empty item and is skipped.
+
+```
+P10 V1,
+```
+
+![list_trailing_comma: 1](img/list_trailing_comma.svg)
+
+- values: `[1]`
 - needs: `gggpx`
 
 ### print_zero
@@ -925,12 +1419,12 @@ P10 V5-3
 A mid-number hex prefix ends the number rather than forming a hex float.
 
 ```
-P10 V-0x10
+P10 V10x5
 ```
 
-![number_hex_prefix_not_absorbed: 0](img/number_hex_prefix_not_absorbed.svg)
+![number_hex_prefix_not_absorbed: 10](img/number_hex_prefix_not_absorbed.svg)
 
-- values: `[0]`
+- values: `[10]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
@@ -957,6 +1451,81 @@ P10 V1.2.3
 
 - values: `[1.2,0.3]`
 - needs: `gggpx`
+
+## edge
+
+### map_edge_hold_default
+
+Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.
+
+```
+G42 R"bs" W"bd" M"r"
+G10 R"bd"
+```
+
+- values: `[20,30,30,30,30,30,30,30,30]`
+- needs: `ggggx`
+
+### map_edge_loop
+
+The loop edge (E0) wraps a value around the table: the index is the value mod 3.
+
+```
+G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_by_name
+
+Edges also go by name, as in G40: E"loop" is the same as E0.
+
+```
+G42 R"bs" W"bd" M"r" E"loop"
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_mirror
+
+The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.
+
+```
+G42 R"bs" W"bd" M"r" E2
+G10 R"bd"
+```
+
+- values: `[20,30,30,20,10,10,20,30,30]`
+- needs: `ggggx`
+
+### map_edge_zero
+
+The zero edge (E3) reads 0 for a value off the table.
+
+```
+G42 R"bs" W"bd" M"r" E3
+G10 R"bd"
+```
+
+- values: `[20,30,0,0,0,0,0,0,0]`
+- needs: `ggggx`
+
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
 
 ## enum
 
@@ -1016,6 +1585,301 @@ G10 R0 P0 S2
 - needs: `ggggx`
 
 ## failure
+
+### blit_dimension_out_of_range
+
+A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.
+
+```
+G40 R"bs" W"bd" D3
+G40 R"bs" W"bd" D100
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### blit_dimension_negative
+
+A negative D fails with BlitFailed instead of crashing the engine.
+
+```
+G40 R"bs" W"bd" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_in_place
+
+A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G41 R"bs" W"bs" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_normalized_zero_sum
+
+Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.
+
+```
+G41 R"bs" W"bd" M"k" T"normalized"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_missing_kernel
+
+A kernel register that does not exist fails with BufferNotFound.
+
+```
+G41 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_mode
+
+A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.
+
+```
+G41 R"bs" W"bd" M"k" T"bogus"
+G41 R"bs" W"bd" M"k" T9
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_kernel_rank
+
+A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.
+
+```
+G41 R"i" W"r" M"k"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### convolve_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed.
+
+```
+G41 R"bs" W"bd" M"k" D3
+G41 R"bs" W"bd" M"k" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_missing_table
+
+A table register that does not exist fails with BufferNotFound.
+
+```
+G42 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_is_destination
+
+The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.
+
+```
+G42 R"i" W"r" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_shape_mismatch
+
+The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.
+
+```
+G42 R"i" W"bd" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_rank
+
+A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"m"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_bad_domain
+
+V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"r" V1
+G42 R"bs" W"bd" M"r" V5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter
+
+Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.
+
+```
+G42 R"bs" W"bd" M"r" F"mean"
+G42 R"bs" W"bd" M"r" F4
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.
+
+```
+G42 R"bs" W"bd" M"r" D3
+G42 R"bs" W"bd" M"r" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ### matrix_write_missing
 
@@ -1875,19 +2739,99 @@ P10 V0x2 V5
 - values: `[2,5]`
 - needs: `gggpx`
 
+### hex_negative
+
+A leading sign negates a hex number.
+
+```
+P10 V-0X1F
+```
+
+![hex_negative: -31](img/hex_negative.svg)
+
+- values: `[-31]`
+- needs: `gggpx`
+
+### hex_positive_sign
+
+A leading plus sign leaves a hex number positive.
+
+```
+P10 V+0X1F
+```
+
+![hex_positive_sign: 31](img/hex_positive_sign.svg)
+
+- values: `[31]`
+- needs: `gggpx`
+
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
 
 ```
-P10 V-0x10
+P10 V10x5
 ```
 
-![number_hex_prefix_not_absorbed: 0](img/number_hex_prefix_not_absorbed.svg)
+![number_hex_prefix_not_absorbed: 10](img/number_hex_prefix_not_absorbed.svg)
 
-- values: `[0]`
+- values: `[10]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
 
 ### range_hex_start
 
@@ -2395,6 +3339,32 @@ P10 V0x2,K
 - values: `[2,1]`
 - needs: `gggpx`
 
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
 ### print_list
 
 A comma-separated value list echoes each value in order.
@@ -2406,6 +3376,62 @@ P10 V1,2,3
 ![print_list: 1, 2, 3](img/print_list.svg)
 
 - values: `[1,2,3]`
+- needs: `gggpx`
+
+### print_value_after_string
+
+A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.
+
+```
+P10 V"a"5
+P10 V"a"-5
+P10 V"a"K
+P10 V"a""b"
+P10 V"a"$r
+```
+
+![print_value_after_string: 97, 5, 97, -5, 97, 1, 97, 98, 97, 10, 20, 30](img/print_value_after_string.svg)
+
+- values: `[97,5,97,-5,97,1,97,98,97,10,20,30]`
+- needs: `gggpx`
+
+### list_empty_item
+
+An empty list item is skipped; the values after it still count.
+
+```
+P10 V1,,2
+```
+
+![list_empty_item: 1, 2](img/list_empty_item.svg)
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### list_leading_comma
+
+A comma before the first value is an empty item and is skipped.
+
+```
+P10 V,1
+```
+
+![list_leading_comma: 1](img/list_leading_comma.svg)
+
+- values: `[1]`
+- needs: `gggpx`
+
+### list_trailing_comma
+
+A comma after the last value is an empty item and is skipped.
+
+```
+P10 V1,
+```
+
+![list_trailing_comma: 1](img/list_trailing_comma.svg)
+
+- values: `[1]`
 - needs: `gggpx`
 
 ### print_two_args
@@ -2448,6 +3474,35 @@ P10 V1.2.3
 - values: `[1.2,0.3]`
 - needs: `gggpx`
 
+### print_tab_ignored_in_values
+
+Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.
+
+```
+P10 V1,	2,3	4
+P10 V5	,6
+P10 V	7,8
+```
+
+![print_tab_ignored_in_values: 1, 2, 3, 4, 5, 6, 7, 8](img/print_tab_ignored_in_values.svg)
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `gggpx`
+
+### print_space_ends_argument
+
+A space ends the argument even mid-list; a comma after it does not resume the list.
+
+```
+P10 V1 ,2
+P10 V3, 4
+```
+
+![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
+
+- values: `[1,3]`
+- needs: `gggpx`
+
 ### range_in_list
 
 A range may sit inside a comma list alongside plain values.
@@ -2459,6 +3514,45 @@ P10 V1:3,9
 ![range_in_list: 1, 2, 3, 9](img/range_in_list.svg)
 
 - values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_list_empty_item
+
+An empty item in a range list is skipped; the list carries on.
+
+```
+P10 V1:3,,9
+```
+
+![range_list_empty_item: 1, 2, 3, 9](img/range_list_empty_item.svg)
+
+- values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_open_then_list
+
+A comma straight after an open range carries the list on.
+
+```
+P10 V2:,9
+```
+
+![range_open_then_list: 2, 9](img/range_open_then_list.svg)
+
+- values: `[2,9]`
+- needs: `gggpx`
+
+### range_blank_item_start
+
+A list item can start with a blank-start range.
+
+```
+P10 V1,:2
+```
+
+![range_blank_item_start: 1, 0, 1, 2](img/range_blank_item_start.svg)
+
+- values: `[1,0,1,2]`
 - needs: `gggpx`
 
 ### range_hex_in_list
@@ -2636,6 +3730,502 @@ G10 R"bd"
 ![blit_map_by_index: blit source to result](img/blit_map_by_index.svg)
 
 - values: `[2,2,3,5,5,6,8,8,9]`
+- needs: `ggggx`
+
+### map_index
+
+With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30].
+
+```
+G42 R"i" W"kx" M"r"
+G10 R"kx"
+```
+
+- values: `[30,10,20]`
+- needs: `ggggx`
+
+### map_domain_linear
+
+V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them.
+
+```
+G42 R"bs" W"bd" M"r" V1,9
+G10 R"bd"
+```
+
+- values: `[10,12.5,15,17.5,20,22.5,25,27.5,30]`
+- needs: `ggggx`
+
+### map_domain_reversed
+
+A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp.
+
+```
+G42 R"bs" W"bd" M"r" V9,1
+G10 R"bd"
+```
+
+- values: `[30,27.5,25,22.5,20,17.5,15,12.5,10]`
+- needs: `ggggx`
+
+### map_nearest_steps
+
+Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30.
+
+```
+G42 R"bs" W"bd" M"r" V1,9 F1
+G10 R"bd"
+```
+
+- values: `[10,10,10,10,20,20,20,20,30]`
+- needs: `ggggx`
+
+### map_fractional_index
+
+A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30.
+
+```
+G20 R"kx" V0.5,1.25,2
+G42 R"kx" W"kx" M"r"
+G10 R"kx"
+```
+
+- values: `[15,22.5,30]`
+- needs: `ggggx`
+
+### map_edge_hold_default
+
+Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.
+
+```
+G42 R"bs" W"bd" M"r"
+G10 R"bd"
+```
+
+- values: `[20,30,30,30,30,30,30,30,30]`
+- needs: `ggggx`
+
+### map_edge_loop
+
+The loop edge (E0) wraps a value around the table: the index is the value mod 3.
+
+```
+G42 R"bs" W"bd" M"r" E0
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_by_name
+
+Edges also go by name, as in G40: E"loop" is the same as E0.
+
+```
+G42 R"bs" W"bd" M"r" E"loop"
+G10 R"bd"
+```
+
+- values: `[20,30,10,20,30,10,20,30,10]`
+- needs: `ggggx`
+
+### map_edge_mirror
+
+The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.
+
+```
+G42 R"bs" W"bd" M"r" E2
+G10 R"bd"
+```
+
+- values: `[20,30,30,20,10,10,20,30,30]`
+- needs: `ggggx`
+
+### map_edge_zero
+
+The zero edge (E3) reads 0 for a value off the table.
+
+```
+G42 R"bs" W"bd" M"r" E3
+G10 R"bd"
+```
+
+- values: `[20,30,0,0,0,0,0,0,0]`
+- needs: `ggggx`
+
+### map_in_place
+
+The source may be the destination: each cell is read before it is written.
+
+```
+G42 R"bs" W"bs" M"r" V1,9 F1
+G10 R"bs"
+```
+
+- values: `[10,10,10,10,20,20,20,20,30]`
+- needs: `ggggx`
+
+### map_palette
+
+A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).
+
+```
+G42 R"i" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[14,15,10,11,12,13]`
+- needs: `ggggx`
+
+### map_per_channel
+
+When the source has as many channels as the destination, channel c looks up source channel c in table row c.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"m" D1
+G10 R"cd"
+```
+
+- values: `[10,15,12,13,14,11]`
+- needs: `ggggx`
+
+### map_shared_table
+
+A rank-1 table is shared by every channel: each channel of cs looks up the same r.
+
+```
+G20 R"cs" V0,2,1,1,2,0
+G42 R"cs" W"cd" M"r" D1
+G10 R"cd"
+```
+
+- values: `[10,30,20,20,30,10]`
+- needs: `ggggx`
+
+### map_region
+
+P and S limit the destination region; cells outside it are left as they were.
+
+```
+G42 R"bs" W"bd" M"r" V1,9 P1,1 S1,1
+G10 R"bd"
+```
+
+- values: `[0,0,0,0,20,0,0,0,0]`
+- needs: `ggggx`
+
+### map_operator_add
+
+Q combines the looked-up value into the destination cell: Q"add" adds each step to the 100 already there.
+
+```
+G20 R"bd" V100,100,100,100,100,100,100,100,100
+G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+G10 R"bd"
+```
+
+- values: `[110,110,110,110,120,120,120,120,130]`
+- needs: `ggggx`
+
+### map_2d_index
+
+T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8.
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_bilinear
+
+The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5.
+
+```
+G20 R"cs" V0.5,0,0.5,0.5,2,1.5
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1.5,3,7.5]`
+- needs: `ggggx`
+
+### map_2d_domain_per_axis
+
+V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2).
+
+```
+G20 R"cs" V0,0,1,1,0.5,2
+G42 R"cs" W"kx" M"bs" T2 V0,1,0,2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_domain_continues
+
+A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y.
+
+```
+G20 R"cs" V0,0,1,0.5,0.5,1
+G42 R"cs" W"kx" M"bs" T2 V0,1
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_filter_per_axis
+
+F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7.
+
+```
+G20 R"cs" V0.5,1.5,1.5,0.5,0,2.9
+G42 R"cs" W"kx" M"bs" T2 F0,1
+G10 R"kx"
+```
+
+- values: `[4.5,2.5,7]`
+- needs: `ggggx`
+
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
+- needs: `ggggx`
+
+### map_3d_trilinear
+
+T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact.
+
+```
+G42 R"bs" W"kx" M"t3" T3 V1,9
+G10 R"kx"
+```
+
+- values: `[2.75,25.15625,67.8125]`
+- needs: `ggggx`
+
+### map_missing_table
+
+A table register that does not exist fails with BufferNotFound.
+
+```
+G42 R"bs" W"bd" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_is_destination
+
+The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.
+
+```
+G42 R"i" W"r" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_shape_mismatch
+
+The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.
+
+```
+G42 R"i" W"bd" M"r"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_channel_mismatch
+
+A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.
+
+```
+G42 R"bs" W"cd" M"r" D1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_table_rank
+
+A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"m"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_bad_domain
+
+V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.
+
+```
+G42 R"bs" W"bd" M"r" V1
+G42 R"bs" W"bd" M"r" V5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter
+
+Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.
+
+```
+G42 R"bs" W"bd" M"r" F"mean"
+G42 R"bs" W"bd" M"r" F4
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_dimension_out_of_range
+
+A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.
+
+```
+G42 R"bs" W"bd" M"r" D3
+G42 R"bs" W"bd" M"r" D-1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ## matrix
@@ -3172,6 +4762,197 @@ G25 R"missing"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+## multi-axis
+
+### map_2d_index
+
+T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8.
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_bilinear
+
+The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5.
+
+```
+G20 R"cs" V0.5,0,0.5,0.5,2,1.5
+G42 R"cs" W"kx" M"bs" T2
+G10 R"kx"
+```
+
+- values: `[1.5,3,7.5]`
+- needs: `ggggx`
+
+### map_2d_domain_per_axis
+
+V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2).
+
+```
+G20 R"cs" V0,0,1,1,0.5,2
+G42 R"cs" W"kx" M"bs" T2 V0,1,0,2
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_domain_continues
+
+A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y.
+
+```
+G20 R"cs" V0,0,1,0.5,0.5,1
+G42 R"cs" W"kx" M"bs" T2 V0,1
+G10 R"kx"
+```
+
+- values: `[1,6,8]`
+- needs: `ggggx`
+
+### map_2d_filter_per_axis
+
+F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7.
+
+```
+G20 R"cs" V0.5,1.5,1.5,0.5,0,2.9
+G42 R"cs" W"kx" M"bs" T2 F0,1
+G10 R"kx"
+```
+
+- values: `[4.5,2.5,7]`
+- needs: `ggggx`
+
+### map_2d_edge_per_axis
+
+E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.
+
+```
+G20 R"cs" V3,0,0,5,1,-1
+G42 R"cs" W"kx" M"bs" T2 E3,1
+G10 R"kx"
+```
+
+- values: `[0,7,2]`
+- needs: `ggggx`
+
+### map_2d_channel_table
+
+One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).
+
+```
+G20 R"cs" V0,0,2,1,1,2
+G42 R"cs" W"cd" M"t3" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,10,6,60,8,80]`
+- needs: `ggggx`
+
+### map_2d_per_channel
+
+With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.
+
+```
+G20 R"q" V0,0,2,2,1,0,0,1,2,1,1,2
+G42 R"q" W"cd" M"bs" T2 D1
+G10 R"cd"
+```
+
+- values: `[1,9,2,4,6,8]`
+- needs: `ggggx`
+
+### map_3d_trilinear
+
+T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact.
+
+```
+G42 R"bs" W"kx" M"t3" T3 V1,9
+G10 R"kx"
+```
+
+- values: `[2.75,25.15625,67.8125]`
+- needs: `ggggx`
+
+### map_lookup_rank_zero
+
+T must be at least 1: T0 fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"r" T0
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_too_high
+
+A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.
+
+```
+G42 R"cs" W"kx" M"r" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_lookup_rank_source
+
+A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.
+
+```
+G42 R"i" W"kx" M"bs" T2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_pairs
+
+V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,1,2
+G42 R"i" W"kx" M"r" V0,2,0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_domain_empty_axis
+
+A pair with lo == hi fails on any axis of more than one cell, here the second.
+
+```
+G42 R"cs" W"kx" M"bs" T2 V0,2,5,5
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_fold_filter_per_axis
+
+A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.
+
+```
+G42 R"cs" W"kx" M"bs" T2 F0,2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ## multiaxis
 
 ### multiaxis
@@ -3211,6 +4992,45 @@ P10 V1|2*10|3*100
 ![multiaxis_multiplier: 321](img/multiaxis_multiplier.svg)
 
 - values: `[321]`
+- needs: `gggpx`
+
+### range_axis_blank_start
+
+An axis can start blank: 0 plus the range 0:2, coordinate-wise.
+
+```
+P10 V0|:2
+```
+
+![range_axis_blank_start: 0, 1, 2](img/range_axis_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_blank_open_bound
+
+A blank open axis without a register is one point at 0.
+
+```
+P10 V:|2
+```
+
+![range_blank_open_bound: 2](img/range_blank_open_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_open_then_blank_bound
+
+An open axis with no dimension stays at its written start.
+
+```
+P10 V0:|2
+```
+
+![range_open_then_blank_bound: 2](img/range_open_then_blank_bound.svg)
+
+- values: `[2]`
 - needs: `gggpx`
 
 ### range_hex_axes
@@ -3291,6 +5111,19 @@ P10 V0J8
 ![hexnorm1_8: 0.533](img/hexnorm1_8.svg)
 
 - values: `[0.5333333333333333]`
+- needs: `gggpx`
+
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
 - needs: `gggpx`
 
 ## offset
@@ -3544,6 +5377,59 @@ G10 R"bd"
 ![blit_operator_add_by_index: blit source to result](img/blit_operator_add_by_index.svg)
 
 - values: `[11,12,13,14,15,16,17,18,19]`
+- needs: `ggggx`
+
+### convolve_operator_add
+
+Q combines the result into the destination cell: Q"add" adds each row sum to the 10 already there.
+
+```
+G20 R"bd" V10,10,10,10,10,10,10,10,10
+G20 R"kx" V1,1,1
+G41 R"bs" W"bd" M"kx" Q"add" E3
+G10 R"bd"
+```
+
+![convolve_operator_add: convolve source to result](img/convolve_operator_add.svg)
+
+- values: `[13,16,15,19,25,21,25,34,27]`
+- needs: `ggggx`
+
+### convolve_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G41 R"bs" W"bd" M"k" Q999
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### map_operator_add
+
+Q combines the looked-up value into the destination cell: Q"add" adds each step to the 100 already there.
+
+```
+G20 R"bd" V100,100,100,100,100,100,100,100,100
+G42 R"bs" W"bd" M"r" V1,9 F1 Q"add"
+G10 R"bd"
+```
+
+- values: `[110,110,110,110,120,120,120,120,130]`
+- needs: `ggggx`
+
+### map_unknown_operator
+
+An unpublished Q operator fails with BlitFailed instead of falling back to set.
+
+```
+G42 R"bs" W"bd" M"r" Q999
+```
+
+- values: `[]`
+- status: `OZ`
 - needs: `ggggx`
 
 ### op_add
@@ -3904,6 +5790,47 @@ D6
 
 ## ranges
 
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
+### print_symbol_after_string
+
+A ':' straight after a closing quote separates; the bound after it is a standalone value.
+
+```
+P10 V"a":5
+```
+
+![print_symbol_after_string: 97, 5](img/print_symbol_after_string.svg)
+
+- values: `[97,5]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
 ### range_incl
 
 a:b expands to an inclusive integer sweep.
@@ -3995,6 +5922,32 @@ P10 V1:3,9
 - values: `[1,2,3,9]`
 - needs: `gggpx`
 
+### range_list_empty_item
+
+An empty item in a range list is skipped; the list carries on.
+
+```
+P10 V1:3,,9
+```
+
+![range_list_empty_item: 1, 2, 3, 9](img/range_list_empty_item.svg)
+
+- values: `[1,2,3,9]`
+- needs: `gggpx`
+
+### range_open_then_list
+
+A comma straight after an open range carries the list on.
+
+```
+P10 V2:,9
+```
+
+![range_open_then_list: 2, 9](img/range_open_then_list.svg)
+
+- values: `[2,9]`
+- needs: `gggpx`
+
 ### multiaxis
 
 Register-less multi-axis of lone values adds coordinate-wise.
@@ -4045,6 +5998,86 @@ P10 V1:
 ![range_open_no_register: 1](img/range_open_no_register.svg)
 
 - values: `[1]`
+- needs: `gggpx`
+
+### range_blank_start
+
+A leading ':' is a range from a blank start (0).
+
+```
+P10 V:2
+```
+
+![range_blank_start: 0, 1, 2](img/range_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_axis_blank_start
+
+An axis can start blank: 0 plus the range 0:2, coordinate-wise.
+
+```
+P10 V0|:2
+```
+
+![range_axis_blank_start: 0, 1, 2](img/range_axis_blank_start.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_blank_open_bound
+
+A blank open axis without a register is one point at 0.
+
+```
+P10 V:|2
+```
+
+![range_blank_open_bound: 2](img/range_blank_open_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_open_then_blank_bound
+
+An open axis with no dimension stays at its written start.
+
+```
+P10 V0:|2
+```
+
+![range_open_then_blank_bound: 2](img/range_open_then_blank_bound.svg)
+
+- values: `[2]`
+- needs: `gggpx`
+
+### range_blank_item_start
+
+A list item can start with a blank-start range.
+
+```
+P10 V1,:2
+```
+
+![range_blank_item_start: 1, 0, 1, 2](img/range_blank_item_start.svg)
+
+- values: `[1,0,1,2]`
+- needs: `gggpx`
+
+### range_lone_sign
+
+A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.
+
+```
+P10 V-:2
+P10 V-,2
+P10 V$r[-:1]
+```
+
+![range_lone_sign: 0, 1, 2, 2, 10, 20](img/range_lone_sign.svg)
+
+- values: `[0,1,2,2,10,20]`
 - needs: `gggpx`
 
 ### range_hex_start
@@ -4480,6 +6513,39 @@ P10 V$r[:]
 ```
 
 - values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_blank_start
+
+$name[:n] is a range from a blank start (0).
+
+```
+P10 V$r[:2]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_flat_blank_start
+
+A flat subscript range can start blank: $m[:2] is indices 0..2.
+
+```
+P10 V$m[:2]
+```
+
+- values: `[10,11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_blank_start
+
+A coordinate axis can start blank: $m[0|:2] is a partial column.
+
+```
+P10 V$m[0|:2]
+```
+
+- values: `[10,12,14]`
 - needs: `gggpx`
 
 ### ref_sub_then_list
@@ -5168,6 +7234,73 @@ D6
 - output: structured GGG records ending in `OK`; see the [self-description protocol](protocol.md)
 - needs: `gggdx`
 
+## sign
+
+### hex_negative
+
+A leading sign negates a hex number.
+
+```
+P10 V-0X1F
+```
+
+![hex_negative: -31](img/hex_negative.svg)
+
+- values: `[-31]`
+- needs: `gggpx`
+
+### hex_positive_sign
+
+A leading plus sign leaves a hex number positive.
+
+```
+P10 V+0X1F
+```
+
+![hex_positive_sign: 31](img/hex_positive_sign.svg)
+
+- values: `[31]`
+- needs: `gggpx`
+
+### hexlist_negative
+
+A leading sign negates every value in a hex list.
+
+```
+P10 V-0I5A
+```
+
+![hexlist_negative: -5, -10](img/hexlist_negative.svg)
+
+- values: `[-5,-10]`
+- needs: `gggpx`
+
+### hexnorm_negative
+
+A leading sign negates normalized hex values too.
+
+```
+P10 V-0H80
+```
+
+![hexnorm_negative: -0.502](img/hexnorm_negative.svg)
+
+- values: `[-0.5019607843137255]`
+- needs: `gggpx`
+
+### hex_negative_in_list
+
+A signed hex value is one value in a list and a range bound.
+
+```
+P10 V1,-0X2,-0X1:0X1
+```
+
+![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
+
+- values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
 ## signs
 
 ### print_negatives
@@ -5181,6 +7314,21 @@ P10 V-5,-10,15
 - values: `[-5,-10,15]`
 - needs: `gggpx`
 
+### range_lone_sign
+
+A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.
+
+```
+P10 V-:2
+P10 V-,2
+P10 V$r[-:1]
+```
+
+![range_lone_sign: 0, 1, 2, 2, 10, 20](img/range_lone_sign.svg)
+
+- values: `[0,1,2,2,10,20]`
+- needs: `gggpx`
+
 ### range_negative_end
 
 A signed value after : is the range end, not a new value.
@@ -5190,6 +7338,89 @@ P10 V1:-2
 ```
 
 - values: `[]`
+- needs: `gggpx`
+
+## strings
+
+### print_quoted_string
+
+A quoted string argument prints as the code point of each character.
+
+```
+P10 V"abc"
+```
+
+- values: `[97,98,99]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_unicode_string
+
+A non-ASCII character in a string prints as its Unicode code point, matching the unquoted literal rule.
+
+```
+P10 V"a☃"
+```
+
+- values: `[97,9731]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_empty_string
+
+An empty string argument prints just the arg code.
+
+```
+P10 V""
+```
+
+- values: `[]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_value_after_string
+
+A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.
+
+```
+P10 V"a"5
+P10 V"a"-5
+P10 V"a"K
+P10 V"a""b"
+P10 V"a"$r
+```
+
+![print_value_after_string: 97, 5, 97, -5, 97, 1, 97, 98, 97, 10, 20, 30](img/print_value_after_string.svg)
+
+- values: `[97,5,97,-5,97,1,97,98,97,10,20,30]`
+- needs: `gggpx`
+
+### print_symbol_after_string
+
+A ':' straight after a closing quote separates; the bound after it is a standalone value.
+
+```
+P10 V"a":5
+```
+
+![print_symbol_after_string: 97, 5](img/print_symbol_after_string.svg)
+
+- values: `[97,5]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
 - needs: `gggpx`
 
 ## subscript
@@ -5269,6 +7500,39 @@ P10 V$r[:]
 ```
 
 - values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_blank_start
+
+$name[:n] is a range from a blank start (0).
+
+```
+P10 V$r[:2]
+```
+
+- values: `[10,20,30]`
+- needs: `gggpx`
+
+### ref_sub_flat_blank_start
+
+A flat subscript range can start blank: $m[:2] is indices 0..2.
+
+```
+P10 V$m[:2]
+```
+
+- values: `[10,11,12]`
+- needs: `gggpx`
+
+### ref_sub_multi_blank_start
+
+A coordinate axis can start blank: $m[0|:2] is a partial column.
+
+```
+P10 V$m[0|:2]
+```
+
+- values: `[10,12,14]`
 - needs: `gggpx`
 
 ### ref_sub_then_list
@@ -5991,4 +8255,50 @@ G25 R"missing"
 - status: `OZ`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+## whitespace
+
+### print_tab_ignored_in_values
+
+Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.
+
+```
+P10 V1,	2,3	4
+P10 V5	,6
+P10 V	7,8
+```
+
+![print_tab_ignored_in_values: 1, 2, 3, 4, 5, 6, 7, 8](img/print_tab_ignored_in_values.svg)
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `gggpx`
+
+### print_space_ends_argument
+
+A space ends the argument even mid-list; a comma after it does not resume the list.
+
+```
+P10 V1 ,2
+P10 V3, 4
+```
+
+![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
+
+- values: `[1,3]`
+- needs: `gggpx`
+
+### print_tab_separates_like_comma
+
+After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
+
+```
+P10 V0G0A	:2
+P10 V0G0A,:2
+P10 V"a"	:2
+```
+
+![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
+
+- values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
 

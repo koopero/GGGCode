@@ -526,15 +526,15 @@
       1.5,
       2,
       2.5,
-      2.75,
       3,
+      3.5,
       4,
       4.5,
       5
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nG20 R3 P0 V1,1.5,2,2.5,2.75,3,4,4.5,5\nOK"
+    "expected": "OK\nG20 R3 P0 V1,1.5,2,2.5,3,3.5,4,4.5,5\nOK"
   },
   {
     "name": "blit_filter_per_axis",
@@ -684,7 +684,7 @@
       2.5,
       3,
       5.5,
-      7.25,
+      7,
       7.5,
       7,
       8.5,
@@ -692,7 +692,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nG20 R3 P0 V1,2.5,3,5.5,7.25,7.5,7,8.5,9\nOK"
+    "expected": "OK\nG20 R3 P0 V1,2.5,3,5.5,7,7.5,7,8.5,9\nOK"
   },
   {
     "name": "blit_minify_mean",
@@ -707,18 +707,18 @@
     "status": "OK",
     "values": [
       1,
-      2.75,
+      2.5,
       3,
       5.5,
-      7.25,
+      7,
       7.5,
       7,
-      8.75,
+      8.5,
       9
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "OK\nG20 R3 P0 V1,2.75,3,5.5,7.25,7.5,7,8.75,9\nOK"
+    "expected": "OK\nG20 R3 P0 V1,2.5,3,5.5,7,7.5,7,8.5,9\nOK"
   },
   {
     "name": "blit_minify_max",
@@ -771,6 +771,600 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "OK\nG20 R3 P0 V1,3,3,5.5,7.5,7.5,7,9,9\nOK"
+  },
+  {
+    "name": "blit_dimension_out_of_range",
+    "description": "A D past the destination's dim list fails with BlitFailed rather than transforming a negative rank.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit",
+      "failure"
+    ],
+    "program": "G40 R\"bs\" W\"bd\" D3\nG40 R\"bs\" W\"bd\" D100",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "blit_dimension_negative",
+    "description": "A negative D fails with BlitFailed instead of crashing the engine.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit",
+      "failure"
+    ],
+    "program": "G40 R\"bs\" W\"bd\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_add_loop",
+    "description": "The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V45,45,45,45,45,45,45,45,45\nOK"
+  },
+  {
+    "name": "convolve_add_zero_edge",
+    "description": "With the zero edge, taps outside the source take no part, so an all-ones kernel sums each in-bounds neighbourhood.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      12,
+      21,
+      16,
+      27,
+      45,
+      33,
+      24,
+      39,
+      28
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+  },
+  {
+    "name": "convolve_separable",
+    "description": "A [3] kernel then a [1,3] kernel give the same result as the full 3x3: missing kernel axes count as size 1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"kx\" V1,1,1\nG20 R\"ky\" V1,1,1\nG41 R\"bs\" W\"bt\" M\"kx\" E3\nG41 R\"bt\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      12,
+      21,
+      16,
+      27,
+      45,
+      33,
+      24,
+      39,
+      28
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R3 P0 V12,21,16,27,45,33,24,39,28\nOK"
+  },
+  {
+    "name": "convolve_is_correlation",
+    "description": "An asymmetric [-1,0,1] kernel is not flipped, so a rising ramp gives a positive gradient.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"kx\" V-1,0,1\nG41 R\"bs\" W\"bd\" M\"kx\" E1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      1,
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V1,2,1,1,2,1,1,2,1\nOK"
+  },
+  {
+    "name": "convolve_mirror_edge",
+    "description": "The mirror edge reflects the row, so the border taps of a [3] kernel read the border cell again.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" E2\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      4,
+      6,
+      8,
+      13,
+      15,
+      17,
+      22,
+      24,
+      26
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V4,6,8,13,15,17,22,24,26\nOK"
+  },
+  {
+    "name": "convolve_channels",
+    "description": "D1 makes the leading axis channels: each channel is convolved on its own and the kernel covers spatial axes only.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"cs\" V1,10,2,20,3,30\nG20 R\"kx\" V1,1,1\nG41 R\"cs\" W\"cd\" M\"kx\" D1 E3\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      3,
+      30,
+      6,
+      60,
+      5,
+      50
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R11 P0 V3,30,6,60,5,50\nOK"
+  },
+  {
+    "name": "convolve_normalized_zero_edge",
+    "description": "Normalized divides by the weight of the taps that took part, so a box blur renormalizes at zero edges and a linear ramp passes through unchanged.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      3,
+      3.5,
+      4,
+      4.5,
+      5,
+      5.5,
+      6,
+      6.5,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V3,3.5,4,4.5,5,5.5,6,6.5,7\nOK"
+  },
+  {
+    "name": "convolve_normalized_weighted",
+    "description": "A [1,2,1] kernel in normalized mode (T1) is a weighted average; the hold edge repeats the border cell.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"kx\" V1,2,1\nG41 R\"bs\" W\"bd\" M\"kx\" T1 E1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1.25,
+      2,
+      2.75,
+      4.25,
+      5,
+      5.75,
+      7.25,
+      8,
+      8.75
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V1.25,2,2.75,4.25,5,5.75,7.25,8,8.75\nOK"
+  },
+  {
+    "name": "convolve_max_dilate",
+    "description": "max with an all-ones 3x3 is a flat dilation; outside taps are excluded.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"max\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      5,
+      6,
+      6,
+      8,
+      9,
+      9,
+      8,
+      9,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V5,6,6,8,9,9,8,9,9\nOK"
+  },
+  {
+    "name": "convolve_min_erode",
+    "description": "min with an all-ones 3x3 is a flat erosion; zero edges don't pin the border to 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"min\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      1,
+      1,
+      2,
+      1,
+      1,
+      2,
+      4,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V1,1,2,1,1,2,4,4,5\nOK"
+  },
+  {
+    "name": "convolve_mask",
+    "description": "Zero weights are skipped, so a plus-shaped 0/1 kernel with max (T3) dilates over the plus only.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V0,1,0,1,1,1,0,1,0\nG41 R\"bs\" W\"bd\" M\"k\" T3 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      8,
+      9,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V4,5,6,7,8,9,8,9,9\nOK"
+  },
+  {
+    "name": "convolve_anchor_forward",
+    "description": "V0 anchors a [3] kernel at its first cell, so each output sums itself and the next two cells.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" V0 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      6,
+      5,
+      3,
+      15,
+      11,
+      6,
+      24,
+      17,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V6,5,3,15,11,6,24,17,9\nOK"
+  },
+  {
+    "name": "convolve_anchor_shift",
+    "description": "A one-cell kernel anchored outside itself is a pure shift, the same as the G40 offset blit M-1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k1\" V1\nG41 R\"bs\" W\"bd\" M\"k1\" V1 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2,
+      0,
+      4,
+      5,
+      0,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V0,1,2,0,4,5,0,7,8\nOK"
+  },
+  {
+    "name": "convolve_region",
+    "description": "P and S limit the destination region; cells outside it are left as they were.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" P1,1 S1,1 E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      45,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V0,0,0,0,45,0,0,0,0\nOK"
+  },
+  {
+    "name": "convolve_edge_per_axis",
+    "description": "Edges are per axis: E3,1 leaves outside taps out along axis 0 and holds the border row along axis 1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      15,
+      27,
+      21,
+      27,
+      45,
+      33,
+      39,
+      63,
+      45
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V15,27,21,27,45,33,39,63,45\nOK"
+  },
+  {
+    "name": "convolve_normalized_edge_per_axis",
+    "description": "With E3,1 only the axis-0 outside taps are absent, so normalized divides by 6 at the left and right columns and by 9 in the middle.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve"
+    ],
+    "program": "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" T\"normalized\" E3,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      2.5,
+      3,
+      3.5,
+      4.5,
+      5,
+      5.5,
+      6.5,
+      7,
+      7.5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V2.5,3,3.5,4.5,5,5.5,6.5,7,7.5\nOK"
+  },
+  {
+    "name": "convolve_operator_add",
+    "description": "Q combines the result into the destination cell: Q\"add\" adds each row sum to the 10 already there.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "operator"
+    ],
+    "program": "G20 R\"bd\" V10,10,10,10,10,10,10,10,10\nG20 R\"kx\" V1,1,1\nG41 R\"bs\" W\"bd\" M\"kx\" Q\"add\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      13,
+      16,
+      15,
+      19,
+      25,
+      21,
+      25,
+      34,
+      27
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R3 P0 V13,16,15,19,25,21,25,34,27\nOK"
+  },
+  {
+    "name": "convolve_in_place",
+    "description": "A convolve cannot write into its own source: it fails with BlitFailed and writes nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bs\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_normalized_zero_sum",
+    "description": "Normalized mode refuses a kernel whose weights sum to 0 (here the all-zero k; an edge detector such as [-1,0,1] fails the same way) and writes nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" T\"normalized\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_missing_kernel",
+    "description": "A kernel register that does not exist fails with BufferNotFound.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5"
+  },
+  {
+    "name": "convolve_unknown_mode",
+    "description": "A mode that is not add, normalized, min or max fails with BlitFailed, by name or by index.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" T\"bogus\"\nG41 R\"bs\" W\"bd\" M\"k\" T9",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "convolve_unknown_operator",
+    "description": "An unpublished Q operator fails with BlitFailed instead of falling back to set.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "operator",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" Q999",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_kernel_rank",
+    "description": "A kernel with more axes than the destination fails with BlitFailed: a 3x3 kernel cannot run over the 1-D r.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"i\" W\"r\" M\"k\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "convolve_dimension_out_of_range",
+    "description": "A D past the destination's dim list, or negative, fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "convolve",
+      "failure"
+    ],
+    "program": "G41 R\"bs\" W\"bd\" M\"k\" D3\nG41 R\"bs\" W\"bd\" M\"k\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
   },
   {
     "name": "flow_define_only",
@@ -1766,6 +2360,975 @@
     "expected": "V2 V5\nOK"
   },
   {
+    "name": "hex_negative",
+    "description": "A leading sign negates a hex number.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "sign"
+    ],
+    "program": "P10 V-0X1F",
+    "status": "OK",
+    "values": [
+      -31
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-31\nOK"
+  },
+  {
+    "name": "hex_positive_sign",
+    "description": "A leading plus sign leaves a hex number positive.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "sign"
+    ],
+    "program": "P10 V+0X1F",
+    "status": "OK",
+    "values": [
+      31
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V31\nOK"
+  },
+  {
+    "name": "hexlist_negative",
+    "description": "A leading sign negates every value in a hex list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "sign"
+    ],
+    "program": "P10 V-0I5A",
+    "status": "OK",
+    "values": [
+      -5,
+      -10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-5,-10\nOK"
+  },
+  {
+    "name": "hexnorm_negative",
+    "description": "A leading sign negates normalized hex values too.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "normalized",
+      "sign"
+    ],
+    "program": "P10 V-0H80",
+    "status": "OK",
+    "values": [
+      -0.5019607843137255
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V-0.5019607843137255\nOK"
+  },
+  {
+    "name": "hex_negative_in_list",
+    "description": "A signed hex value is one value in a list and a range bound.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "ranges",
+      "sign"
+    ],
+    "program": "P10 V1,-0X2,-0X1:0X1",
+    "status": "OK",
+    "values": [
+      1,
+      -2,
+      -1,
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,-2,-1,0,1\nOK"
+  },
+  {
+    "name": "map_index",
+    "description": "With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30].",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"i\" W\"kx\" M\"r\"\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      30,
+      10,
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V30,10,20\nOK"
+  },
+  {
+    "name": "map_domain_linear",
+    "description": "V1,9 spreads source values 1..9 across the three cells of r; the default linear filter interpolates between them.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      10,
+      12.5,
+      15,
+      17.5,
+      20,
+      22.5,
+      25,
+      27.5,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V10,12.5,15,17.5,20,22.5,25,27.5,30\nOK"
+  },
+  {
+    "name": "map_domain_reversed",
+    "description": "A domain with hi below lo (V9,1) runs the table backwards, inverting the ramp.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V9,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      30,
+      27.5,
+      25,
+      22.5,
+      20,
+      17.5,
+      15,
+      12.5,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V30,27.5,25,22.5,20,17.5,15,12.5,10\nOK"
+  },
+  {
+    "name": "map_nearest_steps",
+    "description": "Nearest (F1) takes the cell at or below each position, so the table becomes a step function: values 1..4 read 10, 5..8 read 20, 9 reads 30.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9 F1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      10,
+      10,
+      10,
+      10,
+      20,
+      20,
+      20,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V10,10,10,10,20,20,20,20,30\nOK"
+  },
+  {
+    "name": "map_fractional_index",
+    "description": "A fractional value with no domain lands between cells and is interpolated: 0.5, 1.25 and 2 read 15, 22.5 and 30.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G20 R\"kx\" V0.5,1.25,2\nG42 R\"kx\" W\"kx\" M\"r\"\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      15,
+      22.5,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V15,22.5,30\nOK"
+  },
+  {
+    "name": "map_edge_hold_default",
+    "description": "Values past the end of the table hold the last cell by default: 1..9 against the three-cell r read 20, then 30 from 2 on.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,30,30,30,30,30,30,30\nOK"
+  },
+  {
+    "name": "map_edge_loop",
+    "description": "The loop edge (E0) wraps a value around the table: the index is the value mod 3.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E0\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,10,20,30,10,20,30,10\nOK"
+  },
+  {
+    "name": "map_edge_by_name",
+    "description": "Edges also go by name, as in G40: E\"loop\" is the same as E0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E\"loop\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,10,20,30,10,20,30,10\nOK"
+  },
+  {
+    "name": "map_edge_mirror",
+    "description": "The mirror edge (E2) reflects at each end of the table, as G40's mirror does: 3 reads the last cell again and the index walks back down.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E2\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      30,
+      20,
+      10,
+      10,
+      20,
+      30,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,30,20,10,10,20,30,30\nOK"
+  },
+  {
+    "name": "map_edge_zero",
+    "description": "The zero edge (E3) reads 0 for a value off the table.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "edge"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" E3\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V20,30,0,0,0,0,0,0,0\nOK"
+  },
+  {
+    "name": "map_in_place",
+    "description": "The source may be the destination: each cell is read before it is written.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bs\" M\"r\" V1,9 F1\nG10 R\"bs\"",
+    "status": "OK",
+    "values": [
+      10,
+      10,
+      10,
+      10,
+      20,
+      20,
+      20,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R2 P0 V10,10,10,10,20,20,20,20,30\nOK"
+  },
+  {
+    "name": "map_palette",
+    "description": "A one-channel source with a channel table expands each index into channels: D1 makes m's 2x3 a 2-channel, 3-entry palette, so index 2 reads (14,15).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G42 R\"i\" W\"cd\" M\"m\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      14,
+      15,
+      10,
+      11,
+      12,
+      13
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R11 P0 V14,15,10,11,12,13\nOK"
+  },
+  {
+    "name": "map_per_channel",
+    "description": "When the source has as many channels as the destination, channel c looks up source channel c in table row c.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"m\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      10,
+      15,
+      12,
+      13,
+      14,
+      11
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V10,15,12,13,14,11\nOK"
+  },
+  {
+    "name": "map_shared_table",
+    "description": "A rank-1 table is shared by every channel: each channel of cs looks up the same r.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels"
+    ],
+    "program": "G20 R\"cs\" V0,2,1,1,2,0\nG42 R\"cs\" W\"cd\" M\"r\" D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      10,
+      30,
+      20,
+      20,
+      30,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V10,30,20,20,30,10\nOK"
+  },
+  {
+    "name": "map_region",
+    "description": "P and S limit the destination region; cells outside it are left as they were.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1,9 P1,1 S1,1\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      20,
+      0,
+      0,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R3 P0 V0,0,0,0,20,0,0,0,0\nOK"
+  },
+  {
+    "name": "map_operator_add",
+    "description": "Q combines the looked-up value into the destination cell: Q\"add\" adds each step to the 100 already there.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "operator"
+    ],
+    "program": "G20 R\"bd\" V100,100,100,100,100,100,100,100,100\nG42 R\"bs\" W\"bd\" M\"r\" V1,9 F1 Q\"add\"\nG10 R\"bd\"",
+    "status": "OK",
+    "values": [
+      110,
+      110,
+      110,
+      110,
+      120,
+      120,
+      120,
+      120,
+      130
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R3 P0 V110,110,110,110,120,120,120,120,130\nOK"
+  },
+  {
+    "name": "map_2d_index",
+    "description": "T2 reads a 2-D table: each cell's two source channels are an (x,y) position in bs, whose cells hold 1+x+3y, so (0,0), (2,1) and (1,2) read 1, 6 and 8.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      1,
+      6,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V1,6,8\nOK"
+  },
+  {
+    "name": "map_2d_bilinear",
+    "description": "The default linear filter is bilinear on a 2-D table, so a position between cells blends all four: (0.5,0), (0.5,0.5) and (2,1.5) read 1.5, 3 and 7.5.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G20 R\"cs\" V0.5,0,0.5,0.5,2,1.5\nG42 R\"cs\" W\"kx\" M\"bs\" T2\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      1.5,
+      3,
+      7.5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V1.5,3,7.5\nOK"
+  },
+  {
+    "name": "map_2d_domain_per_axis",
+    "description": "V gives one lo,hi pair per lookup axis: V0,1,0,2 spreads 0..1 over x and 0..2 over y, so (0,0), (1,1) and (0.5,2) land on cells (0,0), (2,1) and (1,2).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G20 R\"cs\" V0,0,1,1,0.5,2\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,0,2\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      1,
+      6,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V1,6,8\nOK"
+  },
+  {
+    "name": "map_2d_domain_continues",
+    "description": "A single pair continues to every lookup axis: V0,1 spreads 0..1 over both x and y.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G20 R\"cs\" V0,0,1,0.5,0.5,1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      1,
+      6,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V1,6,8\nOK"
+  },
+  {
+    "name": "map_2d_filter_per_axis",
+    "description": "F0,1 interpolates along x and takes the cell at or below along y: (0.5,1.5), (1.5,0.5) and (0,2.9) read 4.5, 2.5 and 7.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G20 R\"cs\" V0.5,1.5,1.5,0.5,0,2.9\nG42 R\"cs\" W\"kx\" M\"bs\" T2 F0,1\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      4.5,
+      2.5,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V4.5,2.5,7\nOK"
+  },
+  {
+    "name": "map_2d_edge_per_axis",
+    "description": "E3,1 reads 0 off the table along x and holds the edge along y: (3,0) is off the table, (0,5) holds row 2 and (1,-1) holds row 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "edge"
+    ],
+    "program": "G20 R\"cs\" V3,0,0,5,1,-1\nG42 R\"cs\" W\"kx\" M\"bs\" T2 E3,1\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      0,
+      7,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R6 P0 V0,7,2\nOK"
+  },
+  {
+    "name": "map_2d_channel_table",
+    "description": "One (x,y) per cell with a per-channel 2-D table: D1 makes t3 two 3x3 tables, so each position reads (v, 10v).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "channels"
+    ],
+    "program": "G20 R\"cs\" V0,0,2,1,1,2\nG42 R\"cs\" W\"cd\" M\"t3\" T2 D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      1,
+      10,
+      6,
+      60,
+      8,
+      80
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V1,10,6,60,8,80\nOK"
+  },
+  {
+    "name": "map_2d_per_channel",
+    "description": "With C*K source channels each destination channel reads its own position, adjacent in the source: q's four channels are (x,y) for channel 0, then (x,y) for channel 1, both in the shared bs.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "channels"
+    ],
+    "program": "G20 R\"q\" V0,0,2,2,1,0,0,1,2,1,1,2\nG42 R\"q\" W\"cd\" M\"bs\" T2 D1\nG10 R\"cd\"",
+    "status": "OK",
+    "values": [
+      1,
+      9,
+      2,
+      4,
+      6,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R11 P0 V1,9,2,4,6,8\nOK"
+  },
+  {
+    "name": "map_3d_trilinear",
+    "description": "T3 reads t3 as one 3-D table (its channel axis becomes lookup axis 0), indexed by the three values in each row of bs. V1,9 continues to all three axes, and linear is trilinear: t3 holds (1+x+3y)(1+9a), so the results are exact.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis"
+    ],
+    "program": "G42 R\"bs\" W\"kx\" M\"t3\" T3 V1,9\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      2.75,
+      25.15625,
+      67.8125
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V2.75,25.15625,67.8125\nOK"
+  },
+  {
+    "name": "map_missing_table",
+    "description": "A table register that does not exist fails with BufferNotFound.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5"
+  },
+  {
+    "name": "map_table_is_destination",
+    "description": "The destination cannot be the table, which would change under the lookup: BlitFailed, nothing written.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"r\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_shape_mismatch",
+    "description": "The source must end in the destination's spatial shape: the 1-D i cannot map into the 3x3 bd.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"bd\" M\"r\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_channel_mismatch",
+    "description": "A source with 3 channels (bs over cd's 3 cells) fits neither 1 nor cd's 2 channels: BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "channels",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"cd\" M\"r\" D1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_table_rank",
+    "description": "A table must be rank T or rank D+T: the 2-D m against a destination with no channel axes, under the default T1, fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"m\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_bad_domain",
+    "description": "V takes whole lo,hi pairs, and lo == hi cannot spread over a table of more than one cell: both fail with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" V1\nG42 R\"bs\" W\"bd\" M\"r\" V5,5",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_fold_filter",
+    "description": "Fold filters (mean/min/max/add) have no footprint to fold in a lookup, so they fail with BlitFailed, by name or by index.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" F\"mean\"\nG42 R\"bs\" W\"bd\" M\"r\" F4",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_dimension_out_of_range",
+    "description": "A D past the destination's dim list, or negative, fails with BlitFailed, as in G40 and G41.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" D3\nG42 R\"bs\" W\"bd\" M\"r\" D-1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_unknown_operator",
+    "description": "An unpublished Q operator fails with BlitFailed instead of falling back to set.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "operator",
+      "failure"
+    ],
+    "program": "G42 R\"bs\" W\"bd\" M\"r\" Q999",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_lookup_rank_zero",
+    "description": "T must be at least 1: T0 fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"kx\" M\"r\" T0",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_lookup_rank_too_high",
+    "description": "A table must have T lookup axes: the 1-D r cannot be read as a 2-D table.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"cs\" W\"kx\" M\"r\" T2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_lookup_rank_source",
+    "description": "A 2-D lookup needs two source values per position (or two per channel): the one-channel i fails with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"i\" W\"kx\" M\"bs\" T2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_domain_pairs",
+    "description": "V needs whole pairs, and no more of them than lookup axes: an odd count under T2, and two pairs under T1, both fail with BlitFailed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,1,2\nG42 R\"i\" W\"kx\" M\"r\" V0,2,0,2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8\nOK F8"
+  },
+  {
+    "name": "map_domain_empty_axis",
+    "description": "A pair with lo == hi fails on any axis of more than one cell, here the second.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"cs\" W\"kx\" M\"bs\" T2 V0,2,5,5",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
+    "name": "map_fold_filter_per_axis",
+    "description": "A fold filter on any lookup axis fails: F0,2 asks for mean on the second axis.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "map",
+      "multi-axis",
+      "failure"
+    ],
+    "program": "G42 R\"cs\" W\"kx\" M\"bs\" T2 F0,2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F8"
+  },
+  {
     "name": "matrix_read",
     "description": "G10 reads a buffer back as a replayable G20 write.",
     "needs": [
@@ -2335,7 +3898,7 @@
     "values": [],
     "exact": true,
     "requiresFloat": false,
-    "expected": "G-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nOK"
+    "expected": "G-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nOK"
   },
   {
     "name": "matrix_list_new",
@@ -2352,7 +3915,7 @@
     "values": [],
     "exact": true,
     "requiresFloat": false,
-    "expected": "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"w\" S2,2 T\"UNorm8\"\nOK"
+    "expected": "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2,2 T\"UNorm8\"\nOK"
   },
   {
     "name": "matrix_init_name_does_not_stick",
@@ -2369,7 +3932,7 @@
     "values": [],
     "exact": true,
     "requiresFloat": false,
-    "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"w\" S2 T\"Array\"\nG30 R6 S3 T\"Array\"\nOK"
+    "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2 T\"Array\"\nOK"
   },
   {
     "name": "print_single",
@@ -2427,6 +3990,169 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1,2,3\nOK"
+  },
+  {
+    "name": "print_quoted_string",
+    "description": "A quoted string argument prints as the code point of each character.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"abc\"",
+    "status": "OK",
+    "values": [
+      97,
+      98,
+      99
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V97,98,99\nOK"
+  },
+  {
+    "name": "print_unicode_string",
+    "description": "A non-ASCII character in a string prints as its Unicode code point, matching the unquoted literal rule.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"a☃\"",
+    "status": "OK",
+    "values": [
+      97,
+      9731
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V97,9731\nOK"
+  },
+  {
+    "name": "print_empty_string",
+    "description": "An empty string argument prints just the arg code.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V\nOK"
+  },
+  {
+    "name": "print_value_after_string",
+    "description": "A value straight after a closing quote continues the list: a number, a sign, a unitary, another string, a reference.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings",
+      "lists"
+    ],
+    "program": "P10 V\"a\"5\nP10 V\"a\"-5\nP10 V\"a\"K\nP10 V\"a\"\"b\"\nP10 V\"a\"$r",
+    "status": "OK",
+    "values": [
+      97,
+      5,
+      97,
+      -5,
+      97,
+      1,
+      97,
+      98,
+      97,
+      10,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,5\nOK\nV97,-5\nOK\nV97,1\nOK\nV97,98\nOK\nV97,10,20,30\nOK"
+  },
+  {
+    "name": "print_symbol_after_string",
+    "description": "A ':' straight after a closing quote separates; the bound after it is a standalone value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings",
+      "ranges"
+    ],
+    "program": "P10 V\"a\":5",
+    "status": "OK",
+    "values": [
+      97,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,5\nOK"
+  },
+  {
+    "name": "list_empty_item",
+    "description": "An empty list item is skipped; the values after it still count.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V1,,2",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2\nOK"
+  },
+  {
+    "name": "list_leading_comma",
+    "description": "A comma before the first value is an empty item and is skipped.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V,1",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "list_trailing_comma",
+    "description": "A comma after the last value is an empty item and is skipped.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V1,",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
   },
   {
     "name": "print_zero",
@@ -2630,14 +4356,14 @@
       "decimals",
       "hex"
     ],
-    "program": "P10 V-0x10",
+    "program": "P10 V10x5",
     "status": "OK",
     "values": [
-      0
+      10
     ],
     "exact": true,
     "requiresFloat": false,
-    "expected": "V0 X10\nOK"
+    "expected": "V10 X5\nOK"
   },
   {
     "name": "number_leading_dot",
@@ -2677,6 +4403,84 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1.2,0.3\nOK"
+  },
+  {
+    "name": "print_tab_ignored_in_values",
+    "description": "Tabs inside a value list are ignored rather than ending the list: 1,<tab>2 is 1,2 and a lone digit after a tab is an implicit second value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "lists"
+    ],
+    "program": "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,4\nOK\nV5,6\nOK\nV7,8\nOK"
+  },
+  {
+    "name": "print_space_ends_argument",
+    "description": "A space ends the argument even mid-list; a comma after it does not resume the list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "lists"
+    ],
+    "program": "P10 V1 ,2\nP10 V3, 4",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK\nV3\nOK"
+  },
+  {
+    "name": "print_tab_separates_like_comma",
+    "description": "After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "whitespace",
+      "ranges",
+      "hex",
+      "strings"
+    ],
+    "program": "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2",
+    "status": "OK",
+    "values": [
+      10,
+      0,
+      1,
+      2,
+      10,
+      0,
+      1,
+      2,
+      97,
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,0,1,2\nOK\nV10,0,1,2\nOK\nV97,0,1,2\nOK"
   },
   {
     "name": "d1_self_description",
@@ -3010,6 +4814,48 @@
     "expected": "V1,2,3,9\nOK"
   },
   {
+    "name": "range_list_empty_item",
+    "description": "An empty item in a range list is skipped; the list carries on.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "lists"
+    ],
+    "program": "P10 V1:3,,9",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,9\nOK"
+  },
+  {
+    "name": "range_open_then_list",
+    "description": "A comma straight after an open range carries the list on.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "lists"
+    ],
+    "program": "P10 V2:,9",
+    "status": "OK",
+    "values": [
+      2,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,9\nOK"
+  },
+  {
     "name": "multiaxis",
     "description": "Register-less multi-axis of lone values adds coordinate-wise.",
     "needs": [
@@ -3090,6 +4936,131 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1\nOK"
+  },
+  {
+    "name": "range_blank_start",
+    "description": "A leading ':' is a range from a blank start (0).",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges"
+    ],
+    "program": "P10 V:2",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK"
+  },
+  {
+    "name": "range_axis_blank_start",
+    "description": "An axis can start blank: 0 plus the range 0:2, coordinate-wise.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "multiaxis"
+    ],
+    "program": "P10 V0|:2",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK"
+  },
+  {
+    "name": "range_blank_open_bound",
+    "description": "A blank open axis without a register is one point at 0.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "multiaxis"
+    ],
+    "program": "P10 V:|2",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
+  },
+  {
+    "name": "range_open_then_blank_bound",
+    "description": "An open axis with no dimension stays at its written start.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "multiaxis"
+    ],
+    "program": "P10 V0:|2",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
+  },
+  {
+    "name": "range_blank_item_start",
+    "description": "A list item can start with a blank-start range.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "lists"
+    ],
+    "program": "P10 V1,:2",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,0,1,2\nOK"
+  },
+  {
+    "name": "range_lone_sign",
+    "description": "A sign with no value after it is ignored: -:2 is the range 0..2 and -,2 is 2.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges",
+      "signs"
+    ],
+    "program": "P10 V-:2\nP10 V-,2\nP10 V$r[-:1]",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2,
+      2,
+      10,
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK\nV2\nOK\nV10,20\nOK"
   },
   {
     "name": "range_hex_start",
@@ -3527,6 +5498,69 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V10,20,30\nOK"
+  },
+  {
+    "name": "ref_sub_blank_start",
+    "description": "$name[:n] is a range from a blank start (0).",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$r[:2]",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,20,30\nOK"
+  },
+  {
+    "name": "ref_sub_flat_blank_start",
+    "description": "A flat subscript range can start blank: $m[:2] is indices 0..2.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[:2]",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,11,12\nOK"
+  },
+  {
+    "name": "ref_sub_multi_blank_start",
+    "description": "A coordinate axis can start blank: $m[0|:2] is a partial column.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "subscript"
+    ],
+    "program": "P10 V$m[0|:2]",
+    "status": "OK",
+    "values": [
+      10,
+      12,
+      14
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,12,14\nOK"
   },
   {
     "name": "ref_sub_then_list",
@@ -4913,7 +6947,7 @@
     ],
     "exact": true,
     "requiresFloat": false,
-    "expected": "OK\nG30 R5 L\"w\" S8 T\"Array\"\nG20 R5 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nG20 R5 P1 V1\nG20 R5 P5 V2,3\nOK"
+    "expected": "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nG20 R14 P1 V1\nG20 R14 P5 V2,3\nOK"
   },
   {
     "name": "watch_merge",
@@ -4944,7 +6978,7 @@
     ],
     "exact": true,
     "requiresFloat": false,
-    "expected": "OK\nG30 R5 L\"w\" S8 T\"Array\"\nG20 R5 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nOK\nG20 R5 P1 V1,3,4,5\nOK"
+    "expected": "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nOK\nG20 R14 P1 V1,3,4,5\nOK"
   },
   {
     "name": "watch_reshape",
