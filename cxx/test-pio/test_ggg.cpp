@@ -2,6 +2,7 @@
 #include <string>
 #include <cstring>
 #include <cstdlib>
+#include <cctype>
 #include <vector>
 #include <type_traits>
 #include "Normal.h"
@@ -481,7 +482,17 @@ static Decoded decodeOutput( const std::string &text ) {
             while ( true ) {
               size_t comma = data.find( ',', b );
               std::string piece = ( comma == std::string::npos ) ? data.substr( b ) : data.substr( b, comma - b );
-              if ( !piece.empty() ) {
+              // Hex lists (0G/0I raw, 0H/0J normalized) as emitted by G10 E,
+              // mirroring the ParseData path in ts/cxx/cases.ts decodeOutput.
+              char letter = piece.size() > 1 && piece[0] == '0' ? (char) toupper( piece[1] ) : 0;
+              if ( letter == 'G' || letter == 'I' || letter == 'H' || letter == 'J' ) {
+                const size_t digits = ( letter == 'G' || letter == 'H' ) ? 2 : 1;
+                const float div = letter == 'H' ? 255.0f : letter == 'J' ? 15.0f : 1.0f;
+                for ( size_t p = 2; p + digits <= piece.size(); p += digits ) {
+                  long n = strtol( piece.substr( p, digits ).c_str(), nullptr, 16 );
+                  d.values.push_back( (float) n / div );
+                }
+              } else if ( !piece.empty() ) {
                 char *end = nullptr;
                 float v = strtof( piece.c_str(), &end );
                 if ( end != piece.c_str() ) d.values.push_back( v );

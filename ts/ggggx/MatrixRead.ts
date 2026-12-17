@@ -112,7 +112,7 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
 
     // Encoding is a representation concern, defaulted from the buffer's storage
     // (the C++ peer needs none); it never gates locating the buffer.
-    const encoding = state.encoding || ( buffer.storage && buffer.storage.encoding )
+    const encoding = state.encoding?.encoding || ( buffer.storage && buffer.storage.encoding )
 
     // Region defaults mirror the C++ MatrixRead: start at the requested offset
     // (P), span the rest of the buffer unless an explicit count (S) was given.

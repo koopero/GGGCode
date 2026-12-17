@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-312 cases across 41 tags.
+317 cases across 42 tags.
 
 ## Tags
 
@@ -20,6 +20,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
 - [edge](#edge) (6)
+- [encoding](#encoding) (5)
 - [enum](#enum) (4)
 - [failure](#failure) (28)
 - [flip](#flip) (3)
@@ -30,7 +31,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [jumps](#jumps) (11)
 - [lists](#lists) (25)
 - [map](#map) (46)
-- [matrix](#matrix) (22)
+- [matrix](#matrix) (27)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
@@ -1524,6 +1525,75 @@ G10 R"kx"
 
 - values: `[0,7,2]`
 - needs: `ggggx`
+
+## encoding
+
+### matrix_read_encoding_hexlist2
+
+G10 E"0G" reads integers 0..255 back as raw two-digit hex: V0G010fc8ff.
+
+```
+G20 R"q" V1,15,200,255
+G10 R"q" P0 S4 E"0G"
+```
+
+- values: `[1,15,200,255]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist1
+
+G10 E"0I" reads integers 0..15 back as raw one-digit hex: V0I07af.
+
+```
+G20 R"q" V0,7,10,15
+G10 R"q" P0 S4 E"0I"
+```
+
+- values: `[0,7,10,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_by_index
+
+E also selects an encoding by its index: 23 is 0G, 24 is 0I.
+
+```
+G20 R"kx" V3,12,0
+G10 R"kx" E23
+G10 R"kx" E24
+```
+
+- values: `[3,12,0,3,12,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist_clamp
+
+Raw lists floor and clamp: 300 reads as ff, -5 as 00 and 2.7 as 02.
+
+```
+G20 R"kx" V300,-5,2.7
+G10 R"kx" E"0G"
+```
+
+- values: `[255,0,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexnorm
+
+G10 E"0H" and E"0J" scale 0..1 to the digit range, flooring and clamping: 0.5 is 7f in 0H and 7 in 0J.
+
+```
+G20 R"q" V0,0.5,1,2
+G10 R"q" P0 S4 E"0H"
+G10 R"q" P0 S4 E"0J"
+```
+
+- values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## enum
 
@@ -4448,6 +4518,73 @@ G10 R0 P0 S3
 
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
+
+### matrix_read_encoding_hexlist2
+
+G10 E"0G" reads integers 0..255 back as raw two-digit hex: V0G010fc8ff.
+
+```
+G20 R"q" V1,15,200,255
+G10 R"q" P0 S4 E"0G"
+```
+
+- values: `[1,15,200,255]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist1
+
+G10 E"0I" reads integers 0..15 back as raw one-digit hex: V0I07af.
+
+```
+G20 R"q" V0,7,10,15
+G10 R"q" P0 S4 E"0I"
+```
+
+- values: `[0,7,10,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_by_index
+
+E also selects an encoding by its index: 23 is 0G, 24 is 0I.
+
+```
+G20 R"kx" V3,12,0
+G10 R"kx" E23
+G10 R"kx" E24
+```
+
+- values: `[3,12,0,3,12,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexlist_clamp
+
+Raw lists floor and clamp: 300 reads as ff, -5 as 00 and 2.7 as 02.
+
+```
+G20 R"kx" V300,-5,2.7
+G10 R"kx" E"0G"
+```
+
+- values: `[255,0,2]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_encoding_hexnorm
+
+G10 E"0H" and E"0J" scale 0..1 to the digit range, flooring and clamping: 0.5 is 7f in 0H and 7 in 0J.
+
+```
+G20 R"q" V0,0.5,1,2
+G10 R"q" P0 S4 E"0H"
+G10 R"q" P0 S4 E"0J"
+```
+
+- values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## multi-axis
 

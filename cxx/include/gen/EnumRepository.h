@@ -113,6 +113,8 @@ namespace ggg {
     { 0, "V", "Decimal" },
     { 4, "0J", "HexNorm1" },
     { 8, "0H", "HexNorm2" },
+    { 23, "0G", "HexList2: raw integers 0..255, two hex digits each" },
+    { 24, "0I", "HexList1: raw integers 0..15, one hex digit each" },
   };
 
   #endif

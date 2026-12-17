@@ -177,3 +177,23 @@ describe(GXCommandNames.MatrixList, () => {
   })
 })
 
+
+describe(`${GXCommandNames.MatrixRead} encoding (E)`, () => {
+  const read = async ( e:string ) => {
+    const machine = ggggxMachine()
+    const out = await machine.run( `G30 L"b" S4\nG20 R"b" V1,15,200,0.5\nG10 R"b" ${e}\n` )
+    return out.map( t => Format( t ) ).join( "" ).split( "\n" ).find( l => l.startsWith( "G20" ) )
+  }
+
+  test.each( [
+    [ 'E"V"',  "G20 R0 P0 V1,15,200,0.5" ],
+    [ 'E"0H"', "G20 R0 P0 V0Hffffff7f" ],
+    [ 'E8',    "G20 R0 P0 V0Hffffff7f" ],
+    [ 'E"0G"', "G20 R0 P0 V0G010fc800" ],   // raw bytes; 0.5 floors to 00
+    [ 'E23',   "G20 R0 P0 V0G010fc800" ],
+    [ 'E"0I"', "G20 R0 P0 V0I1ff0" ],       // raw nibbles; 200 clamps to f
+    [ 'E24',   "G20 R0 P0 V0I1ff0" ],
+  ] )( "G10 %s", async ( e, expected ) => {
+    expect( await read( e ) ).toEqual( expected )
+  } )
+})

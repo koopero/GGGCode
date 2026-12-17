@@ -138,6 +138,11 @@ namespace ggg_conformance {
   static const double values_op_cos[] = { 1.0, 0.0, -1.0 };
   static const double values_op_atan[] = { -0.78539816339744828, 0.0, 0.78539816339744828 };
   static const double values_op_atan2[] = { 0.78539816339744828, 2.3561944901923448, -2.3561944901923448 };
+  static const double values_matrix_read_encoding_hexlist2[] = { 1.0, 15.0, 200.0, 255.0 };
+  static const double values_matrix_read_encoding_hexlist1[] = { 0.0, 7.0, 10.0, 15.0 };
+  static const double values_matrix_read_encoding_by_index[] = { 3.0, 12.0, 0.0, 3.0, 12.0, 0.0 };
+  static const double values_matrix_read_encoding_hexlist_clamp[] = { 255.0, 0.0, 2.0 };
+  static const double values_matrix_read_encoding_hexnorm[] = { 0.0, 0.49803920000000002, 1.0, 1.0, 0.0, 0.46666669999999999, 1.0, 1.0 };
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
@@ -453,6 +458,11 @@ namespace ggg_conformance {
     { "op_cos", "G20 R0 P0 V0,1.5707963267948966,3.141592653589793\nG20 R0 P0 Q\"cos\" V0,0,0\nG10 R0 P0 S3\n", "OK", 4u, values_op_cos, 3, nullptr, false, nullptr, 0 },
     { "op_atan", "G20 R0 P0 V-1,0,1\nG20 R0 P0 Q\"atan\" V0,0,0\nG10 R0 P0 S3\n", "OK", 4u, values_op_atan, 3, nullptr, false, nullptr, 0 },
     { "op_atan2", "G20 R0 P0 V1,1,-1\nG20 R0 P0 Q\"atan2\" V1,-1,-1\nG10 R0 P0 S3\n", "OK", 4u, values_op_atan2, 3, nullptr, false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist2", "G20 R\"q\" V1,15,200,255\nG10 R\"q\" P0 S4 E\"0G\"\n", "OK", 4u, values_matrix_read_encoding_hexlist2, 4, "OK\nG20 R13 P0 V0G010fc8ff\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist1", "G20 R\"q\" V0,7,10,15\nG10 R\"q\" P0 S4 E\"0I\"\n", "OK", 4u, values_matrix_read_encoding_hexlist1, 4, "OK\nG20 R13 P0 V0I07af\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_by_index", "G20 R\"kx\" V3,12,0\nG10 R\"kx\" E23\nG10 R\"kx\" E24\n", "OK", 4u, values_matrix_read_encoding_by_index, 6, "OK\nG20 R6 P0 V0G030c00\nOK\nG20 R6 P0 V0I3c0\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexlist_clamp", "G20 R\"kx\" V300,-5,2.7\nG10 R\"kx\" E\"0G\"\n", "OK", 4u, values_matrix_read_encoding_hexlist_clamp, 3, "OK\nG20 R6 P0 V0Gff0002\nOK", false, nullptr, 0 },
+    { "matrix_read_encoding_hexnorm", "G20 R\"q\" V0,0.5,1,2\nG10 R\"q\" P0 S4 E\"0H\"\nG10 R\"q\" P0 S4 E\"0J\"\n", "OK", 4u, values_matrix_read_encoding_hexnorm, 8, "OK\nG20 R13 P0 V0H007fffff\nOK\nG20 R13 P0 V0J07ff\nOK", false, nullptr, 0 },
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },

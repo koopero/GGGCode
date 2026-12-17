@@ -25,6 +25,9 @@ export const ggggxEncodingOptions = new NamedList<ggggxEncodingMeta>( [
   { index: 0, name: GGG.Value, description: "Decimal", encoding: GGG.Value },
   { index: 8, name: `0${HexEncodings.HexNorm2}`, description: "HexNorm2", encoding: HexEncodings.HexNorm2 },
   { index: 4, name: `0${HexEncodings.HexNorm1}`, description: "HexNorm1", encoding: HexEncodings.HexNorm1 },
+  // Raw integer lists, indexed as in the core EncodingIndexes table.
+  { index: 23, name: `0${HexEncodings.HexList2}`, description: "HexList2: raw integers 0..255, two hex digits each", encoding: HexEncodings.HexList2 },
+  { index: 24, name: `0${HexEncodings.HexList1}`, description: "HexList1: raw integers 0..15, one hex digit each", encoding: HexEncodings.HexList1 },
 ])
 
 export enum GXFails {

@@ -3776,6 +3776,121 @@
     "expected": "OK\nOK\nG20 R0 P0 V0.7853981633974483,2.356194490192345,-2.356194490192345\nOK"
   },
   {
+    "name": "matrix_read_encoding_hexlist2",
+    "description": "G10 E\"0G\" reads integers 0..255 back as raw two-digit hex: V0G010fc8ff.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "encoding"
+    ],
+    "program": "G20 R\"q\" V1,15,200,255\nG10 R\"q\" P0 S4 E\"0G\"",
+    "status": "OK",
+    "values": [
+      1,
+      15,
+      200,
+      255
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R13 P0 V0G010fc8ff\nOK"
+  },
+  {
+    "name": "matrix_read_encoding_hexlist1",
+    "description": "G10 E\"0I\" reads integers 0..15 back as raw one-digit hex: V0I07af.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "encoding"
+    ],
+    "program": "G20 R\"q\" V0,7,10,15\nG10 R\"q\" P0 S4 E\"0I\"",
+    "status": "OK",
+    "values": [
+      0,
+      7,
+      10,
+      15
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R13 P0 V0I07af\nOK"
+  },
+  {
+    "name": "matrix_read_encoding_by_index",
+    "description": "E also selects an encoding by its index: 23 is 0G, 24 is 0I.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "encoding"
+    ],
+    "program": "G20 R\"kx\" V3,12,0\nG10 R\"kx\" E23\nG10 R\"kx\" E24",
+    "status": "OK",
+    "values": [
+      3,
+      12,
+      0,
+      3,
+      12,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V0G030c00\nOK\nG20 R6 P0 V0I3c0\nOK"
+  },
+  {
+    "name": "matrix_read_encoding_hexlist_clamp",
+    "description": "Raw lists floor and clamp: 300 reads as ff, -5 as 00 and 2.7 as 02.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "encoding"
+    ],
+    "program": "G20 R\"kx\" V300,-5,2.7\nG10 R\"kx\" E\"0G\"",
+    "status": "OK",
+    "values": [
+      255,
+      0,
+      2
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V0Gff0002\nOK"
+  },
+  {
+    "name": "matrix_read_encoding_hexnorm",
+    "description": "G10 E\"0H\" and E\"0J\" scale 0..1 to the digit range, flooring and clamping: 0.5 is 7f in 0H and 7 in 0J.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "encoding"
+    ],
+    "program": "G20 R\"q\" V0,0.5,1,2\nG10 R\"q\" P0 S4 E\"0H\"\nG10 R\"q\" P0 S4 E\"0J\"",
+    "status": "OK",
+    "values": [
+      0,
+      0.4980392,
+      1,
+      1,
+      0,
+      0.4666667,
+      1,
+      1
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R13 P0 V0H007fffff\nOK\nG20 R13 P0 V0J07ff\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [

@@ -382,7 +382,7 @@ function emitEnumTypes() {
 }
 
 function emitGXRuntimeEnums() {
-  const domains = [ TransformDomain, FilterDomain, EdgeDomain, ConvolveModeDomain ]
+  const domains = [ TransformDomain, FilterDomain, EdgeDomain, ConvolveModeDomain, EncodingDomain ]
   let str = BANNER
   str += "#include \"./EnumTypes.h\"\n\n"
   str += "namespace ggg {\n"
