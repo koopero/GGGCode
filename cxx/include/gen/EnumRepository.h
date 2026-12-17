@@ -72,6 +72,8 @@ namespace ggg {
     { 10, "LabelNotFound", "" },
   #endif
     { 11, "CommandFailed", "" },
+    { 12, "StreamNotFound", "" },
+    { 13, "StreamOverflow", "" },
   };
 
   constexpr EnumValueDescriptor EnumValues_MessageKind[] = {

@@ -1,5 +1,5 @@
 import { golden } from "./conformance"
-import { loadCases, decodeOutput, valuesMatch, cxxSupported, cxxExclusion, Case, EPSILON } from "./cases"
+import { loadCases, decodeOutput, valuesMatch, statusMatches, cxxSupported, cxxExclusion, Case, EPSILON } from "./cases"
 import { resolve, dirname } from "path"
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "fs"
 
@@ -27,6 +27,7 @@ const subsystemBits:Record<string,number> = {
   gggtx: 1 << 1,
   ggggx: 1 << 2,
   gggdx: 1 << 3,
+  gggsx: 1 << 4,
 }
 
 function cEscape( s: string ): string {
@@ -66,7 +67,7 @@ async function build() {
   const records: GoldenRecord[] = []
 
   for ( const c of cases ) {
-    const expected = await golden( c.program, c.needs, c.polls )
+    const expected = await golden( c.program, c.needs, c.polls, c.pushes )
     // Build-time double-entry: the reference must agree with the authored ground truth.
     const { values, statuses } = decodeOutput( expected )
     if ( !valuesMatch( values, c.values ) ) {
@@ -75,10 +76,7 @@ async function build() {
         `reference ${JSON.stringify( values )} (epsilon ${EPSILON}) from output ${JSON.stringify( expected )}`
       )
     }
-    const statusOk = c.status === ""
-      ? statuses.length === 0
-      : statuses.length > 0 && statuses.every( s => s === c.status )
-    if ( !statusOk ) {
+    if ( !statusMatches( c.status, statuses ) ) {
       throw new Error(
         `case "${c.name}": authored status ${JSON.stringify( c.status )} != decoded ` +
         `reference ${JSON.stringify( statuses )} from output ${JSON.stringify( expected )}`

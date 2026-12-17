@@ -539,9 +539,17 @@ static void runConformance(
       TEST_ASSERT_FLOAT_WITHIN_MESSAGE( (float) ggg_conformance::EPSILON, (float) c.values[k], d.values[k], c.name );
     }
 
-    // control status: "" => no response; else every response equals status
+    // control status: "" => no response; a comma list ("OK,OK,OZ") => each
+    // response in order; else every response equals status
     if ( c.status[0] == '\0' ) {
       TEST_ASSERT_EQUAL_INT_MESSAGE( 0, (int) d.statuses.size(), c.name );
+    } else if ( strchr( c.status, ',' ) ) {
+      std::string joined;
+      for ( size_t k = 0; k < d.statuses.size(); k++ ) {
+        if ( k ) joined += ",";
+        joined += d.statuses[k];
+      }
+      TEST_ASSERT_EQUAL_STRING_MESSAGE( c.status, joined.c_str(), c.name );
     } else {
       TEST_ASSERT_TRUE_MESSAGE( d.statuses.size() > 0, c.name );
       for ( const auto &s : d.statuses ) TEST_ASSERT_EQUAL_STRING_MESSAGE( c.status, s.c_str(), c.name );

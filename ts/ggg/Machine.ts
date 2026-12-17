@@ -88,6 +88,8 @@ export type MachineLimits = {
   // Lines in one program handed to run(), and characters in one line.
   maxLines?:number
   maxLineLength?:number
+  // Values one stream (gggsx) can hold; also its default capacity.
+  maxStream?:number
 }
 
 // One scheduled async procedure (see poll). nextDue is undefined until the first
@@ -173,6 +175,7 @@ export default class Machine extends EventEmitter  {
       maxValues: 0x400000,
       maxLines: 0x10000,
       maxLineLength: 0x10000,
+      maxStream: 256,
       ...( props.limits || {} ),
     }
   }

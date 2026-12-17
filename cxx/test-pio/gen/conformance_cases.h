@@ -5,6 +5,45 @@
 // `expected` bytes are enforced only for `exact` cases.
 // Fixed backends skip cases whose `requiresFloat` flag is true.
 //
+// C++-excluded (unsatisfied `needs` or a command not yet ported):
+//   stream_push_read: needs [gggsx]
+//   stream_read_does_not_consume: needs [gggsx]
+//   stream_push_appends: needs [gggsx]
+//   stream_read_offset_size: needs [gggsx]
+//   stream_read_encoding: needs [gggsx]
+//   stream_push_encoded: needs [gggsx]
+//   stream_read_empty: needs [gggsx]
+//   stream_drain: needs [gggsx]
+//   stream_drain_all: needs [gggsx]
+//   stream_drain_clamps: needs [gggsx]
+//   stream_by_index: needs [gggsx]
+//   stream_names_separate_from_buffers: needs [gggsx]
+//   stream_reopen_clears: needs [gggsx]
+//   stream_peek_full: needs [gggsx]
+//   stream_peek_partial: needs [gggsx]
+//   stream_peek_keeps_stale_cells: needs [gggsx]
+//   stream_peek_offset: needs [gggsx]
+//   stream_peek_does_not_consume: needs [gggsx]
+//   stream_peek_small_status: needs [gggsx]
+//   stream_peek_ended: needs [gggsx]
+//   stream_rechunk_rows: needs [gggsx]
+//   stream_sliding_window: needs [gggsx]
+//   stream_flush_partial: needs [gggsx]
+//   stream_polled: needs [gggsx]
+//   stream_not_found: needs [gggsx]
+//   stream_capacity_limit: needs [gggsx]
+//   stream_overflow_atomic: needs [gggsx]
+//   stream_push_after_end: needs [gggsx]
+//   stream_peek_missing_window: needs [gggsx]
+//   stream_source_raw_bytes: needs [gggsx]
+//   stream_source_raw_nibbles: needs [gggsx]
+//   stream_source_normalized: needs [gggsx]
+//   stream_source_decimal_split: needs [gggsx]
+//   stream_source_end: needs [gggsx]
+//   stream_source_all_or_nothing: needs [gggsx]
+//   stream_bind_unknown: needs [gggsx]
+//   stream_reopen_resize: needs [gggsx]
+//
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
@@ -188,8 +227,8 @@ namespace ggg_conformance {
   static const double values_print_tab_ignored_in_values[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 };
   static const double values_print_space_ends_argument[] = { 1.0, 3.0 };
   static const double values_print_tab_separates_like_comma[] = { 10.0, 0.0, 1.0, 2.0, 10.0, 0.0, 1.0, 2.0, 97.0, 0.0, 1.0, 2.0 };
-  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
-  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
+  static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_range_incl[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
   static const double values_range_excl[] = { 1.0, 2.0, 3.0, 4.0 };
   static const double values_range_count[] = { 0.0, 2.5000000000000000, 5.0, 7.5000000000000000, 10.0 };
@@ -544,10 +583,10 @@ namespace ggg_conformance {
     { "print_tab_ignored_in_values", "P10 V1,\t2,3\t4\nP10 V5\t,6\nP10 V\t7,8\n", "OK", 1u, values_print_tab_ignored_in_values, 8, nullptr, false, nullptr, 0 },
     { "print_space_ends_argument", "P10 V1 ,2\nP10 V3, 4\n", "OK", 1u, values_print_space_ends_argument, 2, nullptr, false, nullptr, 0 },
     { "print_tab_separates_like_comma", "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2\n", "OK", 1u, values_print_tab_separates_like_comma, 12, nullptr, false, nullptr, 0 },
-    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 47, nullptr, false, nullptr, 0 },
+    { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 49, nullptr, false, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
-    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 47, nullptr, false, nullptr, 0 },
+    { "d5_enum_catalog", "D5\n", "OK", 8u, values_d5_enum_catalog, 49, nullptr, false, nullptr, 0 },
     { "d6_control_catalog", "D6\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "range_incl", "P10 V1:5\n", "OK", 1u, values_range_incl, 5, nullptr, false, nullptr, 0 },
     { "range_excl", "P10 V1>5\n", "OK", 1u, values_range_excl, 4, nullptr, false, nullptr, 0 },

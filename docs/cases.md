@@ -8,11 +8,11 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-353 cases across 46 tags.
+390 cases across 50 tags.
 
 ## Tags
 
-- [async](#async) (6)
+- [async](#async) (7)
 - [blit](#blit) (31)
 - [channels](#channels) (6)
 - [conditionals](#conditionals) (15)
@@ -20,12 +20,13 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
 - [edge](#edge) (6)
-- [encoding](#encoding) (5)
+- [encoding](#encoding) (7)
 - [enum](#enum) (4)
-- [failure](#failure) (31)
+- [failure](#failure) (37)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
+- [host](#host) (7)
 - [init](#init) (14)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
@@ -39,10 +40,12 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
 - [operator](#operator) (19)
+- [pattern](#pattern) (4)
+- [peek](#peek) (7)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (45)
-- [reference](#reference) (2)
+- [reference](#reference) (4)
 - [references](#references) (53)
 - [region](#region) (8)
 - [registers](#registers) (1)
@@ -51,6 +54,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (4)
+- [stream](#stream) (37)
 - [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -144,6 +148,28 @@ T12 R"nope" S0
 - values: `[]`
 - status: `OZ`
 - needs: `gggtx`
+
+### stream_polled
+
+A procedure exported with T12 drains on every host poll; values pushed between polls wait their turn.
+
+```
+G30 L"w" S2
+G30 L"ok" S3
+S30 L"s" S8
+T10 L"drain"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+T0
+S20 R"s" V1,2,3,4
+T12 R"drain" S0 G2
+```
+
+- values: `[1,2,3,4]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
 
 ## blit
 
@@ -1599,6 +1625,33 @@ G10 R"q" P0 S4,1 E"0J"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### stream_read_encoding
+
+S10 E picks the output encoding, as G10 E does: E"0G" emits S20 R0 V0G010fc8.
+
+```
+S30 L"s" S8
+S20 R"s" V1,15,200
+S10 R"s" E"0G"
+```
+
+- values: `[1,15,200]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_push_encoded
+
+S20 V is decoded by the line parser, so V0G0102 pushes the same values as V1,2.
+
+```
+S30 L"s" S8
+S20 R"s" V0G0102
+S10 R"s"
+```
+
+- values: `[1,2]`
+- needs: `gggsx`
+
 ## enum
 
 ### blit_operator_add_by_index
@@ -2026,6 +2079,85 @@ G30 L"w" T"bogus"
 - values: `[]`
 - status: `OZ`
 - needs: `ggggx`
+
+### stream_not_found
+
+R that names no stream fails with StreamNotFound (F12).
+
+```
+S20 R"nope" V1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_capacity_limit
+
+A capacity above limits.maxStream fails with LimitExceeded (F9).
+
+```
+S30 L"s" S100000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_overflow_atomic
+
+A push that does not fit appends nothing and fails with StreamOverflow (F13).
+
+```
+S30 L"s" S4
+S20 R"s" V1,2,3
+S20 R"s" V4,5
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- status: `OK,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_push_after_end
+
+An ended stream takes no more values: the push fails with StreamOverflow (F13).
+
+```
+S30 L"s" S4
+S20 R"s" V1 G1
+S20 R"s" V2
+S10 R"s"
+```
+
+- values: `[1]`
+- status: `OK,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_peek_missing_window
+
+S25 with a window that names no buffer fails with BufferNotFound (F5).
+
+```
+S30 L"s" S4
+S25 R"s" W"nope"
+```
+
+- values: `[]`
+- status: `OK,OZ`
+- needs: `ggggx`, `gggsx`
+
+### stream_bind_unknown
+
+S30 M naming a source or sink the host does not offer fails with StreamNotFound (F12).
+
+```
+S30 L"s" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
 
 ### watch_missing
 
@@ -3058,6 +3190,116 @@ P10 V0G0A:5
 
 - values: `[10,5]`
 - needs: `gggpx`
+
+## host
+
+### stream_source_raw_bytes
+
+With E"0G" each source byte is one value, as written: bytes 01 0f c8 arrive as 1, 15, 200.
+
+```
+S30 L"in" M"input" E"0G" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[1,15,200]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_raw_nibbles
+
+With E"0I" each byte gives two values, high nibble first: byte 5a arrives as 5, 10.
+
+```
+S30 L"in" M"input" E"0I" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[5,10]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_normalized
+
+E"0H" divides each byte by 255 and E"0J" each nibble by 15: bytes 80 ff give 128/255 and 1; byte 8f gives 8/15 and 1.
+
+```
+S30 L"h" M"wide" E"0H" S16
+S30 L"j" M"narrow" E"0J" S16
+T10 L"show"
+  S10 R"h"
+  S10 R"j"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[0.5019608,1,0.5333333,1]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_decimal_split
+
+Decimal text keeps a number cut off at the end of a push for the next one: "0.5,1" then "2,3" arrive as 0.5, then 12 and 3.
+
+```
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[0.5,0.5,12,3]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_end
+
+When the host ends a decimal source, a number still waiting for a delimiter is read and the stream is marked ended.
+
+```
+G30 L"w" S4
+G30 L"ok" S3
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+  S25 R"in" W"w" H"ok"
+  G10 R"ok"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[7,8,0,2,1]`
+- needs: `ggggx`, `gggtx`, `gggsx`
+
+### stream_source_all_or_nothing
+
+A host push that does not fit is refused whole, like S20: three bytes into room for two take nothing, and two bytes later go in.
+
+```
+S30 L"in" M"input" E"0G" S2
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[1,2]`
+- needs: `gggtx`, `gggsx`
+
+### stream_bind_unknown
+
+S30 M naming a source or sink the host does not offer fails with StreamNotFound (F12).
+
+```
+S30 L"s" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
 
 ## init
 
@@ -6213,6 +6455,226 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+## pattern
+
+### stream_rechunk_rows
+
+Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting.
+
+```
+G30 L"row" S4
+G30 L"ok" S3
+S30 L"s" S16
+T10 L"drain"
+  T20 L"top"
+  S25 R"s" W"row" H"ok"
+  T9 A$ok[0]
+    P10 V$row
+    S15 R"s" S4
+  T0
+  T21 R"top" A$ok[0]
+T0
+S20 R"s" V1,2,3
+T11 R"drain"
+S20 R"s" V4,5,6,7,8
+T11 R"drain"
+```
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_sliding_window
+
+Peek three rows of two, drain one row: each window overlaps the last by two rows, as a 3-tap G41 over streamed rows would need.
+
+```
+G30 L"w" S2,3
+G30 L"ok" S3
+S30 L"s" S16
+T10 L"slide"
+  T20 L"top"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+  T21 R"top" A$ok[0]
+T0
+S20 R"s" V1,2,3,4,5,6,7,8
+T11 R"slide"
+```
+
+- values: `[1,2,3,4,5,6,3,4,5,6,7,8]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_flush_partial
+
+After the last full frame of an ended stream, the copied count reads out the partial tail.
+
+```
+G30 L"w" S2
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5 G1
+T10 L"drain"
+  T20 L"top"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+  T21 R"top" A$ok[0]
+  T9 A$ok[2]
+    T9 A$ok[1]
+      P10 V$w[0>$ok[1]]
+      S15 R"s"
+    T0
+  T0
+T0
+T11 R"drain"
+```
+
+- values: `[1,2,3,4,5]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_polled
+
+A procedure exported with T12 drains on every host poll; values pushed between polls wait their turn.
+
+```
+G30 L"w" S2
+G30 L"ok" S3
+S30 L"s" S8
+T10 L"drain"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+T0
+S20 R"s" V1,2,3,4
+T12 R"drain" S0 G2
+```
+
+- values: `[1,2,3,4]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+## peek
+
+### stream_peek_full
+
+S25 copies the head into the window; the status reads ready 1, copied 3, ended 0.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4
+S25 R"s" W"w" H"ok"
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[1,2,3,1,3,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_partial
+
+With fewer values than the window holds, S25 copies what there is and reports ready 0.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2
+S25 R"s" W"w" H"ok"
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[1,2,0,0,2,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_keeps_stale_cells
+
+Window cells past the copied count keep their old values.
+
+```
+G30 L"w" S3
+G20 R"w" V7,8,9
+S30 L"s" S8
+S20 R"s" V1
+S25 R"s" W"w"
+G10 R"w"
+```
+
+- values: `[1,8,9]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_offset
+
+S25 P starts the copy P values after the head.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5
+S25 R"s" W"w" H"ok" P2
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[3,4,5,1,3,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_does_not_consume
+
+Peeking leaves the stream as it was.
+
+```
+G30 L"w" S2
+S30 L"s" S8
+S20 R"s" V1,2,3
+S25 R"s" W"w"
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_small_status
+
+S25 writes only as many status cells as the status buffer has: one cell holds just ready.
+
+```
+G30 L"w" S2
+G30 L"ok" S1
+S30 L"s" S8
+S20 R"s" V1,2,3
+S25 R"s" W"w" H"ok"
+G10 R"ok"
+```
+
+- values: `[1]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_ended
+
+Status cell 2 reports that the stream has ended (S20 G1).
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2 G1
+S25 R"s" W"w" H"ok"
+G10 R"ok"
+```
+
+- values: `[0,2,1]`
+- needs: `ggggx`, `gggsx`
+
 ## procedures
 
 ### flow_define_only
@@ -7006,6 +7468,36 @@ G20 L"r" V1
 - status: `OZ`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+### stream_by_index
+
+R selects a stream by index or name; streams count from 0 in their own class.
+
+```
+S30 L"a" S4
+S30 L"b" S4
+S20 R1 V7
+S10 R"b"
+```
+
+- values: `[7]`
+- needs: `gggsx`
+
+### stream_names_separate_from_buffers
+
+A stream and a buffer may share a name: each register class has its own names.
+
+```
+G30 L"x" S1
+S30 L"x" S4
+G20 R"x" V9
+S20 R"x" V7
+G10 R"x"
+S10 R"x"
+```
+
+- values: `[9,7]`
+- needs: `ggggx`, `gggsx`
 
 ## references
 
@@ -7999,6 +8491,598 @@ G10 R"w" E"V"
 - values: `[1,255,128]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+## stream
+
+### stream_push_read
+
+S20 appends values; S10 emits them as a replayable S20 R0 V1,2,3 without consuming.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_read_does_not_consume
+
+Reading twice gives the same values twice: only S15 removes values.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3
+S10 R"s"
+S10 R"s"
+```
+
+- values: `[1,2,3,1,2,3]`
+- needs: `gggsx`
+
+### stream_push_appends
+
+Pushes append in order; the stream joins chunks of any size.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2
+S20 R"s" V3
+S20 R"s" V4,5,6
+S10 R"s"
+```
+
+- values: `[1,2,3,4,5,6]`
+- needs: `gggsx`
+
+### stream_read_offset_size
+
+S10 P is an offset from the head and S a count, as for G10.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5
+S10 R"s" P1 S2
+```
+
+- values: `[2,3]`
+- needs: `gggsx`
+
+### stream_read_encoding
+
+S10 E picks the output encoding, as G10 E does: E"0G" emits S20 R0 V0G010fc8.
+
+```
+S30 L"s" S8
+S20 R"s" V1,15,200
+S10 R"s" E"0G"
+```
+
+- values: `[1,15,200]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_push_encoded
+
+S20 V is decoded by the line parser, so V0G0102 pushes the same values as V1,2.
+
+```
+S30 L"s" S8
+S20 R"s" V0G0102
+S10 R"s"
+```
+
+- values: `[1,2]`
+- needs: `gggsx`
+
+### stream_read_empty
+
+S10 on an empty stream emits no S20 line.
+
+```
+S30 L"s" S8
+S10 R"s"
+```
+
+- values: `[]`
+- needs: `gggsx`
+
+### stream_drain
+
+S15 S<n> removes n values from the head.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5
+S15 R"s" S2
+S10 R"s"
+```
+
+- values: `[3,4,5]`
+- needs: `gggsx`
+
+### stream_drain_all
+
+S15 with no S empties the stream.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3
+S15 R"s"
+S10 R"s"
+```
+
+- values: `[]`
+- needs: `gggsx`
+
+### stream_drain_clamps
+
+Draining more than the stream holds empties it; it is not an error.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3
+S15 R"s" S99
+S20 R"s" V4
+S10 R"s"
+```
+
+- values: `[4]`
+- needs: `gggsx`
+
+### stream_by_index
+
+R selects a stream by index or name; streams count from 0 in their own class.
+
+```
+S30 L"a" S4
+S30 L"b" S4
+S20 R1 V7
+S10 R"b"
+```
+
+- values: `[7]`
+- needs: `gggsx`
+
+### stream_names_separate_from_buffers
+
+A stream and a buffer may share a name: each register class has its own names.
+
+```
+G30 L"x" S1
+S30 L"x" S4
+G20 R"x" V9
+S20 R"x" V7
+G10 R"x"
+S10 R"x"
+```
+
+- values: `[9,7]`
+- needs: `ggggx`, `gggsx`
+
+### stream_reopen_clears
+
+S30 on an existing stream empties it rather than making a second one.
+
+```
+S30 L"s" S4
+S20 R"s" V1,2
+S30 L"s"
+S20 R"s" V3
+S10 R"s"
+S10 R1
+```
+
+- values: `[3]`
+- status: `OK,OK,OK,OK,OK,OZ`
+- needs: `gggsx`
+
+### stream_peek_full
+
+S25 copies the head into the window; the status reads ready 1, copied 3, ended 0.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4
+S25 R"s" W"w" H"ok"
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[1,2,3,1,3,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_partial
+
+With fewer values than the window holds, S25 copies what there is and reports ready 0.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2
+S25 R"s" W"w" H"ok"
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[1,2,0,0,2,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_keeps_stale_cells
+
+Window cells past the copied count keep their old values.
+
+```
+G30 L"w" S3
+G20 R"w" V7,8,9
+S30 L"s" S8
+S20 R"s" V1
+S25 R"s" W"w"
+G10 R"w"
+```
+
+- values: `[1,8,9]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_offset
+
+S25 P starts the copy P values after the head.
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5
+S25 R"s" W"w" H"ok" P2
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[3,4,5,1,3,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_does_not_consume
+
+Peeking leaves the stream as it was.
+
+```
+G30 L"w" S2
+S30 L"s" S8
+S20 R"s" V1,2,3
+S25 R"s" W"w"
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_small_status
+
+S25 writes only as many status cells as the status buffer has: one cell holds just ready.
+
+```
+G30 L"w" S2
+G30 L"ok" S1
+S30 L"s" S8
+S20 R"s" V1,2,3
+S25 R"s" W"w" H"ok"
+G10 R"ok"
+```
+
+- values: `[1]`
+- needs: `ggggx`, `gggsx`
+
+### stream_peek_ended
+
+Status cell 2 reports that the stream has ended (S20 G1).
+
+```
+G30 L"w" S3
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2 G1
+S25 R"s" W"w" H"ok"
+G10 R"ok"
+```
+
+- values: `[0,2,1]`
+- needs: `ggggx`, `gggsx`
+
+### stream_rechunk_rows
+
+Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting.
+
+```
+G30 L"row" S4
+G30 L"ok" S3
+S30 L"s" S16
+T10 L"drain"
+  T20 L"top"
+  S25 R"s" W"row" H"ok"
+  T9 A$ok[0]
+    P10 V$row
+    S15 R"s" S4
+  T0
+  T21 R"top" A$ok[0]
+T0
+S20 R"s" V1,2,3
+T11 R"drain"
+S20 R"s" V4,5,6,7,8
+T11 R"drain"
+```
+
+- values: `[1,2,3,4,5,6,7,8]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_sliding_window
+
+Peek three rows of two, drain one row: each window overlaps the last by two rows, as a 3-tap G41 over streamed rows would need.
+
+```
+G30 L"w" S2,3
+G30 L"ok" S3
+S30 L"s" S16
+T10 L"slide"
+  T20 L"top"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+  T21 R"top" A$ok[0]
+T0
+S20 R"s" V1,2,3,4,5,6,7,8
+T11 R"slide"
+```
+
+- values: `[1,2,3,4,5,6,3,4,5,6,7,8]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_flush_partial
+
+After the last full frame of an ended stream, the copied count reads out the partial tail.
+
+```
+G30 L"w" S2
+G30 L"ok" S3
+S30 L"s" S8
+S20 R"s" V1,2,3,4,5 G1
+T10 L"drain"
+  T20 L"top"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+  T21 R"top" A$ok[0]
+  T9 A$ok[2]
+    T9 A$ok[1]
+      P10 V$w[0>$ok[1]]
+      S15 R"s"
+    T0
+  T0
+T0
+T11 R"drain"
+```
+
+- values: `[1,2,3,4,5]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_polled
+
+A procedure exported with T12 drains on every host poll; values pushed between polls wait their turn.
+
+```
+G30 L"w" S2
+G30 L"ok" S3
+S30 L"s" S8
+T10 L"drain"
+  S25 R"s" W"w" H"ok"
+  T9 A$ok[0]
+    P10 V$w
+    S15 R"s" S2
+  T0
+T0
+S20 R"s" V1,2,3,4
+T12 R"drain" S0 G2
+```
+
+- values: `[1,2,3,4]`
+- needs: `ggggx`, `gggpx`, `gggtx`, `gggsx`
+
+### stream_not_found
+
+R that names no stream fails with StreamNotFound (F12).
+
+```
+S20 R"nope" V1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_capacity_limit
+
+A capacity above limits.maxStream fails with LimitExceeded (F9).
+
+```
+S30 L"s" S100000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_overflow_atomic
+
+A push that does not fit appends nothing and fails with StreamOverflow (F13).
+
+```
+S30 L"s" S4
+S20 R"s" V1,2,3
+S20 R"s" V4,5
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- status: `OK,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_push_after_end
+
+An ended stream takes no more values: the push fails with StreamOverflow (F13).
+
+```
+S30 L"s" S4
+S20 R"s" V1 G1
+S20 R"s" V2
+S10 R"s"
+```
+
+- values: `[1]`
+- status: `OK,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_peek_missing_window
+
+S25 with a window that names no buffer fails with BufferNotFound (F5).
+
+```
+S30 L"s" S4
+S25 R"s" W"nope"
+```
+
+- values: `[]`
+- status: `OK,OZ`
+- needs: `ggggx`, `gggsx`
+
+### stream_source_raw_bytes
+
+With E"0G" each source byte is one value, as written: bytes 01 0f c8 arrive as 1, 15, 200.
+
+```
+S30 L"in" M"input" E"0G" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[1,15,200]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_raw_nibbles
+
+With E"0I" each byte gives two values, high nibble first: byte 5a arrives as 5, 10.
+
+```
+S30 L"in" M"input" E"0I" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[5,10]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_normalized
+
+E"0H" divides each byte by 255 and E"0J" each nibble by 15: bytes 80 ff give 128/255 and 1; byte 8f gives 8/15 and 1.
+
+```
+S30 L"h" M"wide" E"0H" S16
+S30 L"j" M"narrow" E"0J" S16
+T10 L"show"
+  S10 R"h"
+  S10 R"j"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[0.5019608,1,0.5333333,1]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_decimal_split
+
+Decimal text keeps a number cut off at the end of a push for the next one: "0.5,1" then "2,3" arrive as 0.5, then 12 and 3.
+
+```
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[0.5,0.5,12,3]`
+- needs: `gggtx`, `gggsx`
+
+### stream_source_end
+
+When the host ends a decimal source, a number still waiting for a delimiter is read and the stream is marked ended.
+
+```
+G30 L"w" S4
+G30 L"ok" S3
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+  S25 R"in" W"w" H"ok"
+  G10 R"ok"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[7,8,0,2,1]`
+- needs: `ggggx`, `gggtx`, `gggsx`
+
+### stream_source_all_or_nothing
+
+A host push that does not fit is refused whole, like S20: three bytes into room for two take nothing, and two bytes later go in.
+
+```
+S30 L"in" M"input" E"0G" S2
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[1,2]`
+- needs: `gggtx`, `gggsx`
+
+### stream_bind_unknown
+
+S30 M naming a source or sink the host does not offer fails with StreamNotFound (F12).
+
+```
+S30 L"s" M"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_reopen_resize
+
+S30 with a new capacity on an existing stream reallocates it, keeping its storage type.
+
+```
+S30 L"s" S2 T255
+S30 L"s" S4
+S20 R"s" V1,2,3,300
+S10 R"s"
+```
+
+- values: `[1,2,3,255]`
+- needs: `gggsx`
 
 ## strings
 

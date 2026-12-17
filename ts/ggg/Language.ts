@@ -41,6 +41,7 @@ export enum GGG {
   At = "@",
   Target = "W",
   Transform = "M",
+  Status = "H",
 }
 
 export type EncodingName = string
@@ -117,6 +118,10 @@ export enum GGGFail {
   // A command broke while running (in TypeScript, one of its hooks threw):
   // that line fails and the run goes on with the next.
   CommandFailed = 11,
+  // R named no stream (gggsx).
+  StreamNotFound = 12,
+  // A stream push did not fit, or the stream has ended (gggsx).
+  StreamOverflow = 13,
 }
 
 export type CommandArgDescribed = {

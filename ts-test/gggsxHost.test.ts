@@ -1,0 +1,153 @@
+import { describe, expect, test } from "@jest/globals"
+import Machine from "../ts/ggg/Machine"
+import Format from "../ts/ggg/Format"
+import { GXCommands } from "../ts/ggggx/GXCommands"
+import gggsxCommands from "../ts/gggsx/gggsxCommands"
+import {
+  offerStream, boundStream, streamPush, streamEnd, streamPull, StreamEvents,
+} from "../ts/gggsx/StreamHost"
+
+// Host binding (docs/gggsx.md#host-binding): what the conformance cases can't
+// reach, because they only push into sources and only see protocol output.
+
+function machine() {
+  const m = new Machine( { commands: { ...GXCommands, ...gggsxCommands } } )
+  offerStream( m, "in", "source" )
+  offerStream( m, "out", "sink" )
+  return m
+}
+
+async function run( m:Machine, program:string ) {
+  const out = await m.run( program )
+  return out.map( t => Format( t ) ).join( "" )
+}
+
+const values = ( m:Machine, name:string ) => boundStream( m, name )!.peek()
+const bytes = ( ...b:number[] ) => Uint8Array.from( b )
+
+describe( "sources", () => {
+  test( "a refused push leaves the decoder as it was", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S2' )
+    expect( streamPush( m, "in", "1,2" ) ).toBe( true )   // 1 read; "2" waits
+    expect( values( m, "in" ) ).toEqual( [ 1 ] )
+    expect( streamPush( m, "in", "3,4," ) ).toBe( false )  // 23 and 4: no room for two
+    expect( values( m, "in" ) ).toEqual( [ 1 ] )
+    await run( m, 'S15 R"s"' )
+    expect( streamPush( m, "in", "3,4," ) ).toBe( true )   // the waiting "2" joins "3"
+    expect( values( m, "in" ) ).toEqual( [ 23, 4 ] )
+  } )
+
+  test( "a UTF-8 character split across pushes waits for its second byte", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S8' )
+    const pi = new TextEncoder().encode( "π," )               // cf 80 2c
+    expect( streamPush( m, "in", pi.subarray( 0, 1 ) ) ).toBe( true )
+    expect( streamPush( m, "in", pi.subarray( 1 ) ) ).toBe( true )
+    expect( values( m, "in" )[0] ).toBeCloseTo( Math.PI )
+  } )
+
+  test( "decimal tokens that are not numbers are skipped", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S8' )
+    streamPush( m, "in", "1 abc 0X10\nK " )
+    expect( values( m, "in" ) ).toEqual( [ 1, 16, 1 ] )
+  } )
+
+  test( "a number array goes in as values, whatever the encoding", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" E"0H" S8' )
+    streamPush( m, "in", [ 300, -1 ] )
+    expect( values( m, "in" ) ).toEqual( [ 300, -1 ] )
+  } )
+
+  test( "storage applies to host pushes as to S20", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" T255 E"0G" S8' )
+    streamPush( m, "in", bytes( 7, 200 ) )
+    expect( values( m, "in" ) ).toEqual( [ 7, 200 ] )
+  } )
+
+  test( "a push or end with nothing bound is refused", () => {
+    const m = machine()
+    expect( streamPush( m, "in", bytes( 1 ) ) ).toBe( false )
+    expect( streamEnd( m, "in" ) ).toBe( false )
+  } )
+
+  test( "end reads a waiting number and marks the stream ended", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S8' )
+    streamPush( m, "in", "5,6" )
+    expect( streamEnd( m, "in" ) ).toBe( true )
+    expect( values( m, "in" ) ).toEqual( [ 5, 6 ] )
+    expect( boundStream( m, "in" )!.ended ).toBe( true )
+    expect( streamPush( m, "in", "7," ) ).toBe( false )
+  } )
+} )
+
+describe( "sinks", () => {
+  test( "decimal: one value per line, and pulling drains", async () => {
+    const m = machine()
+    await run( m, 'S30 L"o" M"out" S8\nS20 R"o" V1,0.5,-2' )
+    expect( new TextDecoder().decode( streamPull( m, "out" ) ) ).toBe( "1\n0.5\n-2\n" )
+    expect( boundStream( m, "out" )!.available ).toBe( 0 )
+  } )
+
+  test( "0G and 0H: one byte per value, floored and clamped", async () => {
+    const m = machine()
+    await run( m, 'S30 L"o" M"out" E"0G" S8\nS20 R"o" V1,200,300,-5,2.7' )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 1, 200, 255, 0, 2 ) )
+    await run( m, 'S30 L"o" E"0H"\nS20 R"o" V0,0.5,1,2' )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 0, 127, 255, 255 ) )
+  } )
+
+  test( "0I and 0J: two values per byte; an odd last value waits for its pair", async () => {
+    const m = machine()
+    await run( m, 'S30 L"o" M"out" E"0I" S8\nS20 R"o" V5,10,15' )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 0x5a ) )
+    expect( values( m, "out" ) ).toEqual( [ 15 ] )
+    await run( m, 'S20 R"o" V0' )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 0xf0 ) )
+    await run( m, 'S30 L"o" E"0J"\nS20 R"o" V1,0.5' )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 0xf7 ) )
+  } )
+
+  test( "pull takes at most max values", async () => {
+    const m = machine()
+    await run( m, 'S30 L"o" M"out" E"0G" S8\nS20 R"o" V1,2,3' )
+    expect( streamPull( m, "out", 2 ) ).toEqual( bytes( 1, 2 ) )
+    expect( streamPull( m, "out" ) ).toEqual( bytes( 3 ) )
+  } )
+
+  test( "a push into a sink emits a Sink event", async () => {
+    const m = machine()
+    const seen:string[] = []
+    m.on( StreamEvents.Sink, ( { name } ) => seen.push( name ) )
+    await run( m, 'S30 L"o" M"out" S8\nS20 R"o" V1\nS20 R"o" G1' )
+    expect( seen ).toEqual( [ "out" ] )   // ending with no values pushes nothing
+  } )
+} )
+
+describe( "binding", () => {
+  test( "a name holds one stream: binding it again moves it", async () => {
+    const m = machine()
+    await run( m, 'S30 L"a" M"in" S4\nS30 L"b" M"in" S4' )
+    expect( boundStream( m, "in" )!.name ).toBe( "b" )
+    streamPush( m, "in", [ 1 ] )
+    expect( await run( m, 'S10 R"a"\nS10 R"b"' ) ).toBe( "OK\nS20 R1 V1\nOK\n" )
+  } )
+
+  test( "S30 without M keeps the binding", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S4\nS30 L"s" S8' )
+    expect( boundStream( m, "in" )!.capacity ).toBe( 8 )
+  } )
+
+  test( "binding emits a Bind event with the kind", async () => {
+    const m = machine()
+    const seen:any[] = []
+    m.on( StreamEvents.Bind, ( { name, kind } ) => seen.push( [ name, kind ] ) )
+    await run( m, 'S30 L"o" M"out" S4' )
+    expect( seen ).toEqual( [ [ "out", "sink" ] ] )
+  } )
+} )

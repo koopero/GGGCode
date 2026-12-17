@@ -56,14 +56,18 @@ const RangeI16:RangeType = [-32768,32767]
 const RangeU32:RangeType = [0,4294967295]
 const RangeI32:RangeType = [-2147483648,2147483647]
 
+// `encoding` is how G10 (and S10, and a stream bound to the host) writes values
+// by default. It must carry every value the storage holds, so a read replays
+// exactly: only UNorm8 fits 0H (n/255), Uint8 fits raw 0G, and the signed and
+// scaled types need decimal.
 export const StorageTypes = new NamedList<StorageType>( [
   StorageDefault,
   { index: 8, name: StorageTypeNames.UNorm8, description: "Normalized wire values 0..1; stored as unsigned 8-bit 0..255.", dataClass: Uint8Array, encoding: HexEncodings.HexNorm2, norm1: 255, range: RangeU8, cxxStorage: "uint8_t" },
-  { index: 255, name: StorageTypeNames.UInt8, description: "Integer wire values 0..255; stored as unsigned 8-bit.", dataClass: Uint8Array, encoding: HexEncodings.HexNorm2, norm1: 1, range: RangeU8, cxxStorage: "uint8_t" },
-  { index: 9, name: StorageTypeNames.Norm8, description: "Normalized wire values approximately -1..1; stored as signed 8-bit.", dataClass: Int8Array, encoding: HexEncodings.HexNorm2, norm1: 127, range: RangeI8, cxxStorage: "int8_t" },
-  { index: 10, name: StorageTypeNames.Int8, description: "Integer wire values -128..127; stored as signed 8-bit.", dataClass: Int8Array, encoding: HexEncodings.HexNorm2, norm1: 1, range: RangeI8, cxxStorage: "int8_t" },
-  { index: 11, name: StorageTypeNames.UNorm4, description: "Unsigned fixed-point wire values scaled by 16 into 8-bit storage.", dataClass: Uint8Array, encoding: HexEncodings.HexNorm2, norm1: 16, range: RangeU8, cxxStorage: "uint8_t" },
-  { index: 12, name: StorageTypeNames.Norm4, description: "Signed fixed-point wire values scaled by 8 into 8-bit storage.", dataClass: Int8Array, encoding: HexEncodings.HexNorm2, norm1: 8, range: RangeI8, cxxStorage: "int8_t" },
+  { index: 255, name: StorageTypeNames.UInt8, description: "Integer wire values 0..255; stored as unsigned 8-bit.", dataClass: Uint8Array, encoding: HexEncodings.HexList2, norm1: 1, range: RangeU8, cxxStorage: "uint8_t" },
+  { index: 9, name: StorageTypeNames.Norm8, description: "Normalized wire values approximately -1..1; stored as signed 8-bit.", dataClass: Int8Array, encoding: GGG.Value, norm1: 127, range: RangeI8, cxxStorage: "int8_t" },
+  { index: 10, name: StorageTypeNames.Int8, description: "Integer wire values -128..127; stored as signed 8-bit.", dataClass: Int8Array, encoding: GGG.Value, norm1: 1, range: RangeI8, cxxStorage: "int8_t" },
+  { index: 11, name: StorageTypeNames.UNorm4, description: "Unsigned fixed-point wire values scaled by 16 into 8-bit storage.", dataClass: Uint8Array, encoding: GGG.Value, norm1: 16, range: RangeU8, cxxStorage: "uint8_t" },
+  { index: 12, name: StorageTypeNames.Norm4, description: "Signed fixed-point wire values scaled by 8 into 8-bit storage.", dataClass: Int8Array, encoding: GGG.Value, norm1: 8, range: RangeI8, cxxStorage: "int8_t" },
   // Signed 16-bit normalized (q15: OneValue 2^15-1). Float-text wire encoding for
   // now -- HexNorm* only cover 1 byte; 16-bit hex serialization is a follow-up.
   { index: 16, name: StorageTypeNames.Norm16, description: "Normalized wire values approximately -1..1; stored as signed 16-bit.", dataClass: Int16Array, encoding: GGG.Value, norm1: 32767, range: RangeI16, cxxStorage: "int16_t" },
