@@ -45,9 +45,12 @@ export const ArgsDimension = {
   format: GXAxisOrder,
 }
 
+// Size of a region per axis, component-first, starting at P. A missing axis
+// runs to the end of that axis.
 export const ArgsSize = {
-  description: "Size",
+  description: "Region size per axis (component-first); missing axes run to the end.",
   type: ArgType.Number,
+  format: GXAxisOrder,
 }
 
 export const ArgsEncoding = {

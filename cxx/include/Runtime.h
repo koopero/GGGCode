@@ -35,6 +35,9 @@ namespace ggg {
     machine->addCommand( new MatrixBlitT<T>() );
     machine->addCommand( new MatrixConvolveT<T>() );
     machine->addCommand( new MatrixMapT<T>() );
+    machine->addCommand( new MatrixWatchT<T>() );
+    machine->addCommand( new MatrixInitT<T>() );
+    machine->addCommand( new MatrixListT<T>() );
     #endif
 
     #if GGGTX_ENABLE

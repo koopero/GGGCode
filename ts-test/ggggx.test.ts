@@ -163,9 +163,21 @@ describe(GXCommandNames.MatrixList, () => {
     const machine = ggggxMachine()
     const out = await machine.run( 'G30 R0 S4\nG30 L"buf" S2,2\nG1\n' )
     const text = out.map( t => Format( t ) ).join( "" )
-    expect( text ).toContain( "G-1" )             // list-response header
-    expect( text ).toContain( "0: [4]" )          // index-addressed buffer
-    expect( text ).toContain( '1|"buf": [2,2]' )  // name-addressed buffer
+    expect( text ).toContain( "G-1" )                     // list-response header
+    expect( text ).toContain( 'G30 R0 S4 T"Array"' )      // unnamed: no L
+    expect( text ).toContain( 'G30 R1 L"buf" S2,2 T"Array"' )
+  })
+
+  test("replays as G30 lines that recreate the buffers", async () => {
+    const machine = ggggxMachine()
+    const out = await machine.run( 'G30 L"a" S3 T"UNorm8"\nG30 L"b" S2,2\nG1\n' )
+    const lines = out.map( t => Format( t ) ).filter( l => l.startsWith( "G30" ) ).join( "\n" )
+
+    const mirror = ggggxMachine()
+    await mirror.run( lines + "\n" )
+    expect( mirror.getMatrix( "a" )!.dim ).toEqual( [ 3 ] )
+    expect( mirror.getMatrix( "a" )!.storage.name ).toEqual( "UNorm8" )
+    expect( mirror.getMatrix( "b" )!.dim ).toEqual( [ 2, 2 ] )
   })
 
   test("emits only the header when there are no buffers", async () => {
@@ -173,7 +185,7 @@ describe(GXCommandNames.MatrixList, () => {
     const out = await machine.run( "G1\n" )
     const text = out.map( t => Format( t ) ).join( "" )
     expect( text ).toContain( "G-1" )
-    expect( text ).not.toContain( ": [" )         // no buffer lines
+    expect( text ).not.toContain( "G30" )         // no buffer lines
   })
 })
 
@@ -196,4 +208,44 @@ describe(`${GXCommandNames.MatrixRead} encoding (E)`, () => {
   ] )( "G10 %s", async ( e, expected ) => {
     expect( await read( e ) ).toEqual( expected )
   } )
+})
+
+describe(GXCommandNames.MatrixInit + " on a locked matrix", () => {
+  async function lockedMachine() {
+    const machine = ggggxMachine()
+    await machine.run( 'G30 L"strip" S3,8\n' )
+    const strip = machine.getMatrix( "strip" )!
+    strip.locked = true
+    return { machine, strip }
+  }
+
+  const text = ( out ) => out.map( t => Format( t ) ).join( "\n" )
+
+  test("refuses a new size", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" S3,16\n' )
+    expect( text( out ) ).toContain( "F9; buffer is locked" )
+    expect( strip.dim ).toEqual( [ 3, 8 ] )
+  })
+
+  test("refuses a new storage", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" T"UNorm8"\n' )
+    expect( text( out ) ).toContain( "F9; buffer is locked" )
+    expect( strip.storage.name ).toEqual( "Array" )
+  })
+
+  test("accepts its own shape, and a rename", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" S3,8 L"leds"\n' )
+    expect( text( out ).trim() ).toEqual( "OK" )
+    expect( machine.getMatrix( "leds" ) ).toBe( strip )
+  })
+
+  test("resize() refuses too", () => {
+    const m = new Matrix( { dim: [ 2 ] } )
+    m.locked = true
+    expect( m.resize( [ 4 ] ) ).toBe( false )
+    expect( m.dim ).toEqual( [ 2 ] )
+  })
 })

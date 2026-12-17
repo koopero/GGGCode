@@ -2,6 +2,7 @@
 import { HookArgs, Hooks } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
 import { GXCommandNumbers, GXNamespaceArg } from "./GXLanguage"
+import { MatrixReadForNamespace } from "./MatrixRead"
 
 export function MatrixListForNamespace( namespace?: GXNamespaceArg ) {
   if ( "string" === typeof namespace ) {
@@ -12,6 +13,7 @@ export function MatrixListForNamespace( namespace?: GXNamespaceArg ) {
   const { code = "" } = namespace
 
   const { MatrixListResponse } = namespace.index || GXCommandNumbers
+  const { MatrixReadCode } = MatrixReadForNamespace( namespace )
 
   function commandName( command: number ) {
     return code+command
@@ -22,15 +24,17 @@ export function MatrixListForNamespace( namespace?: GXNamespaceArg ) {
 
     machine.output( { code: commandName( MatrixListResponse ), comment: "List buffers", eol: true } )
 
-    // Enumerate the matrix registers G30 created; one legacy comment line each.
-    // eol marks each as a complete line.
+    // One replayable G30 header per matrix register: the same line a full read
+    // starts with (MatrixReadCode's header, no data). A client learns each
+    // buffer's index, name, size and storage from it, and running the lines on
+    // another machine recreates the buffers (zeroed).
     const registers = machine.getRegisterList( Matrix )
-    registers.eachPair( ( buffer, key ) => {
-      const matrix = buffer as Matrix
-      const dim = matrix.getDimensions()
-      const storage = ( matrix.storage && matrix.storage.name ) || ""
-      machine.output( { comment: `${key}: [${dim}] ${storage}`, eol: true } )
-    } )
+    for ( const matrix of registers.values() ) {
+      if ( !( matrix instanceof Matrix ) ) continue
+      for ( const line of MatrixReadCode( matrix, { header: true, data: false } ) ) {
+        machine.output( { ...line, eol: true } )
+      }
+    }
 
     machine.outputOk()
   }

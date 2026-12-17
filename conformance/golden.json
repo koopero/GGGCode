@@ -3408,6 +3408,159 @@
     "expected": "G20 R0 P0 V10,20,30\nOK"
   },
   {
+    "name": "matrix_read_box",
+    "description": "P and S are per-axis lists, component-first: on the 2x3 \"m\", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset",
+      "region"
+    ],
+    "program": "G10 R\"m\" P0,1 S2,2",
+    "status": "OK",
+    "values": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G20 R1 P0,1 V12,13,14,15\nOK"
+  },
+  {
+    "name": "matrix_read_box_rows",
+    "description": "A box narrower than axis 0 replays one G20 per row: P1,1 S1,2 reads component 1 of cells 1 and 2.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset",
+      "region"
+    ],
+    "program": "G10 R\"m\" P1,1 S1,2",
+    "status": "OK",
+    "values": [
+      13,
+      15
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G20 R1 P1,1 V13\nG20 R1 P1,2 V15\nOK"
+  },
+  {
+    "name": "matrix_read_box_rest",
+    "description": "An axis S leaves out runs to the end of that axis: P1 S1 reads component 1 of every cell.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset",
+      "region"
+    ],
+    "program": "G10 R\"m\" P1 S1",
+    "status": "OK",
+    "values": [
+      11,
+      13,
+      15
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G20 R1 P1 V11\nG20 R1 P1,1 V13\nG20 R1 P1,2 V15\nOK"
+  },
+  {
+    "name": "matrix_read_box_outside",
+    "description": "A box that starts past the end of an axis reads nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset",
+      "region"
+    ],
+    "program": "G10 R\"m\" P0,3",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK"
+  },
+  {
+    "name": "matrix_write_coord",
+    "description": "G20 reads P as a coordinate and fills from it to the end of every axis: P0,1 on the 2x3 \"m\" writes cells 1 and 2.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R\"m\" P0,1 V7,8,9,10\nG10 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      7,
+      8,
+      9,
+      10
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,7,8,9,10\nOK"
+  },
+  {
+    "name": "matrix_write_past_end",
+    "description": "Values past the end of the buffer are dropped: P2 V7,8,9 on the 3-long \"r\" writes only 7, nothing wraps round to cell 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R0 P2 V7,8,9\nG10 R0",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,7\nOK"
+  },
+  {
+    "name": "matrix_write_box_full",
+    "description": "On a 2-D buffer G20 fills the box from P to the end of every axis, then drops the rest: P1,1 V7,8,9 on \"m\" writes component 1 of cells 1 and 2.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R\"m\" P1,1 V7,8,9\nG10 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12,
+      7,
+      14,
+      8
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,12,7,14,8\nOK"
+  },
+  {
     "name": "matrix_write_read",
     "description": "G20 writes values into the register; G10 reads them back.",
     "needs": [
@@ -3785,7 +3938,7 @@
       "matrix",
       "encoding"
     ],
-    "program": "G20 R\"q\" V1,15,200,255\nG10 R\"q\" P0 S4 E\"0G\"",
+    "program": "G20 R\"q\" V1,15,200,255\nG10 R\"q\" P0 S4,1 E\"0G\"",
     "status": "OK",
     "values": [
       1,
@@ -3807,7 +3960,7 @@
       "matrix",
       "encoding"
     ],
-    "program": "G20 R\"q\" V0,7,10,15\nG10 R\"q\" P0 S4 E\"0I\"",
+    "program": "G20 R\"q\" V0,7,10,15\nG10 R\"q\" P0 S4,1 E\"0I\"",
     "status": "OK",
     "values": [
       0,
@@ -3874,7 +4027,7 @@
       "matrix",
       "encoding"
     ],
-    "program": "G20 R\"q\" V0,0.5,1,2\nG10 R\"q\" P0 S4 E\"0H\"\nG10 R\"q\" P0 S4 E\"0J\"",
+    "program": "G20 R\"q\" V0,0.5,1,2\nG10 R\"q\" P0 S4,1 E\"0H\"\nG10 R\"q\" P0 S4,1 E\"0J\"",
     "status": "OK",
     "values": [
       0,
@@ -3889,6 +4042,204 @@
     "exact": true,
     "requiresFloat": false,
     "expected": "OK\nG20 R13 P0 V0H007fffff\nOK\nG20 R13 P0 V0J07ff\nOK"
+  },
+  {
+    "name": "matrix_list",
+    "description": "G1 answers with one replayable G30 header per buffer.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nOK"
+  },
+  {
+    "name": "matrix_list_new",
+    "description": "A buffer made by G30 joins the list with its name, size and storage.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G30 L\"w\" S2,2 T\"UNorm8\"\nG1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2,2 T\"UNorm8\"\nOK"
+  },
+  {
+    "name": "matrix_init_name_does_not_stick",
+    "description": "An L names only the buffer of its own G30; the next G30 makes or addresses its own.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "list"
+    ],
+    "program": "G30 L\"w\" S2\nG30 R6 S3\nG1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2 T\"Array\"\nOK"
+  },
+  {
+    "name": "matrix_init_reshape_by_index",
+    "description": "G30 R0 S4 grows register 0 in place; the new cell is 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R0 S4\nG10 R0",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "matrix_init_reshape_by_coordinate",
+    "description": "A reshape keeps cells by coordinate: the 2x3 \"m\" made 3x2 keeps both components of its first two cells and zeroes the new third component.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R1 S3,2\nG10 R1",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      0,
+      12,
+      13,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,0,12,13,0\nOK"
+  },
+  {
+    "name": "matrix_init_r_selects",
+    "description": "With R given, L only renames: G30 R0 L\"x\" renames register 0 rather than making a buffer \"x\".",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R0 L\"x\"\nG10 R\"x\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,30\nOK"
+  },
+  {
+    "name": "matrix_init_storage",
+    "description": "T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2 T\"UNorm8\"\nG20 R\"w\" V0.5,2\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.4980392,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV0.4980392156862745,1\nOK"
+  },
+  {
+    "name": "matrix_init_storage_change",
+    "description": "G30 can change a buffer's storage; its values are converted into the new one.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2\nG20 R\"w\" V0.5,2\nG30 R\"w\" T\"UNorm8\"\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.4980392,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nV0.4980392156862745,1\nOK"
+  },
+  {
+    "name": "matrix_init_index_gap",
+    "description": "Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "failure"
+    ],
+    "program": "G30 R40 S2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5; Buffer not found."
+  },
+  {
+    "name": "matrix_init_unknown_storage",
+    "description": "An unknown storage fails with LimitExceeded (F9).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "failure"
+    ],
+    "program": "G30 L\"w\" T\"bogus\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; unknown storage"
   },
   {
     "name": "print_single",
@@ -6791,5 +7142,275 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1\nOK"
+  },
+  {
+    "name": "watch_first",
+    "description": "The first G25 on a buffer sends its header and all of its values.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK"
+  },
+  {
+    "name": "watch_idle",
+    "description": "With nothing written since, a second G25 answers with just OK.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK"
+  },
+  {
+    "name": "watch_changed",
+    "description": "After a write, G25 sends only the cells that changed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG20 R\"r\" P1 V7\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG20 R0 P1 V7\nOK"
+  },
+  {
+    "name": "watch_same_value",
+    "description": "Writing the value a cell already holds is not a change.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG20 R\"r\" P1 V20\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nOK"
+  },
+  {
+    "name": "watch_regions",
+    "description": "Separate changes come back as separate G20 lines, in order.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "region"
+    ],
+    "program": "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P5 V2,3\nG20 R\"w\" P1 V1\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nG20 R14 P1 V1\nG20 R14 P5 V2,3\nOK"
+  },
+  {
+    "name": "watch_merge",
+    "description": "Overlapping or touching changes merge into one G20.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "region"
+    ],
+    "program": "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P1 V1,2\nG20 R\"w\" P2 V3,4\nG20 R\"w\" P4 V5\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      3,
+      4,
+      5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nOK\nG20 R14 P1 V1,3,4,5\nOK"
+  },
+  {
+    "name": "watch_reshape",
+    "description": "When a buffer's shape changes, G25 restates its header and all of its values.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G25 R\"r\"\nG30 R\"r\" S4\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      10,
+      20,
+      30,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG30 R0 L\"r\" S4 T\"Array\"\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "watch_window",
+    "description": "P/S limit a poll to a window; changes outside it wait for a later poll.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "offset"
+    ],
+    "program": "G25 R\"r\" P1 S1\nG20 R\"r\" P0 V1,2,3\nG25 R\"r\" P1 S1\nG25 R\"r\"",
+    "status": "OK",
+    "values": [
+      20,
+      2,
+      1,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P1 V20\nOK\nOK\nG20 R0 P1 V2\nOK\nG20 R0 P0 V1\nG20 R0 P2 V3\nOK"
+  },
+  {
+    "name": "watch_2d",
+    "description": "On a 2-D buffer changes are tracked as flat runs and replay with coordinate P.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "offset"
+    ],
+    "program": "G25 R\"m\"\nG20 R\"m\" P1 V7,8\nG25 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      7,
+      8
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V7\nG20 R1 P1,1 V8\nOK"
+  },
+  {
+    "name": "watch_window_box",
+    "description": "On a 2-D buffer the window is a box: P1 S1 polls component 1 of every cell, and the rest waits for the next poll.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "region"
+    ],
+    "program": "G25 R\"m\"\nG20 R\"m\" V1,2,3,4,5,6\nG25 R\"m\" P1 S1\nG25 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      2,
+      4,
+      6,
+      1,
+      3,
+      5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V2\nG20 R1 P1,1 V4\nG20 R1 P1,2 V6\nOK\nG20 R1 P0 V1\nG20 R1 P0,1 V3\nG20 R1 P0,2 V5\nOK"
+  },
+  {
+    "name": "watch_missing",
+    "description": "G25 reports BufferNotFound (F5) when R does not resolve.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch",
+      "failure"
+    ],
+    "program": "G25 R\"missing\"",
+    "status": "OZ",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK F5; Buffer not found."
   }
 ]

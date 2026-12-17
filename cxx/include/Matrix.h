@@ -5,6 +5,8 @@
 #include "./Types.h"
 #include "./Dim.h"
 #include "./List.h"
+#include "./Regions.h"
+#include "./gen/Storage.h"
 
 namespace ggg {
 
@@ -27,6 +29,39 @@ namespace ggg {
     virtual ~MatrixBaseT() {}
 
     void setChanged() { changeIndex++; }
+
+    // G25 watch state. Once a G25 has looked at this matrix, `watched` is set
+    // and every scalar write that changes a value adds its cell to `dirty`
+    // (sorted, disjoint flat runs), which the next G25 reports and clears.
+    // `watchSpec` is the header (index/name/dim) last reported, so a change of
+    // shape or name restates it. Unwatched matrices pay one bool test a write.
+    bool watched = false;
+    Regions dirty;
+    String watchSpec;
+
+    void markDirty( Index index ) { RegionsAdd( dirty, Region{ index, index + 1 } ); }
+
+    // The storage name a G30 header gives (ggggx.storage), or nullptr when
+    // this matrix's storage has no wire name (a host's own element type).
+    virtual const char* storageName() const { return nullptr; }
+
+    // Set on matrices G30 created. The machine owns those outright, so G30 may
+    // replace one with a matrix of another storage; a host's matrix is only
+    // ever reshaped in place.
+    bool machineCreated = false;
+
+    // Set by the host to fix this matrix's shape and storage for good: G30 may
+    // still rename it, but any change of size or storage fails, and reshape()
+    // refuses. For memory the host has laid out (an LED strip, a frame buffer).
+    bool locked = false;
+
+    // Change the shape in place, keeping each cell whose coordinate is inside
+    // both shapes and zeroing the rest. False when this matrix cannot: its
+    // memory belongs to the host.
+    virtual bool reshape( const DimType & newDim ) { return false; }
+
+    // Free memory the matrix allocated itself, before it is deleted.
+    virtual void release() {}
 
     Index sizeScalar() const { return size; }
     Index sizeBytes() const { return size * scalarSize; }
@@ -145,6 +180,15 @@ namespace ggg {
     using Base::setChanged;
 
     Storage * data = nullptr;
+    bool owned = false;              // data came from allocate() or reshape()
+
+    // Free memory this matrix allocated itself. Not done by a destructor: a
+    // host may copy a Matrix by value, and the copies would free it twice.
+    void release() override {
+      if ( owned ) free( data );
+      data = nullptr;
+      owned = false;
+    }
 
     Matrix( DimType _dim, Storage * _data = nullptr ) {
       dim = _dim;
@@ -167,7 +211,8 @@ namespace ggg {
 
     bool allocate() override {
       if ( !data) {
-        data = (Storage*) calloc( size, sizeof( Storage ) );
+        data = (Storage*) calloc( size > 0 ? size : 1, sizeof( Storage ) );
+        owned = !!data;
         return !!data;
       } else {
         return true;
@@ -198,13 +243,52 @@ namespace ggg {
       return true;
     }
 
+    // The machine's own Number (or a float type) is the "Array" storage.
+    const char* storageName() const override {
+      return ( std::is_same<Storage, Number>::value || std::is_floating_point<Storage>::value )
+        ? StorageDescriptors[0].name : nullptr;
+    }
+
+    bool reshape( const DimType & newDim ) override {
+      if ( this->locked || ( data && !owned ) ) return false;
+      Index newSize = 1;
+      for ( Index d = 0; d < (Index) newDim.size(); d++ ) newSize *= newDim[d];
+      Storage * next = (Storage*) calloc( newSize > 0 ? newSize : 1, sizeof( Storage ) );
+      if ( !next ) return false;
+      if ( data ) {
+        DimCopyCells( dim, newDim, [&]( Index from, Index to ) { next[to] = data[from]; } );
+        free( data );
+      }
+      data = next;
+      owned = true;
+      dim = newDim;
+      size = newSize;
+      setChanged();
+      return true;
+    }
+
     void writeScalarFloat( Number value, Index index ) override {
       if ( index < 0 || index >= size || !data ) return;
       Storage next = value;
-      if ( Watch ) {
-        if ( !( data[index] == next ) ) setChanged();
+      if ( Watch || this->watched ) {
+        if ( !( data[index] == next ) ) {
+          if ( Watch ) setChanged();
+          if ( this->watched ) this->markDirty( index );
+        }
       }
       data[index] = next;
+    }
+
+    // Typed writes report to a G25 watch the same way, cell by cell.
+    template <typename Write>
+    void storeWatched( Index ind, const Write & value ) {
+      if ( this->watched ) {
+        Storage next = value;
+        if ( !( data[ind] == next ) ) this->markDirty( ind );
+        data[ind] = next;
+      } else {
+        data[ind] = value;
+      }
     }
 
     Index index( const Index & _index ) {
@@ -251,7 +335,7 @@ namespace ggg {
     template <typename Write>
     Index write( const Write & value, const Index & ind = 0 ) {
       if ( ind < 0 || ind >= size ) return 0;
-      data[ind] = value;
+      storeWatched( ind, value );
       if ( Watch ) setChanged();
       return 1;
     }
@@ -266,7 +350,7 @@ namespace ggg {
       Index wrote = 0;
       for ( Write value : values ) {
         if ( ind < 0 || ind >= size ) break;
-        data[ind] = value;
+        storeWatched( ind, value );
         wrote++;
         ind++;
       }
@@ -286,7 +370,7 @@ namespace ggg {
       Index result = 0;
 
       for ( Index i = index; i < last && i < size; i++ ) {
-        data[i] = source[i - index];
+        storeWatched( i, source[i - index] );
         result++;
       }
       if ( Watch && result ) setChanged();

@@ -52,6 +52,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
       description: "List buffers",
       responds: {
         [`${code}${MatrixListResponse}`]: "Matrix rows listed.",
+        ...( MatrixInit ? { [`${code}${MatrixInit}`]: "Replayable header, one per buffer." } : {} ),
         "OK": "Buffers listed successfully.",
       },
       ...MatrixListHooks,
@@ -255,7 +256,12 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
 
   if ( MatrixWatch ) {
     commands[ `${code}${MatrixWatch}` ] = {
-      description: "Watch buffer.",
+      description: "Report what changed in a buffer since the last watch.",
+      responds: {
+        ...( MatrixInit ? { [`${code}${MatrixInit}`]: "Replayable header, on the first watch or a shape change." } : {} ),
+        ...( MatrixWrite ? { [`${code}${MatrixWrite}`]: "Replayable write, one per changed region." } : {} ),
+        "OK": "Changes reported.",
+      },
       args: {
         [GGG.Register]: ArgsBufferRef,
         [GGG.Encoding]: ArgsEncoding,
