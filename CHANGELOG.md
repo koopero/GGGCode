@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-16
 
-GGGCode fixes eight bugs, six of them input-robustness issues in the
-parsers. Some malformed input that used to be dropped, or read differently
-by the two engines, now parses the same way in both.
+GGGCode 0.6.0 adds `G42` MatrixMap, a lookup-table command with one or more
+lookup axes, in both engines. It also fixes eight bugs. Two of them change
+output for existing programs. `G40` now interpolates and pools correctly
+along two or more axes, so 2-D linear and mean results differ from 0.5.
+Some malformed input that used to be dropped, or read differently by the two
+engines, now parses the same way in both; six of the fixes are of this kind.
 
 ### Added
 
@@ -271,6 +274,7 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.6.0]: https://github.com/koopero/GGGCode/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/koopero/GGGCode/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/koopero/GGGCode/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/koopero/GGGCode/compare/v0.3.0...v0.4.0
