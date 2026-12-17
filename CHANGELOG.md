@@ -32,9 +32,26 @@
 - A host can lock a matrix (`locked = true`, in both engines) to fix its
   shape and storage: `G30` may still rename it, but any change of size or
   storage fails with `F9; buffer is locked`.
+- gggsx streams, in both engines ([spec](docs/gggsx.md)): first-in,
+  first-out queues of values. `S30` opens one, `S20` pushes (all or nothing;
+  `G1` ends it), `S25` copies its head into a buffer and writes a
+  ready/copied/ended status, `S15` drains, `S10` reads it back as a replayable
+  `S20`, and `S1` lists streams. Reading never consumes. New failures:
+  `StreamNotFound` (`F12`), `StreamOverflow` (`F13`); new limit
+  `maxStream` (256).
+- Host stream binding: `S30 M"name"` binds a stream to a source or sink the
+  host offers. Bytes decode by the stream's encoding (`0G`/`0I`/`0H`/`0J`,
+  or decimal text). The CLI's `--pipe` offers stdin and stdout as streams.
+  C++ builds can leave streams out with `GGGSX_ENABLE=0`.
+- Cases can list each response in order (`statuses:`) and feed host data
+  into streams (`pushes:`), in both harnesses.
 
 ### Changed
 
+- Storage types' default encodings now read back exactly: `Uint8` reads as
+  `0G`; `Int8`, `Norm8`, `UNorm4` and `Norm4` as decimal. `G10` and `G25`
+  without `E` print those storages differently than before; `0H` had been
+  losing their values on replay.
 - `G10` and `G25` take `P` and `S` as per-axis lists, component-first, like
   `G20` and `G40`: `P` is a box's corner and `S` its size on each axis. An
   axis `S` leaves out runs to the end of that axis, so `G10 R"img" P1 S1`

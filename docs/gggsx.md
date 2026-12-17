@@ -1,9 +1,10 @@
 # gggsx — stream extensions
 
-> **Status:** the commands and [host binding](#host-binding) run in the
-> TypeScript reference (`ts/gggsx/`); C++ is still to come. The cases in
+> **Status:** the commands and [host binding](#host-binding) run in both
+> engines: the TypeScript reference (`ts/gggsx/`) and C++
+> (`cxx/include/StreamCommands.h`). The cases in
 > [`cases/stream.yaml`](../cases/stream.yaml) are the executable form of this
-> spec; C++ skips them until it has gggsx.
+> spec, and both engines pass all of them.
 
 A **stream** is a first-in, first-out queue of values. Its job is to turn data
 that arrives in whatever chunk sizes the producer chooses into frames of the
@@ -210,6 +211,21 @@ The machine emits `StreamEvents.Bind` when a program binds a name, and
 `StreamEvents.Sink` when a program pushes into a sink, so a host can start
 reading a source or pull from a sink as soon as it matters.
 
+The C++ API in `cxx/include/StreamCommands.h` has the same shape. The two
+events are virtual methods a host's machine overrides, as it does `write()`:
+
+```cpp
+ggg::offerStream( &machine, "input", false );   // false: a source
+ggg::offerStream( &machine, "output", true );   // true: a sink
+ggg::streamPush( &machine, "input", bytes, size );
+ggg::streamPushText( &machine, "input", "1,2,3\n" );
+ggg::streamEnd( &machine, "input" );
+ggg::streamPull( &machine, "output", out );     // appends to a std::vector<uint8_t>
+
+void onStreamBind( const ggg::String &name, bool sink ) override;
+void onStreamSink( const ggg::String &name ) override;
+```
+
 **Sources.** A host push is all or nothing, like `S20`: if the decoded values
 don't all fit, nothing is taken and `streamPush` returns false. Nothing about
 the stream changes, so the host can split the data or retry the same data
@@ -225,7 +241,8 @@ which defaults from its storage type:
 | `V` (decimal) | text; a value each time a number completes | `0.5,` → `0.5` |
 
 - **Decimal** text separates numbers with commas or whitespace and reads each
-  with the language's own value parser, so `0X10`, `K` and `π` work. A number
+  as a value in a `V` list, so `0X10`, `K`, `π` and hex lists like `0G0a0b`
+  work. (Values that aren't numbers, such as ranges, are skipped.) A number
   cut off at the end of a push, or a UTF-8 character split across two, waits
   for the next push. Tokens that aren't numbers are skipped.
 - A string pushed by the host is always decimal text, and an array of numbers
@@ -290,8 +307,9 @@ pushes:
   - { at: 1, source: input, text: "7,8", end: true }
 ```
 
-Sinks are covered by unit tests (`ts-test/gggsxHost.test.ts`), since a case
-sees only the protocol output.
+Sinks are covered by unit tests (`ts-test/gggsxHost.test.ts`, and the
+`test_stream_host_*` tests in `cxx/test-pio/test_ggg.cpp`), since a case sees
+only the protocol output.
 
 ## Limits and the C++ port
 
@@ -299,10 +317,9 @@ sees only the protocol output.
   generates into the C++ limits like `maxQueue`.
 - In C++ a stream is a fixed-capacity ring over the existing matrix storage
   classes, so a `T"UNorm8"` stream costs one byte per value.
-- The C++ conformance machine has no `G30`, and stream programs need window
-  and status buffers. Either the C++ `G30` lands first, or the C++ harness
-  gains stream-case fixtures. `G30` is listed in `CXX_MISSING_COMMANDS`, so
-  any case that creates a buffer is excluded rather than failing.
+- `GGGSX_ENABLE` turns streams on or off in a C++ build. It follows
+  `GGGGX_ENABLE` by default, and needs it: streams read into and report
+  through buffers.
 
 ## Failure cases with setup
 

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-390 cases across 50 tags.
+392 cases across 50 tags.
 
 ## Tags
 
@@ -54,7 +54,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (4)
-- [stream](#stream) (37)
+- [stream](#stream) (39)
 - [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -8505,6 +8505,35 @@ S10 R"s"
 ```
 
 - values: `[1,2,3]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_push_string
+
+A string in V pushes its characters' code points, as P10 prints them.
+
+```
+S30 L"s" S8
+S20 R"s" V"hé",33
+S10 R"s"
+```
+
+- values: `[104,233,33]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_list
+
+S1 lists each stream as a comment line: key, available/capacity, and ended.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2 G1
+S30 S4
+S1
+```
+
+- values: `[]`
 - needs: `gggsx`
 - byte-exact (formatting is part of the contract)
 

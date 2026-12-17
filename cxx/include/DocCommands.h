@@ -406,6 +406,9 @@ namespace ggg {
       return count;
     }
     #endif
+    #if GGGSX_ENABLE
+    if ( group == (Int) EnumGroupIndex::StreamRegister ) return machine->streams->count();
+    #endif
     const EnumDomainDescriptor *domain = findEnumDomain( group );
     if ( !domain ) return 0;
     Index count = 0;
@@ -467,6 +470,13 @@ namespace ggg {
           for ( Index i = 0; ; i++ ) {
             TProcedure *entry = machine->procedures->getByIndex( i );
             if ( !entry ) break;
+            outputEnumEntry( machine, group, entry->index, entry->name );
+          }
+        #endif
+        #if GGGSX_ENABLE
+        } else if ( group == (Int) EnumGroupIndex::StreamRegister ) {
+          for ( Index i = 0; i < machine->streams->count(); i++ ) {
+            StreamT<T> *entry = machine->streams->getByIndex( i );
             outputEnumEntry( machine, group, entry->index, entry->name );
           }
         #endif

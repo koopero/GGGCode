@@ -6880,6 +6880,42 @@
     "expected": "OK\nOK\nS20 R0 V1,2,3\nOK"
   },
   {
+    "name": "stream_push_string",
+    "description": "A string in V pushes its characters' code points, as P10 prints them.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V\"hé\",33\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      104,
+      233,
+      33
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V104,233,33\nOK"
+  },
+  {
+    "name": "stream_list",
+    "description": "S1 lists each stream as a comment line: key, available/capacity, and ended.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2 G1\nS30 S4\nS1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS-1; List streams\n; 0|\"s\": 2/8 ended\n; 1: 0/4\nOK"
+  },
+  {
     "name": "stream_read_does_not_consume",
     "description": "Reading twice gives the same values twice: only S15 removes values.",
     "needs": [

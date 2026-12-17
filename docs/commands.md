@@ -475,6 +475,8 @@ Responses:
 - `S-1` — Stream list header; one comment line per stream follows.
 - `OK` — Streams listed successfully.
 
+Examples: [stream_list](cases.md#stream_list)
+
 ### S10
 
 Read a stream back as a replayable S20 push; never consumes
@@ -493,7 +495,7 @@ Responses:
 - `S20` — Replayable stream push.
 - `OK` — Stream read successfully.
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), [stream_drain](cases.md#stream_drain), +15 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +16 more
 
 ### S15
 
@@ -520,7 +522,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | values to append, in order |
 | `G` | `number` |  |  | end the stream after these values |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), +19 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +21 more
 
 ### S25
 
@@ -552,7 +554,7 @@ Arguments:
 | `E` | `enum` | `ggggx.encoding` |  | encoding for a host binding (default from the storage type) |
 | `M` | `string` |  |  | host source or sink to bind |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), [stream_drain](cases.md#stream_drain), +28 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +30 more
 
 ## Responses & failures
 

@@ -50,8 +50,8 @@ describe( "sources", () => {
   test( "decimal tokens that are not numbers are skipped", async () => {
     const m = machine()
     await run( m, 'S30 L"s" M"in" S8' )
-    streamPush( m, "in", "1 abc 0X10\nK " )
-    expect( values( m, "in" ) ).toEqual( [ 1, 16, 1 ] )
+    streamPush( m, "in", "1 abc 0X10\nK -.5e1 1. 0G0a0b " )
+    expect( values( m, "in" ) ).toEqual( [ 1, 16, 1, -5, 10, 11 ] )
   } )
 
   test( "a number array goes in as values, whatever the encoding", async () => {

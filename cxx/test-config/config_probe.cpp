@@ -41,6 +41,18 @@ static_assert(
   "GGGTX_ENABLE must control procedure runtime state"
 );
 
+template <class T, class = void>
+struct HasStreams : std::false_type {};
+template <class T>
+struct HasStreams<T, std::void_t<decltype( std::declval<T>().streams )>>
+  : std::true_type {};
+
+static_assert(
+  HasStreams<ggg::MachineT<ggg::FixedTraits>>::value
+    == static_cast<bool>( GGGSX_ENABLE ),
+  "GGGSX_ENABLE must control stream runtime state"
+);
+
 template <class Traits>
 class ProbeRuntime : public ggg::RuntimeT<Traits> {
 public:
@@ -71,6 +83,13 @@ int main() {
   float floatOut = 0;
   const bool floatSin = ggg::applyOperator( "sin", 0.0f, 0.0f, floatOut );
   if ( floatSin != static_cast<bool>( GGGGX_TRIG_ENABLE ) ) return 3;
+  #endif
+
+  #if GGGSX_ENABLE
+  // A stream round trip through the configured runtime, fixed-point.
+  fixed.run( "S30 L\"s\" S4\nS20 R\"s\" V1,2.5\nS10 R\"s\"\n" );
+  if ( fixed.output.find( "S20 R0 V1,2.5\n" ) == std::string::npos ) return 8;
+  fixed.output.clear();
   #endif
 
   #if GGGDX_ENABLE

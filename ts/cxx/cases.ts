@@ -74,7 +74,7 @@ export const SUBSYSTEMS: Record<Subsystem, Commands> = {
 // ConformanceMachine). A case compiles into conformance_cases.h iff its `needs`
 // are all satisfied here — a genuine capability gap is the only reason a case is
 // C++-excluded (replacing hand-typed `cxxSkip`).
-export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx" ]
+export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx" ]
 
 // Commands the TS reference has but the C++ port does not yet. A case whose
 // program uses one is C++-excluded until the port lands; this is a capability
@@ -97,7 +97,6 @@ export function commandsIn( program: string ): Set<string> {
 export function cxxExclusion( c: Case ): string | undefined {
   const needs = c.needs.filter( n => !CXX_SUBSYSTEMS.includes( n ) )
   if ( needs.length ) return `needs [${needs.join( ", " )}]`
-  if ( c.pushes.length ) return "host stream pushes not in the C++ harness"
   const missing = [ ...commandsIn( c.program ) ].filter( cmd => CXX_MISSING_COMMANDS.includes( cmd ) )
   if ( missing.length ) return `not yet in C++: ${missing.join( ", " )}`
   return undefined

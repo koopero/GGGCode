@@ -11,5 +11,6 @@ namespace ggg {
     Index maxRegisterSize = 65536;
     Index maxQueue = 1024;
     Index maxAsync = 16;
+    Index maxStream = 256;
   };
 }

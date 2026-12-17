@@ -109,7 +109,7 @@ async function build() {
   header += "namespace ggg_conformance {\n"
   header += `  constexpr double EPSILON = ${cNum( EPSILON )};\n`
   header += "  enum Subsystem : unsigned {\n"
-  header += "    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3\n"
+  header += "    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3, GGGSX = 1u << 4\n"
   header += "  };\n"
 
   // Per-case value arrays (a zero-length array is ill-formed in C++, so empty
@@ -124,11 +124,27 @@ async function build() {
     header += `  static const unsigned long polls_${c.name}[] = { ${c.polls.map( t => `${Math.round( t )}UL` ).join( ", " )} };\n`
   }
 
+  // Host pushes into gggsx sources (cases' `pushes:`), applied just before
+  // the first poll at their time, in order. Bytes stay as hex; the runner
+  // decodes them.
+  header += "  struct Push {\n"
+  header += "    unsigned long at; const char* source; const char* bytes; const char* text; bool end;\n"
+  header += "  };\n"
+  for ( const c of cxxCases ) {
+    if ( c.pushes.length === 0 ) continue
+    header += `  static const Push pushes_${c.name}[] = {\n` + c.pushes.map( p =>
+      `    { ${Math.round( p.at )}UL, "${cEscape( p.source )}", ` +
+      `${p.bytes === undefined ? "nullptr" : `"${p.bytes}"`}, ` +
+      `${p.text === undefined ? "nullptr" : `"${cEscape( p.text )}"`}, ${!!p.end} }`
+    ).join( ",\n" ) + "\n  };\n"
+  }
+
   header += "  struct Case {\n"
   header += "    const char* name; const char* program; const char* status; unsigned needs;\n"
   header += "    const double* values; int valueCount; const char* expected;\n"
   header += "    bool requiresFloat;\n"
   header += "    const unsigned long* polls; int pollCount;\n"
+  header += "    const Push* pushes; int pushCount;\n"
   header += "  };\n"
   header += "  constexpr Case cases[] = {\n"
   header += cxxCases.map( c => {
@@ -138,9 +154,10 @@ async function build() {
     const needs = c.needs.reduce( ( mask, name ) => mask | subsystemBits[name], 0 )
     // program gets a trailing newline so the C++ parser finishes the line.
     const pollsPtr = c.polls.length === 0 ? "nullptr" : `polls_${c.name}`
+    const pushesPtr = c.pushes.length === 0 ? "nullptr" : `pushes_${c.name}`
     return `    { "${cEscape( c.name )}", "${cEscape( c.program + "\n" )}", ` +
            `"${cEscape( c.status )}", ${needs}u, ${valuesPtr}, ${c.values.length}, ${expected}, ` +
-           `${c.requiresFloat}, ${pollsPtr}, ${c.polls.length} }`
+           `${c.requiresFloat}, ${pollsPtr}, ${c.polls.length}, ${pushesPtr}, ${c.pushes.length} }`
   } ).join( ",\n" ) + "\n"
   header += "  };\n"
   header += "  constexpr int caseCount = sizeof( cases ) / sizeof( cases[0] );\n"

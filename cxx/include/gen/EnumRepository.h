@@ -72,8 +72,12 @@ namespace ggg {
     { 10, "LabelNotFound", "" },
   #endif
     { 11, "CommandFailed", "" },
+  #if GGGSX_ENABLE
     { 12, "StreamNotFound", "" },
+  #endif
+  #if GGGSX_ENABLE
     { 13, "StreamOverflow", "" },
+  #endif
   };
 
   constexpr EnumValueDescriptor EnumValues_MessageKind[] = {
@@ -264,6 +268,9 @@ namespace ggg {
   #endif
   #if GGGTX_ENABLE
     { EnumGroupIndex::ProcedureRegister, "gggtx.procedure", "Live procedure register index/name pairs.", EnumDomainKind::Reference, nullptr, 0 },
+  #endif
+  #if GGGSX_ENABLE
+    { EnumGroupIndex::StreamRegister, "gggsx.stream", "Live stream register index/name pairs.", EnumDomainKind::Reference, nullptr, 0 },
   #endif
   };
   constexpr Index EnumDomainDescriptorCount = sizeof( EnumDomainDescriptors ) / sizeof( EnumDomainDescriptors[0] );

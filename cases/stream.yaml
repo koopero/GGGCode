@@ -17,6 +17,29 @@
   values: [ 1, 2, 3 ]
   exact: true
 
+- name: stream_push_string
+  description: "A string in V pushes its characters' code points, as P10 prints them."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V"hé",33
+    S10 R"s"
+  values: [ 104, 233, 33 ]
+  exact: true
+
+- name: stream_list
+  description: "S1 lists each stream as a comment line: key, available/capacity, and ended."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2 G1
+    S30 S4
+    S1
+  values: []
+  exact: true
+
 - name: stream_read_does_not_consume
   description: "Reading twice gives the same values twice: only S15 removes values."
   needs: [ gggsx ]

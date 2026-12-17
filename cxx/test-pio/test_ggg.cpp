@@ -12,6 +12,7 @@
 #include "MatrixCommands.h"
 #include "DocCommands.h"
 #include "FlowCommands.h"
+#include "StreamCommands.h"
 #include "Sample.h"
 #include "Blit.h"
 #include "Convolve.h"
@@ -344,6 +345,14 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::MatrixConvolveT<T>() );
       this->addCommand( new ggg::MatrixMapT<T>() );
     }
+    if ( subsystemMask & ggg_conformance::GGGSX ) {
+      this->addCommand( new ggg::StreamListT<T>() );
+      this->addCommand( new ggg::StreamReadT<T>() );
+      this->addCommand( new ggg::StreamDrainT<T>() );
+      this->addCommand( new ggg::StreamPushT<T>() );
+      this->addCommand( new ggg::StreamPeekT<T>() );
+      this->addCommand( new ggg::StreamOpenT<T>() );
+    }
     if ( subsystemMask & ggg_conformance::GGGDX ) {
       this->addCommand( new ggg::LanguageDescriptionT<T>() );
       this->addCommand( new ggg::LanguageBasicsT<T>() );
@@ -513,6 +522,22 @@ static Decoded decodeOutput( const std::string &text ) {
   return d;
 }
 
+// One host push, as ts/cxx/conformance.ts applies it: hex bytes, then text,
+// then the end of the source.
+template <class T>
+static void applyConformancePush( ggg::MachineT<T> &machine, const ggg_conformance::Push &push ) {
+  if ( push.bytes ) {
+    std::vector<uint8_t> bytes;
+    for ( const char *h = push.bytes; h[0] && h[1]; h += 2 ) {
+      const char pair[3] = { h[0], h[1], 0 };
+      bytes.push_back( (uint8_t) strtol( pair, nullptr, 16 ) );
+    }
+    ggg::streamPush<T>( &machine, push.source, bytes.data(), bytes.size() );
+  }
+  if ( push.text ) ggg::streamPushText<T>( &machine, push.source, push.text );
+  if ( push.end ) ggg::streamEnd<T>( &machine, push.source );
+}
+
 template <class T>
 static void runConformance(
   bool requireExactOutput = true,
@@ -527,10 +552,21 @@ static void runConformance(
     }
     ConformanceMachineT<T> machine;
     machine.setupFor( c.needs );
+    // gggsx host pushes: every source a case pushes to is offered first.
+    for ( int k = 0; k < c.pushCount; k++ ) ggg::offerStream<T>( &machine, c.pushes[k].source, false );
     machine.run( c.program );
     // Async (T12) cases: the host drives the clock, so replay the same poll
-    // times the TS reference used when the golden was generated.
-    for ( int k = 0; k < c.pollCount; k++ ) machine.poll( c.polls[k] );
+    // times the TS reference used when the golden was generated. Pushes land
+    // just before the first poll at their time, in order.
+    std::vector<bool> pushed( c.pushCount, false );
+    for ( int k = 0; k < c.pollCount; k++ ) {
+      for ( int p = 0; p < c.pushCount; p++ ) {
+        if ( pushed[p] || c.pushes[p].at != c.polls[k] ) continue;
+        pushed[p] = true;
+        applyConformancePush<T>( machine, c.pushes[p] );
+      }
+      machine.poll( c.polls[k] );
+    }
     std::string got = conformanceStrip( machine.out );
     Decoded d = decodeOutput( got );
     // value-tolerance contract
@@ -611,6 +647,159 @@ struct FixedPrintMachine : public ggg::MachineT<ggg::FixedTraits> {
     this->addCommand( new ggg::PrintNumbersT<ggg::FixedTraits>() );
   }
 };
+
+// gggsx host binding (mirrors ts-test/gggsxHost.test.ts): sources decode
+// pushed bytes and text, sinks encode what a program pushes, and a name holds
+// one stream. Conformance cases cover sources through `pushes:`; sinks and the
+// host hooks are only reachable from here.
+struct StreamHostMachine : public ggg::RuntimeT<> {
+  std::string out;
+  std::vector<std::string> binds, sinks;
+  void write( const ggg::String &s ) override { out += s; }
+  void onStreamBind( const ggg::String &name, bool sink ) override { binds.push_back( name + ( sink ? ":sink" : ":source" ) ); }
+  void onStreamSink( const ggg::String &name ) override { sinks.push_back( name ); }
+  StreamHostMachine() {
+    ggg::offerStream( this, "in", false );
+    ggg::offerStream( this, "out", true );
+  }
+  std::string go( const std::string &program ) { out.clear(); run( program + "\n" ); return out; }
+  std::vector<float> values( const char *name ) {
+    std::vector<float> v;
+    ggg::Stream *s = ggg::boundStream( this, name );
+    for ( ggg::Index i = 0; s && i < s->available; i++ ) v.push_back( (float) s->at( i ) );
+    return v;
+  }
+  bool pushText( const char *text ) { return ggg::streamPushText( this, "in", text ); }
+  bool pushBytes( std::vector<uint8_t> b ) { return ggg::streamPush( this, "in", b.data(), b.size() ); }
+  std::vector<uint8_t> pull( long max = -1 ) { std::vector<uint8_t> b; ggg::streamPull( this, "out", b, max ); return b; }
+};
+
+static void assertStreamValues( const std::vector<float> &want, const std::vector<float> &got, const char *what ) {
+  TEST_ASSERT_EQUAL_INT_MESSAGE( (int) want.size(), (int) got.size(), what );
+  for ( size_t i = 0; i < want.size() && i < got.size(); i++ )
+    TEST_ASSERT_FLOAT_WITHIN_MESSAGE( 1e-4f, want[i], got[i], what );
+}
+
+static void assertStreamBytes( const std::vector<uint8_t> &want, const std::vector<uint8_t> &got, const char *what ) {
+  TEST_ASSERT_EQUAL_INT_MESSAGE( (int) want.size(), (int) got.size(), what );
+  for ( size_t i = 0; i < want.size() && i < got.size(); i++ )
+    TEST_ASSERT_EQUAL_INT_MESSAGE( want[i], got[i], what );
+}
+
+void test_stream_host_sources() {
+  {
+    StreamHostMachine m;   // a refused push leaves the decoder as it was
+    m.go( "S30 L\"s\" M\"in\" S2" );
+    TEST_ASSERT_TRUE( m.pushText( "1,2" ) );
+    assertStreamValues( { 1 }, m.values( "in" ), "first push" );
+    TEST_ASSERT_FALSE( m.pushText( "3,4," ) );
+    assertStreamValues( { 1 }, m.values( "in" ), "refused push" );
+    m.go( "S15 R\"s\"" );
+    TEST_ASSERT_TRUE( m.pushText( "3,4," ) );
+    assertStreamValues( { 23, 4 }, m.values( "in" ), "waiting token joins" );
+  }
+  {
+    StreamHostMachine m;   // a UTF-8 character split across pushes waits
+    m.go( "S30 L\"s\" M\"in\" S8" );
+    TEST_ASSERT_TRUE( m.pushBytes( { 0xcf } ) );
+    TEST_ASSERT_TRUE( m.pushBytes( { 0x80, ',' } ) );
+    assertStreamValues( { 3.14159265f }, m.values( "in" ), "split pi" );
+  }
+  {
+    StreamHostMachine m;   // tokens that are not numbers are skipped
+    m.go( "S30 L\"s\" M\"in\" S8" );
+    m.pushText( "1 abc 0X10\nK -.5e1 1. 0G0a0b " );
+    assertStreamValues( { 1, 16, 1, -5, 10, 11 }, m.values( "in" ), "token forms" );
+  }
+  {
+    StreamHostMachine m;   // bytes by encoding; storage applies as to S20
+    m.go( "S30 L\"s\" M\"in\" T255 E\"0G\" S8" );
+    m.pushBytes( { 7, 200 } );
+    assertStreamValues( { 7, 200 }, m.values( "in" ), "0G bytes" );
+    m.go( "S30 L\"s\" E\"0I\"" );
+    m.pushBytes( { 0x5a } );
+    assertStreamValues( { 5, 10 }, m.values( "in" ), "0I bytes" );
+    m.go( "S30 L\"s\" T0 E\"0J\"" );
+    m.pushBytes( { 0xf0 } );
+    assertStreamValues( { 1, 0 }, m.values( "in" ), "0J bytes" );
+  }
+  {
+    StreamHostMachine m;   // nothing bound: refused
+    uint8_t one = 1;
+    TEST_ASSERT_FALSE( ggg::streamPush( &m, "in", &one, 1 ) );
+    TEST_ASSERT_FALSE( ggg::streamEnd( &m, "in" ) );
+  }
+  {
+    StreamHostMachine m;   // end reads a waiting number and marks the end
+    m.go( "S30 L\"s\" M\"in\" S8" );
+    m.pushText( "5,6" );
+    TEST_ASSERT_TRUE( ggg::streamEnd( &m, "in" ) );
+    assertStreamValues( { 5, 6 }, m.values( "in" ), "end flushes" );
+    TEST_ASSERT_TRUE( ggg::boundStream( &m, "in" )->ended );
+    TEST_ASSERT_FALSE( m.pushText( "7," ) );
+  }
+}
+
+void test_stream_host_sinks() {
+  {
+    StreamHostMachine m;   // decimal: one value per line; pulling drains
+    m.go( "S30 L\"o\" M\"out\" S8\nS20 R\"o\" V1,0.5,-2" );
+    std::vector<uint8_t> b = m.pull();
+    TEST_ASSERT_EQUAL_STRING( "1\n0.5\n-2\n", std::string( b.begin(), b.end() ).c_str() );
+    TEST_ASSERT_EQUAL_INT( 0, (int) ggg::boundStream( &m, "out" )->available );
+  }
+  {
+    StreamHostMachine m;   // 0G and 0H: one byte a value, floored and clamped
+    m.go( "S30 L\"o\" M\"out\" E\"0G\" S8\nS20 R\"o\" V1,200,300,-5,2.7" );
+    assertStreamBytes( { 1, 200, 255, 0, 2 }, m.pull(), "0G pull" );
+    m.go( "S30 L\"o\" E\"0H\"\nS20 R\"o\" V0,0.5,1,2" );
+    assertStreamBytes( { 0, 127, 255, 255 }, m.pull(), "0H pull" );
+  }
+  {
+    StreamHostMachine m;   // 0I and 0J: two values a byte; an odd one waits
+    m.go( "S30 L\"o\" M\"out\" E\"0I\" S8\nS20 R\"o\" V5,10,15" );
+    assertStreamBytes( { 0x5a }, m.pull(), "0I pull" );
+    assertStreamValues( { 15 }, m.values( "out" ), "odd value waits" );
+    m.go( "S20 R\"o\" V0" );
+    assertStreamBytes( { 0xf0 }, m.pull(), "0I pair" );
+    m.go( "S30 L\"o\" E\"0J\"\nS20 R\"o\" V1,0.5" );
+    assertStreamBytes( { 0xf7 }, m.pull(), "0J pull" );
+  }
+  {
+    StreamHostMachine m;   // pull takes at most max values
+    m.go( "S30 L\"o\" M\"out\" E\"0G\" S8\nS20 R\"o\" V1,2,3" );
+    assertStreamBytes( { 1, 2 }, m.pull( 2 ), "pull max" );
+    assertStreamBytes( { 3 }, m.pull(), "pull rest" );
+  }
+  {
+    StreamHostMachine m;   // a push into a sink tells the host; an empty one doesn't
+    m.go( "S30 L\"o\" M\"out\" S8\nS20 R\"o\" V1\nS20 R\"o\" G1" );
+    TEST_ASSERT_EQUAL_INT( 1, (int) m.sinks.size() );
+    TEST_ASSERT_EQUAL_STRING( "out", m.sinks[0].c_str() );
+  }
+}
+
+void test_stream_host_binding() {
+  {
+    StreamHostMachine m;   // a name holds one stream: binding again moves it
+    m.go( "S30 L\"a\" M\"in\" S4\nS30 L\"b\" M\"in\" S4" );
+    TEST_ASSERT_EQUAL_STRING( "b", ggg::boundStream( &m, "in" )->name.c_str() );
+    TEST_ASSERT_TRUE( m.pushText( "1," ) );
+    TEST_ASSERT_EQUAL_STRING( "OK\nS20 R1 V1\nOK\n", m.go( "S10 R\"a\"\nS10 R\"b\"" ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // S30 without M keeps the binding
+    m.go( "S30 L\"s\" M\"in\" S4\nS30 L\"s\" S8" );
+    TEST_ASSERT_EQUAL_INT( 8, (int) ggg::boundStream( &m, "in" )->capacity() );
+  }
+  {
+    StreamHostMachine m;   // binding tells the host the kind; unknown names fail
+    m.go( "S30 L\"o\" M\"out\" S4" );
+    TEST_ASSERT_EQUAL_INT( 1, (int) m.binds.size() );
+    TEST_ASSERT_EQUAL_STRING( "out:sink", m.binds[0].c_str() );
+    TEST_ASSERT_EQUAL_STRING( "OK F12; no such host binding\n", m.go( "S30 L\"x\" M\"nope\"" ).c_str() );
+  }
+}
 
 void test_fixed_number_machine() {
   using Fixed = ggg::FixedTraits::Number;
@@ -1435,6 +1624,9 @@ int main() {
   RUN_TEST(test_conformance_double);
   RUN_TEST(test_conformance_fixed);
   RUN_TEST(test_fixed_number_machine);
+  RUN_TEST(test_stream_host_sources);
+  RUN_TEST(test_stream_host_sinks);
+  RUN_TEST(test_stream_host_binding);
   UNITY_END();
   return 0;
 }

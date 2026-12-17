@@ -10,6 +10,9 @@
 #if GGGTX_ENABLE
 #include "./Flow.h"
 #endif
+#if GGGSX_ENABLE
+#include "./Stream.h"
+#endif
 #include "./ggg/Limits.h"
 #include "./ggg/NumberOps.h"
 
@@ -142,6 +145,31 @@ namespace ggg {
     // Procedures exported as asynchronous (T12), fired by the host via poll().
     // Insertion-ordered: due procedures run in the order they were exported.
     std::vector<AsyncProcedure> schedule;
+    #endif
+
+    #if GGGSX_ENABLE
+    // gggsx streams (StreamCommands.h): their own register class, addressed
+    // by index or name like buffers and procedures, and the sources and sinks
+    // the host offers for S30 M to bind.
+    List<StreamT<T>> *streams = new List<StreamT<T>>();
+    std::vector<StreamBindingT<T>> streamBindings;
+
+    // Host notifications, overridden like write(): a program bound a stream
+    // to an offered name; values were pushed into a stream bound to a sink.
+    virtual void onStreamBind( const String &, bool /* sink */ ) {}
+    virtual void onStreamSink( const String & ) {}
+
+    // Name, or a numeric string falling back to an index, as for registers.
+    StreamT<T> * resolveStream( const String & ref ) {
+      if ( ref.empty() ) return nullptr;
+      StreamT<T> * s = streams->getByName( ref );
+      if ( !s ) {
+        bool numeric = true;
+        for ( char c : ref ) if ( c < '0' || c > '9' ) { numeric = false; break; }
+        if ( numeric ) s = streams->getByIndex( std::stoi( ref ) );
+      }
+      return s;
+    }
     #endif
 
     MachineT() {
