@@ -42,6 +42,9 @@
   renamed whatever buffer it addressed.
 - `RegionsAdd` dropped regions after a merge, and could lose the start of a
   region it merged into.
+- TS `G20` wrapped values that ran past the end of its box back round to
+  cell 0, so `G20 R0 P2 V7,8,9` on a 3-long buffer gave `8,9,7`. The extra
+  values are now dropped, as C++ already did.
 
 ## 0.6.0 — 2026-12-16
 

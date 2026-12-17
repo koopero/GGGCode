@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-331 cases across 43 tags.
+333 cases across 43 tags.
 
 ## Tags
 
@@ -31,11 +31,11 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [list](#list) (3)
 - [lists](#lists) (25)
 - [map](#map) (46)
-- [matrix](#matrix) (41)
+- [matrix](#matrix) (43)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
-- [offset](#offset) (19)
+- [offset](#offset) (21)
 - [operator](#operator) (19)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
@@ -4339,6 +4339,32 @@ G10 R"m"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_write_past_end
+
+Values past the end of the buffer are dropped: P2 V7,8,9 on the 3-long "r" writes only 7, nothing wraps round to cell 0.
+
+```
+G20 R0 P2 V7,8,9
+G10 R0
+```
+
+- values: `[10,20,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_box_full
+
+On a 2-D buffer G20 fills the box from P to the end of every axis, then drops the rest: P1,1 V7,8,9 on "m" writes component 1 of cells 1 and 2.
+
+```
+G20 R"m" P1,1 V7,8,9
+G10 R"m"
+```
+
+- values: `[10,11,12,7,14,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### matrix_write_read
 
 G20 writes values into the register; G10 reads them back.
@@ -5242,6 +5268,32 @@ G10 R"m"
 ```
 
 - values: `[10,11,7,8,9,10]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_past_end
+
+Values past the end of the buffer are dropped: P2 V7,8,9 on the 3-long "r" writes only 7, nothing wraps round to cell 0.
+
+```
+G20 R0 P2 V7,8,9
+G10 R0
+```
+
+- values: `[10,20,7]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_box_full
+
+On a 2-D buffer G20 fills the box from P to the end of every axis, then drops the rest: P1,1 V7,8,9 on "m" writes component 1 of cells 1 and 2.
+
+```
+G20 R"m" P1,1 V7,8,9
+G10 R"m"
+```
+
+- values: `[10,11,12,7,14,8]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 

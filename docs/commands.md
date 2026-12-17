@@ -145,7 +145,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +87 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +89 more
 
 ### G13
 
@@ -175,7 +175,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +49 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +51 more
 
 ### G25
 

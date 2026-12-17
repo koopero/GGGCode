@@ -3516,6 +3516,51 @@
     "expected": "OK\nG20 R1 P0 V10,11,7,8,9,10\nOK"
   },
   {
+    "name": "matrix_write_past_end",
+    "description": "Values past the end of the buffer are dropped: P2 V7,8,9 on the 3-long \"r\" writes only 7, nothing wraps round to cell 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R0 P2 V7,8,9\nG10 R0",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,7\nOK"
+  },
+  {
+    "name": "matrix_write_box_full",
+    "description": "On a 2-D buffer G20 fills the box from P to the end of every axis, then drops the rest: P1,1 V7,8,9 on \"m\" writes component 1 of cells 1 and 2.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R\"m\" P1,1 V7,8,9\nG10 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      12,
+      7,
+      14,
+      8
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,12,7,14,8\nOK"
+  },
+  {
     "name": "matrix_write_read",
     "description": "G20 writes values into the register; G10 reads them back.",
     "needs": [

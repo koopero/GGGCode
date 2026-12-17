@@ -136,6 +136,8 @@ namespace ggg_conformance {
   static const double values_matrix_read_box_rows[] = { 13.0, 15.0 };
   static const double values_matrix_read_box_rest[] = { 11.0, 13.0, 15.0 };
   static const double values_matrix_write_coord[] = { 10.0, 11.0, 7.0, 8.0, 9.0, 10.0 };
+  static const double values_matrix_write_past_end[] = { 10.0, 20.0, 7.0 };
+  static const double values_matrix_write_box_full[] = { 10.0, 11.0, 12.0, 7.0, 14.0, 8.0 };
   static const double values_matrix_write_read[] = { 7.0, 8.0, 9.0 };
   static const double values_op_add[] = { 15.0, 25.0, 35.0 };
   static const double values_op_compact_indexes[] = { -30.0, 50.0, -70.0 };
@@ -459,6 +461,8 @@ namespace ggg_conformance {
     { "matrix_read_box_rest", "G10 R\"m\" P1 S1\n", "OK", 4u, values_matrix_read_box_rest, 3, "G20 R1 P1 V11\nG20 R1 P1,1 V13\nG20 R1 P1,2 V15\nOK", false, nullptr, 0 },
     { "matrix_read_box_outside", "G10 R\"m\" P0,3\n", "OK", 4u, nullptr, 0, "OK", false, nullptr, 0 },
     { "matrix_write_coord", "G20 R\"m\" P0,1 V7,8,9,10\nG10 R\"m\"\n", "OK", 4u, values_matrix_write_coord, 6, "OK\nG20 R1 P0 V10,11,7,8,9,10\nOK", false, nullptr, 0 },
+    { "matrix_write_past_end", "G20 R0 P2 V7,8,9\nG10 R0\n", "OK", 4u, values_matrix_write_past_end, 3, "OK\nG20 R0 P0 V10,20,7\nOK", false, nullptr, 0 },
+    { "matrix_write_box_full", "G20 R\"m\" P1,1 V7,8,9\nG10 R\"m\"\n", "OK", 4u, values_matrix_write_box_full, 6, "OK\nG20 R1 P0 V10,11,12,7,14,8\nOK", false, nullptr, 0 },
     { "matrix_write_read", "G20 R0 P0 V7,8,9\nG10 R0 P0 S3\n", "OK", 4u, values_matrix_write_read, 3, "OK\nG20 R0 P0 V7,8,9\nOK", false, nullptr, 0 },
     { "matrix_write_missing", "G20 R\"missing\" V1\n", "OZ", 4u, nullptr, 0, "OK F5", false, nullptr, 0 },
     { "matrix_read_alias_does_not_select", "G10 L\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
