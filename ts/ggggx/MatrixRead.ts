@@ -1,7 +1,7 @@
 import { GGG, GGGFail, HookArgs, Hooks, Token } from "../ggg/Language"
 import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { GXCode, GXCommandNumbers, GXFails, GXNamespace, GXNamespaceArg } from "./GXLanguage"
-import { RegionsAdd } from "./Regions"
+import { BoxRegions } from "./Regions"
 import { DimOffset, DimSize } from "../ggg/Dim"
 import { Matrix } from "../ggggx"
 import { ceil, min } from "../common/math"
@@ -161,17 +161,15 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
     // (the C++ peer needs none); it never gates locating the buffer.
     const encoding = state.encoding || ( buffer.storage && buffer.storage.encoding )
 
-    // Region defaults mirror the C++ MatrixRead: start at the requested offset
-    // (P), span the rest of the buffer unless an explicit count (S) was given.
-    const total = DimSize( buffer.dim )
-    let start = state.offset?.[0] || 0
-    if ( start < 0 || start > total ) start = 0
-    let count = state.dim?.[0]
-    if ( count === undefined || count === null ) count = total - start
-    if ( count > total - start ) count = total - start
+    // P and S give a box, component-first: P its corner (missing axes 0), S its
+    // size per axis (missing axes run to the end). The box goes out as flat runs,
+    // each replayed by MatrixReadCode with a coordinate P.
+    const regions = BoxRegions( buffer.dim, state.offset, state.dim )
 
-    for ( const line of MatrixReadCode( buffer, { header: false, encoding, region: [ start, start + count ] } ) ) {
-      machine.output( { ...line, eol: true } )
+    if ( regions.length ) {
+      for ( const line of MatrixReadCode( buffer, { header: false, encoding, regions } ) ) {
+        machine.output( { ...line, eol: true } )
+      }
     }
 
     machine.outputOk()

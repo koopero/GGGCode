@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-233 cases across 36 tags.
+238 cases across 36 tags.
 
 ## Tags
 
@@ -28,17 +28,17 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [list](#list) (3)
 - [lists](#lists) (14)
 - [map](#map) (6)
-- [matrix](#matrix) (36)
+- [matrix](#matrix) (41)
 - [multiaxis](#multiaxis) (7)
 - [normalized](#normalized) (2)
-- [offset](#offset) (15)
+- [offset](#offset) (19)
 - [operator](#operator) (15)
 - [procedures](#procedures) (8)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (34)
 - [reference](#reference) (2)
 - [references](#references) (50)
-- [region](#region) (3)
+- [region](#region) (8)
 - [registers](#registers) (1)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
@@ -47,7 +47,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
 - [unitary](#unitary) (14)
-- [watch](#watch) (10)
+- [watch](#watch) (11)
 
 ## async
 
@@ -2688,16 +2688,66 @@ G10 R"r" P0 S3
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
-### matrix_read_2d_offset
+### matrix_read_box
 
-On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way.
+P and S are per-axis lists, component-first: on the 2x3 "m", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.
 
 ```
-G10 R"m" P1 S4
+G10 R"m" P0,1 S2,2
 ```
 
-- values: `[11,12,13,14]`
+- values: `[12,13,14,15]`
 - needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rows
+
+A box narrower than axis 0 replays one G20 per row: P1,1 S1,2 reads component 1 of cells 1 and 2.
+
+```
+G10 R"m" P1,1 S1,2
+```
+
+- values: `[13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rest
+
+An axis S leaves out runs to the end of that axis: P1 S1 reads component 1 of every cell.
+
+```
+G10 R"m" P1 S1
+```
+
+- values: `[11,13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_outside
+
+A box that starts past the end of an axis reads nothing.
+
+```
+G10 R"m" P0,3
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_coord
+
+G20 reads P as a coordinate and fills from it to the end of every axis: P0,1 on the 2x3 "m" writes cells 1 and 2.
+
+```
+G20 R"m" P0,1 V7,8,9,10
+G10 R"m"
+```
+
+- values: `[10,11,7,8,9,10]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### matrix_write_read
 
@@ -3094,6 +3144,21 @@ G25 R"m"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### watch_window_box
+
+On a 2-D buffer the window is a box: P1 S1 polls component 1 of every cell, and the rest waits for the next poll.
+
+```
+G25 R"m"
+G20 R"m" V1,2,3,4,5,6
+G25 R"m" P1 S1
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,2,4,6,1,3,5]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### watch_missing
 
 G25 reports BufferNotFound (F5) when R does not resolve.
@@ -3286,16 +3351,66 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
-### matrix_read_2d_offset
+### matrix_read_box
 
-On a 2-D buffer the replay P is a coordinate, since that is how G20 reads it: the read splits where a flat run would wrap a row mid-way.
+P and S are per-axis lists, component-first: on the 2x3 "m", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.
 
 ```
-G10 R"m" P1 S4
+G10 R"m" P0,1 S2,2
 ```
 
-- values: `[11,12,13,14]`
+- values: `[12,13,14,15]`
 - needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rows
+
+A box narrower than axis 0 replays one G20 per row: P1,1 S1,2 reads component 1 of cells 1 and 2.
+
+```
+G10 R"m" P1,1 S1,2
+```
+
+- values: `[13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rest
+
+An axis S leaves out runs to the end of that axis: P1 S1 reads component 1 of every cell.
+
+```
+G10 R"m" P1 S1
+```
+
+- values: `[11,13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_outside
+
+A box that starts past the end of an axis reads nothing.
+
+```
+G10 R"m" P0,3
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_write_coord
+
+G20 reads P as a coordinate and fills from it to the end of every axis: P0,1 on the 2x3 "m" writes cells 1 and 2.
+
+```
+G20 R"m" P0,1 V7,8,9,10
+G10 R"m"
+```
+
+- values: `[10,11,7,8,9,10]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### off_origin
 
@@ -4841,6 +4956,54 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
+### matrix_read_box
+
+P and S are per-axis lists, component-first: on the 2x3 "m", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.
+
+```
+G10 R"m" P0,1 S2,2
+```
+
+- values: `[12,13,14,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rows
+
+A box narrower than axis 0 replays one G20 per row: P1,1 S1,2 reads component 1 of cells 1 and 2.
+
+```
+G10 R"m" P1,1 S1,2
+```
+
+- values: `[13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_rest
+
+An axis S leaves out runs to the end of that axis: P1 S1 reads component 1 of every cell.
+
+```
+G10 R"m" P1 S1
+```
+
+- values: `[11,13,15]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_box_outside
+
+A box that starts past the end of an axis reads nothing.
+
+```
+G10 R"m" P0,3
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### watch_regions
 
 Separate changes come back as separate G20 lines, in order.
@@ -4871,6 +5034,21 @@ G25 R"w"
 ```
 
 - values: `[0,0,0,0,0,0,0,0,1,3,4,5]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_window_box
+
+On a 2-D buffer the window is a box: P1 S1 polls component 1 of every cell, and the rest waits for the next poll.
+
+```
+G25 R"m"
+G20 R"m" V1,2,3,4,5,6
+G25 R"m" P1 S1
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,2,4,6,1,3,5]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
@@ -5783,6 +5961,21 @@ G25 R"m"
 ```
 
 - values: `[10,11,12,13,14,15,7,8]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_window_box
+
+On a 2-D buffer the window is a box: P1 S1 polls component 1 of every cell, and the rest waits for the next poll.
+
+```
+G25 R"m"
+G20 R"m" V1,2,3,4,5,6
+G25 R"m" P1 S1
+G25 R"m"
+```
+
+- values: `[10,11,12,13,14,15,2,4,6,1,3,5]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 

@@ -4,7 +4,7 @@ import { DimSize } from "../ggg/Dim"
 import { GXFails, MatrixEvents } from "./GXLanguage"
 import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { MatrixReadCode } from "./MatrixRead"
-import { Region, RegionsAdd, RegionsClip, RegionsSubtract } from "./Regions"
+import { Region, RegionsAdd, BoxRegions, RegionsClipAll, RegionsSubtractAll } from "./Regions"
 
 //
 // G25 MatrixWatch: report what changed in a buffer since the last G25 on it.
@@ -76,15 +76,10 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
     watcher.regions = total > 0 ? [ [ 0, total ] ] : []
   }
 
-  // Window, as G10: from P, to the end unless S gives a count.
-  let start = state.offset?.[0] || 0
-  if ( start < 0 || start > total ) start = 0
-  let count = state.dim?.[0]
-  if ( count === undefined || count === null || count > total - start ) count = total - start
-  const window: Region = [ start, start + count ]
-
-  const regions = RegionsClip( watcher.regions, window )
-  watcher.regions = RegionsSubtract( watcher.regions, window )
+  // Window, as G10: the box P/S give (by default the whole buffer).
+  const windows = BoxRegions( buffer.dim, state.offset, state.dim )
+  const regions = RegionsClipAll( watcher.regions, windows )
+  watcher.regions = RegionsSubtractAll( watcher.regions, windows )
 
   const encoding = state.encoding?.encoding || ( buffer.storage && buffer.storage.encoding )
 

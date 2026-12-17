@@ -138,14 +138,14 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
 | `E` | `enum` | `ggggx.encoding` |  | string encoding |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 
 Responses:
 
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +41 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +45 more
 
 ### G13
 
@@ -175,7 +175,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), [op_compact_indexes](cases.md#op_compact_indexes), +18 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [jump_back_loop](cases.md#jump_back_loop), [matrix_write_coord](cases.md#matrix_write_coord), [matrix_write_read](cases.md#matrix_write_read), [matrix_write_missing](cases.md#matrix_write_missing), [matrix_write_alias_does_not_select](cases.md#matrix_write_alias_does_not_select), [op_add](cases.md#op_add), +20 more
 
 ### G25
 
@@ -188,7 +188,7 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
 | `E` | `enum` | `ggggx.encoding` |  | string encoding |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 
 Responses:
 
@@ -196,7 +196,7 @@ Responses:
 - `G20` — Replayable write, one per changed region.
 - `OK` — Changes reported.
 
-Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_window](cases.md#watch_window), +2 more
+Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_window](cases.md#watch_window), +3 more
 
 ### G30
 
@@ -226,7 +226,7 @@ Arguments:
 | `M` | `number` |  | `comma-list:number;one-or-more` | Transform coefficients (per mode): box = source min,max pairs; map = (srcAxis,min,max) triples per dest axis; affine = matrix; offset = source pixel offsets. |
 | `T` | `enum` | `ggggx.transform` |  | Transform mode: box (default) / affine / map / offset (index or name). |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `S` | `number` |  |  | Size |
+| `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | Region size per axis (component-first); missing axes run to the end. |
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |

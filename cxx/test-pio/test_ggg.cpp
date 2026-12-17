@@ -334,6 +334,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
     if ( subsystemMask & ggg_conformance::GGGGX ) {
       this->addCommand( new ggg::MatrixWriteT<T>() );
       this->addCommand( new ggg::MatrixReadT<T>() );
+      this->addCommand( new ggg::MatrixWatchT<T>() );
       this->addCommand( new ggg::MatrixBlitT<T>() );
     }
     if ( subsystemMask & ggg_conformance::GGGDX ) {
@@ -628,8 +629,8 @@ void test_matrix_commands() {
   TEST_ASSERT_NOT_NULL( strstr( m.out.c_str(), "OK\n" ) );
 
   m.out.clear();
-  m.run("G10 R0 P2 S2\n");                   // sub-range read
-  TEST_ASSERT_NOT_NULL( strstr( m.out.c_str(), "G20 R0 P2 V30,40" ) );
+  m.run("G10 R0 P0,2 S1,2\n");               // sub-box read: P/S are component-first
+  TEST_ASSERT_NOT_NULL( strstr( m.out.c_str(), "G20 R0 P0,2 V30,40" ) );
 
   // Address the same register by name (L) instead of index (R).
   m.out.clear();

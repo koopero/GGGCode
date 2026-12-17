@@ -11,9 +11,9 @@
   replays each change until stopped. Sync is one-way per buffer. A `map`
   option renames registers on the way in, so several remotes can share one
   machine.
-- `G25` MatrixWatch works. Each poll answers with replayable lines: a `G30`
-  header on the first watch or a shape change, then one `G20` per region
-  written since the last poll. `P`/`S` limit a poll to a window.
+- `G25` MatrixWatch works, in both engines. Each poll answers with replayable
+  lines: a `G30` header on the first watch or a shape change, then one `G20`
+  per region written since the last poll. `P`/`S` limit a poll to a box.
 - `G1` MatrixList answers with one replayable `G30` header per buffer (index,
   name, size, storage) instead of a comment line, so a client can read the
   list or run it to recreate the buffers.
@@ -26,6 +26,19 @@
   with `F4`; a missing label fails with the new `LabelNotFound` (`F10`). Jump
   loops count against the work budget like any machine work; lines passed
   over on the way to a label are free.
+
+### Changed
+
+- `G10` and `G25` take `P` and `S` as per-axis lists, component-first, like
+  `G20` and `G40`: `P` is a box's corner and `S` its size on each axis. An
+  axis `S` leaves out runs to the end of that axis, so `G10 R"img" P1 S1`
+  reads channel 1 of every pixel. On a 1-D buffer nothing changes. On a 2-D
+  or larger buffer, `P` and `S` used to be a flat offset and count; a
+  program that relied on that reads a different region now. A box that
+  starts past the end of an axis reads nothing (a 1-D `P` past the end used
+  to read the whole buffer).
+- C++ `G20` reads `P` as a coordinate, as TS does, and `G10`/`G25` print
+  coordinate `P`, so replays agree between engines on any shape.
 
 ### Fixed
 

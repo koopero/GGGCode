@@ -31,6 +31,7 @@ namespace ggg {
     machine->addCommand( new MatrixReadT<T>() );
     machine->addCommand( new MatrixWriteT<T>() );
     machine->addCommand( new MatrixBlitT<T>() );
+    machine->addCommand( new MatrixWatchT<T>() );
     #endif
 
     #if GGGTX_ENABLE

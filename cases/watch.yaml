@@ -107,6 +107,18 @@
   values: [ 10, 11, 12, 13, 14, 15, 7, 8 ]
   exact: true
 
+- name: watch_window_box
+  description: "On a 2-D buffer the window is a box: P1 S1 polls component 1 of every cell, and the rest waits for the next poll."
+  needs: [ ggggx ]
+  tags: [ matrix, watch, region ]
+  program: |
+    G25 R"m"
+    G20 R"m" V1,2,3,4,5,6
+    G25 R"m" P1 S1
+    G25 R"m"
+  values: [ 10, 11, 12, 13, 14, 15, 2, 4, 6, 1, 3, 5 ]
+  exact: true
+
 - name: watch_missing
   description: "G25 reports BufferNotFound (F5) when R does not resolve."
   needs: [ ggggx ]

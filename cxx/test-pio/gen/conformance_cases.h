@@ -9,16 +9,9 @@
 //   matrix_list: not yet in C++: G1
 //   matrix_list_new: not yet in C++: G30, G1
 //   matrix_init_name_does_not_stick: not yet in C++: G30, G1
-//   watch_first: not yet in C++: G25
-//   watch_idle: not yet in C++: G25
-//   watch_changed: not yet in C++: G25
-//   watch_same_value: not yet in C++: G25
-//   watch_regions: not yet in C++: G30, G25
-//   watch_merge: not yet in C++: G30, G25
-//   watch_reshape: not yet in C++: G25, G30
-//   watch_window: not yet in C++: G25
-//   watch_2d: not yet in C++: G25
-//   watch_missing: not yet in C++: G25
+//   watch_regions: not yet in C++: G30
+//   watch_merge: not yet in C++: G30
+//   watch_reshape: not yet in C++: G30
 //
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
@@ -92,7 +85,10 @@ namespace ggg_conformance {
   static const double values_matrix_read_offset[] = { 20.0, 30.0 };
   static const double values_matrix_read_by_name[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_read_by_ref[] = { 10.0, 20.0, 30.0 };
-  static const double values_matrix_read_2d_offset[] = { 11.0, 12.0, 13.0, 14.0 };
+  static const double values_matrix_read_box[] = { 12.0, 13.0, 14.0, 15.0 };
+  static const double values_matrix_read_box_rows[] = { 13.0, 15.0 };
+  static const double values_matrix_read_box_rest[] = { 11.0, 13.0, 15.0 };
+  static const double values_matrix_write_coord[] = { 10.0, 11.0, 7.0, 8.0, 9.0, 10.0 };
   static const double values_matrix_write_read[] = { 7.0, 8.0, 9.0 };
   static const double values_op_add[] = { 15.0, 25.0, 35.0 };
   static const double values_op_compact_indexes[] = { -30.0, 50.0, -70.0 };
@@ -215,6 +211,13 @@ namespace ggg_conformance {
   static const double values_unitary_negated[] = { -1.0 };
   static const double values_unitary_negated_symbol[] = { -3.1415926535897931 };
   static const double values_unitary_negated_twice[] = { 1.0 };
+  static const double values_watch_first[] = { 10.0, 20.0, 30.0 };
+  static const double values_watch_idle[] = { 10.0, 20.0, 30.0 };
+  static const double values_watch_changed[] = { 10.0, 20.0, 30.0, 7.0 };
+  static const double values_watch_same_value[] = { 10.0, 20.0, 30.0 };
+  static const double values_watch_window[] = { 20.0, 2.0, 1.0, 3.0 };
+  static const double values_watch_2d[] = { 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 7.0, 8.0 };
+  static const double values_watch_window_box[] = { 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 2.0, 4.0, 6.0, 1.0, 3.0, 5.0 };
   static const unsigned long polls_async_count[] = { 0UL, 1UL, 2UL, 3UL, 4UL };
   static const unsigned long polls_async_interval[] = { 0UL, 200UL, 500UL, 1000UL };
   static const unsigned long polls_async_unbounded[] = { 0UL, 1UL, 2UL };
@@ -312,7 +315,11 @@ namespace ggg_conformance {
     { "matrix_read_offset", "G10 R0 P1 S2\n", "OK", 4u, values_matrix_read_offset, 2, "G20 R0 P1 V20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_name", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_name, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
     { "matrix_read_by_ref", "G10 R\"r\" P0 S3\n", "OK", 4u, values_matrix_read_by_ref, 3, "G20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
-    { "matrix_read_2d_offset", "G10 R\"m\" P1 S4\n", "OK", 4u, values_matrix_read_2d_offset, 4, nullptr, false, nullptr, 0 },
+    { "matrix_read_box", "G10 R\"m\" P0,1 S2,2\n", "OK", 4u, values_matrix_read_box, 4, "G20 R1 P0,1 V12,13,14,15\nOK", false, nullptr, 0 },
+    { "matrix_read_box_rows", "G10 R\"m\" P1,1 S1,2\n", "OK", 4u, values_matrix_read_box_rows, 2, "G20 R1 P1,1 V13\nG20 R1 P1,2 V15\nOK", false, nullptr, 0 },
+    { "matrix_read_box_rest", "G10 R\"m\" P1 S1\n", "OK", 4u, values_matrix_read_box_rest, 3, "G20 R1 P1 V11\nG20 R1 P1,1 V13\nG20 R1 P1,2 V15\nOK", false, nullptr, 0 },
+    { "matrix_read_box_outside", "G10 R\"m\" P0,3\n", "OK", 4u, nullptr, 0, "OK", false, nullptr, 0 },
+    { "matrix_write_coord", "G20 R\"m\" P0,1 V7,8,9,10\nG10 R\"m\"\n", "OK", 4u, values_matrix_write_coord, 6, "OK\nG20 R1 P0 V10,11,7,8,9,10\nOK", false, nullptr, 0 },
     { "matrix_write_read", "G20 R0 P0 V7,8,9\nG10 R0 P0 S3\n", "OK", 4u, values_matrix_write_read, 3, "OK\nG20 R0 P0 V7,8,9\nOK", false, nullptr, 0 },
     { "matrix_write_missing", "G20 R\"missing\" V1\n", "OZ", 4u, nullptr, 0, "OK F5", false, nullptr, 0 },
     { "matrix_read_alias_does_not_select", "G10 L\"r\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -447,7 +454,15 @@ namespace ggg_conformance {
     { "unitary_exponent_unaffected", "P10 V5e4\n", "OK", 1u, values_unitary_exponent_unaffected, 1, nullptr, true, nullptr, 0 },
     { "unitary_negated", "P10 V-K\n", "OK", 1u, values_unitary_negated, 1, nullptr, false, nullptr, 0 },
     { "unitary_negated_symbol", "P10 V-π\n", "OK", 1u, values_unitary_negated_symbol, 1, nullptr, false, nullptr, 0 },
-    { "unitary_negated_twice", "P10 V-N\n", "OK", 1u, values_unitary_negated_twice, 1, nullptr, false, nullptr, 0 }
+    { "unitary_negated_twice", "P10 V-N\n", "OK", 1u, values_unitary_negated_twice, 1, nullptr, false, nullptr, 0 },
+    { "watch_first", "G25 R\"r\"\n", "OK", 4u, values_watch_first, 3, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK", false, nullptr, 0 },
+    { "watch_idle", "G25 R\"r\"\nG25 R\"r\"\n", "OK", 4u, values_watch_idle, 3, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK", false, nullptr, 0 },
+    { "watch_changed", "G25 R\"r\"\nG20 R\"r\" P1 V7\nG25 R\"r\"\n", "OK", 4u, values_watch_changed, 4, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG20 R0 P1 V7\nOK", false, nullptr, 0 },
+    { "watch_same_value", "G25 R\"r\"\nG20 R\"r\" P1 V20\nG25 R\"r\"\n", "OK", 4u, values_watch_same_value, 3, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nOK", false, nullptr, 0 },
+    { "watch_window", "G25 R\"r\" P1 S1\nG20 R\"r\" P0 V1,2,3\nG25 R\"r\" P1 S1\nG25 R\"r\"\n", "OK", 4u, values_watch_window, 4, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P1 V20\nOK\nOK\nG20 R0 P1 V2\nOK\nG20 R0 P0 V1\nG20 R0 P2 V3\nOK", false, nullptr, 0 },
+    { "watch_2d", "G25 R\"m\"\nG20 R\"m\" P1 V7,8\nG25 R\"m\"\n", "OK", 4u, values_watch_2d, 8, "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V7\nG20 R1 P1,1 V8\nOK", false, nullptr, 0 },
+    { "watch_window_box", "G25 R\"m\"\nG20 R\"m\" V1,2,3,4,5,6\nG25 R\"m\" P1 S1\nG25 R\"m\"\n", "OK", 4u, values_watch_window_box, 12, "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V2\nG20 R1 P1,1 V4\nG20 R1 P1,2 V6\nOK\nG20 R1 P0 V1\nG20 R1 P0,1 V3\nG20 R1 P0,2 V5\nOK", false, nullptr, 0 },
+    { "watch_missing", "G25 R\"missing\"\n", "OZ", 4u, nullptr, 0, "OK F5; Buffer not found.", false, nullptr, 0 }
   };
   constexpr int caseCount = sizeof( cases ) / sizeof( cases[0] );
 }

@@ -62,7 +62,7 @@ export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx" 
 // are ported.
 // G1/G25/G30 (list, watch, init) manage buffers at runtime; the C++ port's
 // registers are fixed by the host, so these three are not there yet.
-export const CXX_MISSING_COMMANDS: string[] = [ "G1", "G25", "G30" ]
+export const CXX_MISSING_COMMANDS: string[] = [ "G1", "G30" ]
 
 // The first token of every program line is its command code.
 export function commandsIn( program: string ): Set<string> {

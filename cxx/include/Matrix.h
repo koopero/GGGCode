@@ -5,6 +5,7 @@
 #include "./Types.h"
 #include "./Dim.h"
 #include "./List.h"
+#include "./Regions.h"
 
 namespace ggg {
 
@@ -27,6 +28,21 @@ namespace ggg {
     virtual ~MatrixBaseT() {}
 
     void setChanged() { changeIndex++; }
+
+    // G25 watch state. Once a G25 has looked at this matrix, `watched` is set
+    // and every scalar write that changes a value adds its cell to `dirty`
+    // (sorted, disjoint flat runs), which the next G25 reports and clears.
+    // `watchSpec` is the header (index/name/dim) last reported, so a change of
+    // shape or name restates it. Unwatched matrices pay one bool test a write.
+    bool watched = false;
+    Regions dirty;
+    String watchSpec;
+
+    void markDirty( Index index ) { RegionsAdd( dirty, Region{ index, index + 1 } ); }
+
+    // True when the scalars are stored as the language Number itself: the
+    // "Array" (default) storage on the wire.
+    virtual bool isNumberStorage() const { return false; }
 
     Index sizeScalar() const { return size; }
     Index sizeBytes() const { return size * scalarSize; }
@@ -198,13 +214,30 @@ namespace ggg {
       return true;
     }
 
+    bool isNumberStorage() const override { return std::is_same<Storage, Number>::value; }
+
     void writeScalarFloat( Number value, Index index ) override {
       if ( index < 0 || index >= size || !data ) return;
       Storage next = value;
-      if ( Watch ) {
-        if ( !( data[index] == next ) ) setChanged();
+      if ( Watch || this->watched ) {
+        if ( !( data[index] == next ) ) {
+          if ( Watch ) setChanged();
+          if ( this->watched ) this->markDirty( index );
+        }
       }
       data[index] = next;
+    }
+
+    // Typed writes report to a G25 watch the same way, cell by cell.
+    template <typename Write>
+    void storeWatched( Index ind, const Write & value ) {
+      if ( this->watched ) {
+        Storage next = value;
+        if ( !( data[ind] == next ) ) this->markDirty( ind );
+        data[ind] = next;
+      } else {
+        data[ind] = value;
+      }
     }
 
     Index index( const Index & _index ) {
@@ -251,7 +284,7 @@ namespace ggg {
     template <typename Write>
     Index write( const Write & value, const Index & ind = 0 ) {
       if ( ind < 0 || ind >= size ) return 0;
-      data[ind] = value;
+      storeWatched( ind, value );
       if ( Watch ) setChanged();
       return 1;
     }
@@ -266,7 +299,7 @@ namespace ggg {
       Index wrote = 0;
       for ( Write value : values ) {
         if ( ind < 0 || ind >= size ) break;
-        data[ind] = value;
+        storeWatched( ind, value );
         wrote++;
         ind++;
       }
@@ -286,7 +319,7 @@ namespace ggg {
       Index result = 0;
 
       for ( Index i = index; i < last && i < size; i++ ) {
-        data[i] = source[i - index];
+        storeWatched( i, source[i - index] );
         result++;
       }
       if ( Watch && result ) setChanged();
