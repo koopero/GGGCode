@@ -465,4 +465,5 @@ Every command returns a control line. By default it is `OK` (an `O`-prefixed oka
 | `F8` | BlitFailed |
 | `F9` | LimitExceeded |
 | `F10` | LabelNotFound |
+| `F11` | CommandFailed |
 

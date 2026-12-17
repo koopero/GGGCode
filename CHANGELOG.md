@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- TypeScript engine: a command hook that throws no longer takes down the
+  machine. The line fails with the new `CommandFailed` (`F11`), its comment
+  carrying the first line of the error message, and the run goes on with the
+  next line. Before, the error escaped as an unhandled rejection: `run()`
+  never settled and the CLI crashed. The machine also emits a `fail` event
+  with the error, for the host to log.
+
 ## 0.6.0 — 2026-12-16
 
 GGGCode 0.6.0 adds `G42` MatrixMap, a lookup-table command with one or more

@@ -53,6 +53,29 @@ describe("Machine", () => {
     expect( result[0].comment ).toContain( gggMessage.CommandNotFound )
   })
 
+  test("a throwing hook fails its line, and the run goes on", async () => {
+    const fails:unknown[] = []
+    const machine = new Machine( { commands: {
+      X1: { [Hooks.End]: () => { throw new Error( "boom\nsecond line" ) } },
+      X2: { [Hooks.Value]: async () => { await null; throw "async boom" } },
+      Q1: { [Hooks.End]: ( { machine } ) => machine.outputOk() },
+    } } )
+    machine.on( "fail", error => fails.push( error ) )
+
+    const result = await machine.run( "X1 O5\nQ1\nX2 V1\nQ1 O7\n" )
+    expect( result.map( line => Format( line ) ) ).toEqual( [
+      "O5 F11; boom",
+      "OK",
+      "OK F11; async boom",
+      "O7",
+    ].map( line => line + "\n" ) )
+    expect( fails ).toHaveLength( 2 )
+    expect( ( fails[0] as Error ).message ).toContain( "boom" )
+
+    // Still usable afterwards.
+    expect( ( await machine.run( "Q1" ) ).map( line => Format( line ) ) ).toEqual( [ "OK\n" ] )
+  })
+
   test("silent OK", async () => {
     const machine = new Machine()
 
