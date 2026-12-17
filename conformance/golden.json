@@ -3980,6 +3980,153 @@
     "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"w\" S2 T\"Array\"\nOK"
   },
   {
+    "name": "matrix_init_reshape_by_index",
+    "description": "G30 R0 S4 grows register 0 in place; the new cell is 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R0 S4\nG10 R0",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "matrix_init_reshape_by_coordinate",
+    "description": "A reshape keeps cells by coordinate: the 2x3 \"m\" made 3x2 keeps both components of its first two cells and zeroes the new third component.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R1 S3,2\nG10 R1",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      0,
+      12,
+      13,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,0,12,13,0\nOK"
+  },
+  {
+    "name": "matrix_init_r_selects",
+    "description": "With R given, L only renames: G30 R0 L\"x\" renames register 0 rather than making a buffer \"x\".",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R0 L\"x\"\nG10 R\"x\"",
+    "status": "OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V10,20,30\nOK"
+  },
+  {
+    "name": "matrix_init_storage",
+    "description": "T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2 T\"UNorm8\"\nG20 R\"w\" V0.5,2\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.4980392,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV0.4980392156862745,1\nOK"
+  },
+  {
+    "name": "matrix_init_storage_change",
+    "description": "G30 can change a buffer's storage; its values are converted into the new one.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2\nG20 R\"w\" V0.5,2\nG30 R\"w\" T\"UNorm8\"\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.4980392,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nV0.4980392156862745,1\nOK"
+  },
+  {
+    "name": "matrix_init_index_gap",
+    "description": "Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "failure"
+    ],
+    "program": "G30 R40 S2",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F5; Buffer not found."
+  },
+  {
+    "name": "matrix_init_unknown_storage",
+    "description": "An unknown storage fails with LimitExceeded (F9).",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "failure"
+    ],
+    "program": "G30 L\"w\" T\"bogus\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; unknown storage"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [

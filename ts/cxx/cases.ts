@@ -60,9 +60,8 @@ export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx" 
 // program uses one is C++-excluded until the port lands; this is a capability
 // gap like an unsatisfied `need`, just one command wide. Empty it as commands
 // are ported.
-// G1/G25/G30 (list, watch, init) manage buffers at runtime; the C++ port's
-// registers are fixed by the host, so these three are not there yet.
-export const CXX_MISSING_COMMANDS: string[] = [ "G1", "G30" ]
+// Commands the C++ port does not have yet; a case using one runs in TS only.
+export const CXX_MISSING_COMMANDS: string[] = []
 
 // The first token of every program line is its command code.
 export function commandsIn( program: string ): Set<string> {

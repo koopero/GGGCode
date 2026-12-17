@@ -302,3 +302,75 @@
     G1
   values: []
   exact: true
+
+# G30 makes a buffer, or reshapes, re-stores or renames one. R selects (index
+# or name); only with no R does L find the buffer. A reshape keeps every cell
+# whose coordinate is inside both shapes.
+- name: matrix_init_reshape_by_index
+  description: "G30 R0 S4 grows register 0 in place; the new cell is 0."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R0 S4
+    G10 R0
+  values: [ 10, 20, 30, 0 ]
+  exact: true
+
+- name: matrix_init_reshape_by_coordinate
+  description: "A reshape keeps cells by coordinate: the 2x3 \"m\" made 3x2 keeps both components of its first two cells and zeroes the new third component."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R1 S3,2
+    G10 R1
+  values: [ 10, 11, 0, 12, 13, 0 ]
+  exact: true
+
+- name: matrix_init_r_selects
+  description: "With R given, L only renames: G30 R0 L\"x\" renames register 0 rather than making a buffer \"x\"."
+  needs: [ ggggx ]
+  tags: [ matrix, init ]
+  program: |
+    G30 R0 L"x"
+    G10 R"x"
+  values: [ 10, 20, 30 ]
+  exact: true
+
+- name: matrix_init_storage
+  description: "T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, init, storage ]
+  program: |
+    G30 L"w" S2 T"UNorm8"
+    G20 R"w" V0.5,2
+    P10 V$w
+  # Read back through a reference: a G10 of a UNorm8 buffer answers in hex.
+  values: [ 0.4980392, 1 ]
+
+- name: matrix_init_storage_change
+  description: "G30 can change a buffer's storage; its values are converted into the new one."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, init, storage ]
+  program: |
+    G30 L"w" S2
+    G20 R"w" V0.5,2
+    G30 R"w" T"UNorm8"
+    P10 V$w
+  # Read back through a reference: a G10 of a UNorm8 buffer answers in hex.
+  values: [ 0.4980392, 1 ]
+
+- name: matrix_init_index_gap
+  description: "Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5)."
+  needs: [ ggggx ]
+  tags: [ matrix, init, failure ]
+  program: 'G30 R40 S2'
+  status: "OZ"
+  values: []
+
+- name: matrix_init_unknown_storage
+  description: "An unknown storage fails with LimitExceeded (F9)."
+  needs: [ ggggx ]
+  tags: [ matrix, init, failure ]
+  program: 'G30 L"w" T"bogus"'
+  status: "OZ"
+  values: []

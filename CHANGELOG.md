@@ -17,6 +17,13 @@
 - `G1` MatrixList answers with one replayable `G30` header per buffer (index,
   name, size, storage) instead of a comment line, so a client can read the
   list or run it to recreate the buffers.
+- `G1` and `G30` in C++, so every conformance case now runs in both engines.
+  `G30` creates a buffer in any storage that has a C++ element type (`Array`
+  as the machine's Number, the 8- and 16-bit `Norm`/`UNorm`/`Int` storages
+  scaled and clamped as in TS), reshapes one keeping cells by coordinate, and
+  renames. A host's own matrix is only reshaped in place, and only when the
+  machine allocated its memory; changing its storage, or reshaping memory the
+  host aliased, fails with `LimitExceeded` (`F9`).
 
 ### Changed
 
@@ -42,6 +49,16 @@
   renamed whatever buffer it addressed.
 - `RegionsAdd` dropped regions after a merge, and could lose the start of a
   region it merged into.
+- TS `G30 R0 ...` made a new buffer instead of addressing register 0, and
+  `G30 R0 L"x"` looked for a buffer `"x"` rather than renaming register 0.
+  `R` now always selects; only with no `R` does `L` find the buffer.
+- A `G30` reshape copied cells by a coordinate whose first axis could run on
+  into the next row, so making a 2x3 buffer 3x2 pulled a neighbour's value
+  into each new cell. Cells now survive only where their coordinate is inside
+  both shapes; the rest are 0.
+- `G30` with an index past the next free register (`G30 R40` with 14
+  registers) fails with `BufferNotFound` instead of leaving a gap, and an
+  unknown storage fails with `LimitExceeded` instead of throwing.
 - TS `G20` wrapped values that ran past the end of its box back round to
   cell 0, so `G20 R0 P2 V7,8,9` on a 3-long buffer gave `8,9,7`. The extra
   values are now dropped, as C++ already did.

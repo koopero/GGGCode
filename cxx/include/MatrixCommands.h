@@ -205,10 +205,10 @@ namespace ggg {
       if ( i ) line += (Char) Comma;
       line += std::to_string( (long) reg->dim[i] );
     }
-    if ( reg->isNumberStorage() ) {
+    if ( const char *storage = reg->storageName() ) {
       line += (Char) EndArgument;
       line += (Char) Storage;
-      line += quotedArgument( StorageDescriptors[0].name );
+      line += quotedArgument( storage );
     }
     return line;
   }
@@ -352,6 +352,287 @@ namespace ggg {
     }
   };
   using MatrixWatch = MatrixWatchT<>;
+
+  // A matrix in one of the integer storages of ggggx.storage (UNorm8, Norm16,
+  // Uint8...). Wire values are scaled by the storage's norm1, clamped to its
+  // range and floored on write, and divided back out on read -- as
+  // StorageValueNorm / StorageNormValue in ts/ggggx/Storage.ts.
+  template <typename S, class T = DefaultTraits>
+  class StoredMatrixT : public MatrixBaseT<T> {
+    using Base = MatrixBaseT<T>;
+  public:
+    using Number = typename T::Number;
+    using Base::dim; using Base::size; using Base::scalarSize;
+    const StorageDescriptor * descriptor;
+    S * data = nullptr;
+
+    StoredMatrixT( DimType _dim, const StorageDescriptor * d ) : descriptor( d ) {
+      dim = _dim;
+      size = DimSize( dim );
+      scalarSize = sizeof( S );
+    }
+
+    const char* storageName() const override { return descriptor->name; }
+
+    bool allocate() override {
+      if ( !data ) data = (S*) calloc( size > 0 ? size : 1, sizeof( S ) );
+      return !!data;
+    }
+
+    void release() override { free( data ); data = nullptr; }
+
+    bool reshape( const DimType & newDim ) override {
+      const Index newSize = DimSize( newDim );
+      S * next = (S*) calloc( newSize > 0 ? newSize : 1, sizeof( S ) );
+      if ( !next ) return false;
+      if ( data ) {
+        DimCopyCells( dim, newDim, [&]( Index from, Index to ) { next[to] = data[from]; } );
+        free( data );
+      }
+      data = next;
+      dim = newDim;
+      size = newSize;
+      this->setChanged();
+      return true;
+    }
+
+    Number readScalarFloat( Index index, Number defaultValue = 0 ) const override {
+      if ( index < 0 || index >= size || !data ) return defaultValue;
+      return Number( (int) data[index] ) / Number( (int) descriptor->norm1 );
+    }
+
+    bool readScalarChecked( Index index, Number &out ) const override {
+      if ( index < 0 || index >= size || !data ) return false;
+      out = readScalarFloat( index );
+      return true;
+    }
+
+    void writeScalarFloat( Number value, Index index ) override {
+      if ( index < 0 || index >= size || !data ) return;
+      const long lo = (long) descriptor->rangeMin, hi = (long) descriptor->rangeMax;
+      const Number scaled = value * Number( (int) descriptor->norm1 );
+      long q;
+      if ( !( scaled > Number( (int) lo ) ) ) q = lo;          // also NaN
+      else if ( !( scaled < Number( (int) hi ) ) ) q = hi;
+      else q = (long) NumberOps<Number>::floor( scaled );
+      const S next = (S) q;
+      if ( this->watched && !( data[index] == next ) ) this->markDirty( index );
+      data[index] = next;
+    }
+  };
+
+  // The ggggx.storage entry for a T argument: by index or by name.
+  inline const StorageDescriptor * storageByIndex( Index index ) {
+    for ( Index i = 0; i < StorageDescriptorCount; i++ )
+      if ( StorageDescriptors[i].index == index ) return &StorageDescriptors[i];
+    return nullptr;
+  }
+
+  inline const StorageDescriptor * storageByName( const String &name ) {
+    for ( Index i = 0; i < StorageDescriptorCount; i++ )
+      if ( name == StorageDescriptors[i].name ) return &StorageDescriptors[i];
+    return nullptr;
+  }
+
+  // A new zeroed matrix of a storage, owned by the machine; nullptr if the
+  // storage has no C++ element type here or memory runs out.
+  template <class T>
+  inline MatrixBaseT<T> * newStoredMatrix( const StorageDescriptor * d, const DimType &dim ) {
+    using Number = typename T::Number;
+    const String cxx( d->cxxStorage );
+    MatrixBaseT<T> * m = nullptr;
+    if ( d->index == 0 )             m = new Matrix<Number, false, T>( dim );
+    else if ( cxx == "uint8_t" )     m = new StoredMatrixT<uint8_t, T>( dim, d );
+    else if ( cxx == "int8_t" )      m = new StoredMatrixT<int8_t, T>( dim, d );
+    else if ( cxx == "int16_t" )     m = new StoredMatrixT<int16_t, T>( dim, d );
+    else if ( cxx == "uint16_t" )    m = new StoredMatrixT<uint16_t, T>( dim, d );
+    if ( !m ) return nullptr;
+    if ( !m->allocate() ) { delete m; return nullptr; }
+    m->machineCreated = true;
+    return m;
+  }
+
+  // G30 -- create a matrix register, or reshape / restore / rename one (mirrors
+  // ts/ggggx/MatrixInit.ts). R selects (index or name); with no R, L is the
+  // name to create or find. S gives the size per axis, component-first (a
+  // missing or zero axis keeps the current extent, trailing 1s are dropped);
+  // T the storage. A reshape keeps every cell inside both shapes. A host's
+  // matrix can only be reshaped in place, and only if the machine allocated
+  // its memory; anything else fails with LimitExceeded, as does a buffer past
+  // limits.maxRegisterSize or a new one past limits.maxRegisters.
+  template <class T = DefaultTraits>
+  class MatrixInitT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::okay;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    bool byName = false;
+    String selectName;
+    Index selectIndex = -1;
+    String newName;
+    bool hasNewName = false;
+    std::vector<Index> dims;
+    const StorageDescriptor * storage = nullptr;
+    bool badStorage = false;
+  public:
+    MatrixInitT() {
+      name = "G30";
+      describe( "Create or reshape a buffer." );
+      addArg( Register, "register index or name", "", ArgumentKind::Reference,
+        (Int) EnumGroupIndex::MatrixRegister );
+      addArg( Storage, "storage type", "", ArgumentKind::Enum, (Int) EnumGroupIndex::Storage );
+      addArg( Size, "dimensions (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
+      addArg( Alias, "buffer name", "", ArgumentKind::String );
+    }
+
+    void hookCommand() override {
+      byName = false; selectName.clear(); selectIndex = -1;
+      newName.clear(); hasNewName = false; dims.clear();
+      storage = nullptr; badStorage = false; okay = 1;
+    }
+
+    void hookCode() override {
+      if ( code == Size ) dims.clear();
+    }
+
+    void hookNumber() override {
+      switch ( code ) {
+        case Register: byName = false; selectIndex = (Index) number; break;
+        case Size: {
+          // DimFrom: ceil, at least 1.
+          Index d = (Index) number;
+          if ( Number( (int) d ) < number ) d++;
+          dims.push_back( d < 1 ? 1 : d );
+          break;
+        }
+        case Storage:
+          storage = storageByIndex( (Index) number );
+          badStorage = !storage;
+          break;
+        default: break;
+      }
+    }
+
+    void hookString() override {
+      if ( code == Register ) { byName = true; selectName = string; }
+      else if ( code == Alias ) { newName = string; hasNewName = true; }
+      else if ( code == Storage ) { storage = storageByName( string ); badStorage = !storage; }
+    }
+
+    using Number = typename T::Number;
+
+    void hookFinish() override {
+      auto *registers = machine->registers;
+      const MachineLimits &limits = machine->limits;
+
+      MatrixBaseT<T> * reg = nullptr;
+      if ( byName ) reg = registers->getByName( selectName );
+      else if ( selectIndex >= 0 ) reg = registers->getByIndex( selectIndex );
+      else if ( hasNewName ) reg = registers->getByName( newName );
+
+      if ( badStorage ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "unknown storage" );
+        return;
+      }
+
+      // The requested shape: a missing axis keeps the current extent.
+      DimType dim;
+      const Index rank = (Index) ( reg && reg->dim.size() > dims.size() ? reg->dim.size() : dims.size() );
+      for ( Index d = 0; d < rank; d++ ) {
+        const Index current = reg && d < (Index) reg->dim.size() && reg->dim[d] >= 1 ? reg->dim[d] : 1;
+        dim.push_back( d < (Index) dims.size() ? dims[d] : current );
+      }
+      while ( dim.size() > 1 && dim.back() == 1 ) dim.pop_back();
+      const Index size = DimSize( dim );
+
+      if ( limits.maxRegisterSize && size > limits.maxRegisterSize ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+        return;
+      }
+
+      if ( !reg ) {
+        // Registers are a dense list here: a new one takes the next index.
+        if ( !byName && selectIndex >= 0 && selectIndex != registers->count() ) {
+          machine->outputFail( (Int) GGGFail::BufferNotFound, "Buffer not found." );
+          return;
+        }
+        if ( limits.maxRegisters && registers->count() >= limits.maxRegisters ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "too many buffers" );
+          return;
+        }
+        MatrixBaseT<T> * m = newStoredMatrix<T>( storage ? storage : &StorageDescriptors[0], dim );
+        if ( !m ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+          return;
+        }
+        m->name = byName ? selectName : newName;
+        machine->addRegister( m );
+        reg = m;
+      } else {
+        const char * currentStorage = reg->storageName();
+        const bool sameStorage = !storage || ( currentStorage && String( currentStorage ) == storage->name );
+        const bool sameDim = reg->dim == dim;
+        if ( sameStorage && !sameDim ) {
+          if ( !reg->reshape( dim ) ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot be reshaped" );
+            return;
+          }
+        } else if ( !sameStorage ) {
+          if ( !reg->machineCreated ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot change storage" );
+            return;
+          }
+          MatrixBaseT<T> * m = newStoredMatrix<T>( storage, dim );
+          if ( !m ) {
+            machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
+            return;
+          }
+          DimCopyCells( reg->dim, dim, [&]( Index from, Index to ) {
+            m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
+          } );
+          m->name = reg->name;
+          MatrixBaseT<T> * old = registers->replace( reg->index, m );
+          if ( old ) { old->release(); delete old; }
+          reg = m;
+        }
+      }
+
+      if ( hasNewName && reg->name != newName ) registers->setItemName( reg, newName );
+      machine->outputOK();
+    }
+  };
+  using MatrixInit = MatrixInitT<>;
+
+  // G1 -- list the matrix registers: a G-1 line, then one replayable G30
+  // header per register (index, name, size, storage), as in TS MatrixList.
+  template <class T = DefaultTraits>
+  class MatrixListT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::name; using Base::describe;
+  public:
+    MatrixListT() {
+      name = "G1";
+      describe( "List buffers" );
+      this->addResponse( "G-1", "Matrix rows listed." );
+      this->addResponse( "G30", "Replayable header, one per buffer." );
+      this->addResponse( "OK", "Buffers listed successfully." );
+    }
+
+    void hookFinish() override {
+      machine->output( String( "G-1; List buffers" ) );
+      machine->output( (Char) End );
+      auto *registers = machine->registers;
+      for ( Index i = 0; i < registers->count(); i++ ) {
+        MatrixBaseT<T> * reg = registers->getByIndex( i );
+        if ( !reg ) continue;
+        machine->output( matrixHeaderLine<T>( reg ) );
+        machine->output( (Char) End );
+      }
+      machine->outputOK();
+    }
+  };
+  using MatrixList = MatrixListT<>;
 
 }; // namespace ggg
 #endif

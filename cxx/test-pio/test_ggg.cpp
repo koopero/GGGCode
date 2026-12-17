@@ -337,6 +337,8 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::MatrixWriteT<T>() );
       this->addCommand( new ggg::MatrixReadT<T>() );
       this->addCommand( new ggg::MatrixWatchT<T>() );
+      this->addCommand( new ggg::MatrixInitT<T>() );
+      this->addCommand( new ggg::MatrixListT<T>() );
       this->addCommand( new ggg::MatrixBlitT<T>() );
       this->addCommand( new ggg::MatrixConvolveT<T>() );
       this->addCommand( new ggg::MatrixMapT<T>() );

@@ -6,6 +6,7 @@
 #include "./Dim.h"
 #include "./List.h"
 #include "./Regions.h"
+#include "./gen/Storage.h"
 
 namespace ggg {
 
@@ -40,9 +41,22 @@ namespace ggg {
 
     void markDirty( Index index ) { RegionsAdd( dirty, Region{ index, index + 1 } ); }
 
-    // True when the scalars are stored as the language Number itself: the
-    // "Array" (default) storage on the wire.
-    virtual bool isNumberStorage() const { return false; }
+    // The storage name a G30 header gives (ggggx.storage), or nullptr when
+    // this matrix's storage has no wire name (a host's own element type).
+    virtual const char* storageName() const { return nullptr; }
+
+    // Set on matrices G30 created. The machine owns those outright, so G30 may
+    // replace one with a matrix of another storage; a host's matrix is only
+    // ever reshaped in place.
+    bool machineCreated = false;
+
+    // Change the shape in place, keeping each cell whose coordinate is inside
+    // both shapes and zeroing the rest. False when this matrix cannot: its
+    // memory belongs to the host.
+    virtual bool reshape( const DimType & newDim ) { return false; }
+
+    // Free memory the matrix allocated itself, before it is deleted.
+    virtual void release() {}
 
     Index sizeScalar() const { return size; }
     Index sizeBytes() const { return size * scalarSize; }
@@ -161,6 +175,15 @@ namespace ggg {
     using Base::setChanged;
 
     Storage * data = nullptr;
+    bool owned = false;              // data came from allocate() or reshape()
+
+    // Free memory this matrix allocated itself. Not done by a destructor: a
+    // host may copy a Matrix by value, and the copies would free it twice.
+    void release() override {
+      if ( owned ) free( data );
+      data = nullptr;
+      owned = false;
+    }
 
     Matrix( DimType _dim, Storage * _data = nullptr ) {
       dim = _dim;
@@ -183,7 +206,8 @@ namespace ggg {
 
     bool allocate() override {
       if ( !data) {
-        data = (Storage*) calloc( size, sizeof( Storage ) );
+        data = (Storage*) calloc( size > 0 ? size : 1, sizeof( Storage ) );
+        owned = !!data;
         return !!data;
       } else {
         return true;
@@ -214,7 +238,29 @@ namespace ggg {
       return true;
     }
 
-    bool isNumberStorage() const override { return std::is_same<Storage, Number>::value; }
+    // The machine's own Number (or a float type) is the "Array" storage.
+    const char* storageName() const override {
+      return ( std::is_same<Storage, Number>::value || std::is_floating_point<Storage>::value )
+        ? StorageDescriptors[0].name : nullptr;
+    }
+
+    bool reshape( const DimType & newDim ) override {
+      if ( data && !owned ) return false;
+      Index newSize = 1;
+      for ( Index d = 0; d < (Index) newDim.size(); d++ ) newSize *= newDim[d];
+      Storage * next = (Storage*) calloc( newSize > 0 ? newSize : 1, sizeof( Storage ) );
+      if ( !next ) return false;
+      if ( data ) {
+        DimCopyCells( dim, newDim, [&]( Index from, Index to ) { next[to] = data[from]; } );
+        free( data );
+      }
+      data = next;
+      owned = true;
+      dim = newDim;
+      size = newSize;
+      setChanged();
+      return true;
+    }
 
     void writeScalarFloat( Number value, Index index ) override {
       if ( index < 0 || index >= size || !data ) return;

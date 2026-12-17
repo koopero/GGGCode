@@ -135,8 +135,16 @@ export default class Matrix extends EventEmitter {
     const data = new dataClass( size )
 
     if ( this.data && this.storage ) {
+      const oldDim = this.dim
       for ( const coord of DimIterate( dim ) ) {
-        const value = this.read( coord, 0 ) as number
+        // Keep a cell only where its coordinate lies inside the old shape too;
+        // reading by coordinate alone would let axis 0 run on into the next
+        // row (DimOffset leaves axis 0 unbounded).
+        let inside = true
+        for ( let axis = 0; axis < coord.length; axis++ ) {
+          if ( coord[axis] >= ( oldDim[axis] >= 1 ? oldDim[axis] : 1 ) ) { inside = false; break }
+        }
+        const value = inside ? this.read( coord, 0 ) as number : 0
 
         const norm = StorageValueNorm( storage, value )
         const index = DimOffset( dim, coord )

@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-333 cases across 43 tags.
+340 cases across 45 tags.
 
 ## Tags
 
@@ -21,17 +21,18 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [decimals](#decimals) (18)
 - [edge](#edge) (6)
 - [enum](#enum) (4)
-- [failure](#failure) (29)
+- [failure](#failure) (31)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
+- [init](#init) (7)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
 - [lists](#lists) (25)
 - [map](#map) (46)
-- [matrix](#matrix) (43)
+- [matrix](#matrix) (50)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
@@ -48,6 +49,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
 - [signs](#signs) (3)
+- [storage](#storage) (2)
 - [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -1931,6 +1933,30 @@ G20 R0 P0 Q999 V5
 - status: `OZ`
 - needs: `ggggx`
 
+### matrix_init_index_gap
+
+Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5).
+
+```
+G30 R40 S2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### matrix_init_unknown_storage
+
+An unknown storage fails with LimitExceeded (F9).
+
+```
+G30 L"w" T"bogus"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
 ### watch_missing
 
 G25 reports BufferNotFound (F5) when R does not resolve.
@@ -2962,6 +2988,98 @@ P10 V0G0A:5
 
 - values: `[10,5]`
 - needs: `gggpx`
+
+## init
+
+### matrix_init_reshape_by_index
+
+G30 R0 S4 grows register 0 in place; the new cell is 0.
+
+```
+G30 R0 S4
+G10 R0
+```
+
+- values: `[10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_reshape_by_coordinate
+
+A reshape keeps cells by coordinate: the 2x3 "m" made 3x2 keeps both components of its first two cells and zeroes the new third component.
+
+```
+G30 R1 S3,2
+G10 R1
+```
+
+- values: `[10,11,0,12,13,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_r_selects
+
+With R given, L only renames: G30 R0 L"x" renames register 0 rather than making a buffer "x".
+
+```
+G30 R0 L"x"
+G10 R"x"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_storage
+
+T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1.
+
+```
+G30 L"w" S2 T"UNorm8"
+G20 R"w" V0.5,2
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_init_storage_change
+
+G30 can change a buffer's storage; its values are converted into the new one.
+
+```
+G30 L"w" S2
+G20 R"w" V0.5,2
+G30 R"w" T"UNorm8"
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_init_index_gap
+
+Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5).
+
+```
+G30 R40 S2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### matrix_init_unknown_storage
+
+An unknown storage fails with LimitExceeded (F9).
+
+```
+G30 L"w" T"bogus"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ## irrational
 
@@ -4630,6 +4748,96 @@ G1
 - values: `[]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+### matrix_init_reshape_by_index
+
+G30 R0 S4 grows register 0 in place; the new cell is 0.
+
+```
+G30 R0 S4
+G10 R0
+```
+
+- values: `[10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_reshape_by_coordinate
+
+A reshape keeps cells by coordinate: the 2x3 "m" made 3x2 keeps both components of its first two cells and zeroes the new third component.
+
+```
+G30 R1 S3,2
+G10 R1
+```
+
+- values: `[10,11,0,12,13,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_r_selects
+
+With R given, L only renames: G30 R0 L"x" renames register 0 rather than making a buffer "x".
+
+```
+G30 R0 L"x"
+G10 R"x"
+```
+
+- values: `[10,20,30]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_init_storage
+
+T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1.
+
+```
+G30 L"w" S2 T"UNorm8"
+G20 R"w" V0.5,2
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_init_storage_change
+
+G30 can change a buffer's storage; its values are converted into the new one.
+
+```
+G30 L"w" S2
+G20 R"w" V0.5,2
+G30 R"w" T"UNorm8"
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_init_index_gap
+
+Registers are dense: G30 with an index past the next free one fails with BufferNotFound (F5).
+
+```
+G30 R40 S2
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### matrix_init_unknown_storage
+
+An unknown storage fails with LimitExceeded (F9).
+
+```
+G30 L"w" T"bogus"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ### watch_first
 
@@ -7391,6 +7599,35 @@ P10 V1:-2
 
 - values: `[]`
 - needs: `gggpx`
+
+## storage
+
+### matrix_init_storage
+
+T sets the storage: UNorm8 scales 0..1 to 0..255, floors and clamps, so 0.5 reads back as 127/255 and 2 as 1.
+
+```
+G30 L"w" S2 T"UNorm8"
+G20 R"w" V0.5,2
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_init_storage_change
+
+G30 can change a buffer's storage; its values are converted into the new one.
+
+```
+G30 L"w" S2
+G20 R"w" V0.5,2
+G30 R"w" T"UNorm8"
+P10 V$w
+```
+
+- values: `[0.4980392,1]`
+- needs: `ggggx`, `gggpx`
 
 ## strings
 
