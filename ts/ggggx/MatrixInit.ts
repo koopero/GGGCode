@@ -5,6 +5,7 @@ import { StorageTypes } from "./Storage"
 import Matrix from "../ggg/Matrix"
 import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
 import { DimFrom, DimSize } from "../ggg/Dim"
+import { MatrixWrite } from "./MatrixWrite"
 
 
 
@@ -14,6 +15,9 @@ export function MatrixInitHookCommand( arg:HookArgs ) {
   // Command state outlives the command: an L from an earlier G30 must not
   // rename whatever the next G30 addresses.
   state.newName = undefined
+  // V and G: values written after the reshape, from the first cell.
+  state.values = undefined
+  state.repeat = false
 }
 
 export function MatrixInitHookCode( arg:HookArgs ) {
@@ -31,11 +35,20 @@ export function MatrixInitHookValue( arg:HookArgs ) {
   if ( code === GGG.Alias && isString( value ) ) {
     state.newName = value
   }
+  // V is held until the end so its place on the line, before or after G or S,
+  // doesn't matter.
+  if ( code === GGG.Value && isNumber( value ) ) {
+    ( state.values = state.values || [] ).push( value )
+  }
+  if ( code === GGG.Repeat ) {
+    state.repeat = !!value
+  }
 }
 
 export function MatrixInitHookEnd( arg:HookArgs ) {
   const { machine, state } = arg
-  const { index, name, newName, dim, storage } = state || {}
+  const { index, name, newName, storage, values, repeat } = state || {}
+  let { dim } = state || {}
   const registers = machine.getRegisterList( Matrix )
 
   // R selects (a name, or an index); only with no R does the name L assigns
@@ -44,6 +57,11 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   const hasIndex = !hasName && isNumber( index ) && index >= 0
   const key = hasName ? name : hasIndex ? index : isString( newName ) ? newName : registers.list.length
   let buffer = machine.getMatrix( key )
+
+  // With no S, a new buffer is as long as its V.
+  if ( !buffer && values && !( dim && dim.length ) ) {
+    dim = [ values.length ]
+  }
 
   if ( storage && !StorageTypes.get( storage ) ) {
     machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
@@ -68,6 +86,11 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   }
 
   buffer.clear( { dim, storage } )
+
+  // The same write as `G20 R<buffer> V...` (G1 to tile), after the reshape.
+  if ( values ) {
+    MatrixWrite( buffer, { data: values, fill: repeat } )
+  }
 
   if ( isString( newName ) && buffer.name !== newName ) {
     registers.setItemName( buffer, newName )

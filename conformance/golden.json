@@ -4242,6 +4242,185 @@
     "expected": "OK F9; unknown storage"
   },
   {
+    "name": "matrix_init_values",
+    "description": "G30 V fills a new buffer from the first cell; cells past the values are 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"w\" S2,3 V1,2,3\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      0,
+      0,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V1,2,3,0,0,0\nOK"
+  },
+  {
+    "name": "matrix_init_values_repeat",
+    "description": "G1 repeats V to fill the whole buffer, wherever it comes on the line.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"w\" V1,2 G1 S2,3\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      1,
+      2,
+      1,
+      2
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V1,2,1,2,1,2\nOK"
+  },
+  {
+    "name": "matrix_init_values_size",
+    "description": "With no S, a new buffer takes one cell per value.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"w\" V5,6,7\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      5,
+      6,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V5,6,7\nOK"
+  },
+  {
+    "name": "matrix_init_values_past_end",
+    "description": "Values past the end of the buffer are dropped.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"w\" S2 V1,2,3,4\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V1,2\nOK"
+  },
+  {
+    "name": "matrix_init_values_reshape",
+    "description": "On an existing buffer V writes over the reshaped cells and leaves the rest as the reshape kept them: register 0 grown to 4 keeps 20 and 30.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init"
+    ],
+    "program": "G30 R0 S4 V1\nG10 R0",
+    "status": "OK",
+    "values": [
+      1,
+      20,
+      30,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V1,20,30,0\nOK"
+  },
+  {
+    "name": "matrix_init_values_storage",
+    "description": "V goes through the storage as a G20 would: Uint8 clamps 300 to 255 and -1 to 0.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S3 T\"Uint8\" V300,-1,7\nG10 R\"w\" E\"V\"",
+    "status": "OK",
+    "values": [
+      255,
+      0,
+      7
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V255,0,7\nOK"
+  },
+  {
+    "name": "matrix_init_values_hex",
+    "description": "V can be a hex list: 0G gives raw bytes, so a new Uint8 buffer of three cells holds 1, 255, 128.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "init",
+      "storage"
+    ],
+    "program": "G30 L\"w\" T\"Uint8\" V0G01ff80\nG10 R\"w\" E\"V\"",
+    "status": "OK",
+    "values": [
+      1,
+      255,
+      128
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V1,255,128\nOK"
+  },
+  {
+    "name": "matrix_write_repeat",
+    "description": "G20 G1 repeats V over the box from P to the end of every axis: P0,1 on the 2x3 \"m\" tiles 7,8 over cells 1 and 2.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "offset"
+    ],
+    "program": "G20 R\"m\" P0,1 G1 V7,8\nG10 R\"m\"",
+    "status": "OK",
+    "values": [
+      10,
+      11,
+      7,
+      8,
+      7,
+      8
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R1 P0 V10,11,7,8,7,8\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [

@@ -35,6 +35,8 @@ namespace ggg {
     bool started = false;            // first V value placed
     bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
+    bool repeat = false;             // G: tile V over the box (V after G only)
+    std::vector<Number> tile;        // V values held for G
 
     // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
     // outside the matrix gives -1).
@@ -61,6 +63,35 @@ namespace ggg {
       }
       return false;
     }
+
+    // Put one value in the next cell of the box, combined by the Q operator.
+    // False once the box is used up.
+    bool writeNext( Number value ) {
+      // P is a coordinate: values fill the box from it to the end of every
+      // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
+      if ( !started ) {
+        started = true;
+        const Index rank = (Index) reg->dim.size() > (Index) offset.size()
+          ? (Index) reg->dim.size() : (Index) offset.size();
+        coord.assign( rank > 0 ? rank : 1, 0 );
+        for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
+      } else if ( !advance() ) {
+        exhausted = true;
+        return false;
+      }
+      const Index cell = flatIndex( coord );
+      if ( cell < 0 || cell >= reg->sizeScalar() ) return true;
+      // Apply the operator: read the current cell, combine with the incoming
+      // value, write back (mirrors TS OperatorApply in MatrixWrite).
+      Number current = reg->readScalarFloat( cell, 0 );
+      Number result;
+      if ( applyOperator( op, current, value, result ) ) {
+        reg->writeScalarFloat( result, cell );
+      } else {
+        okay = 0;                    // unknown operator -> report failure
+      }
+      return true;
+    }
   public:
     MatrixWriteT() {
       name = "G20";
@@ -71,11 +102,12 @@ namespace ggg {
       addArg( Operator, "write operator (set/add/mult/...)", "",
         ArgumentKind::Enum, (Int) EnumGroupIndex::Operator );
       addArg( Value, "values to write", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( Repeat, "repeat values to size", "", ArgumentKind::Boolean );
     }
 
     void hookCommand() override {
       reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
-      op = OperatorId::Set; okay = 1;
+      op = OperatorId::Set; okay = 1; repeat = false; tile.clear();
     }
 
     void hookCode() override {
@@ -90,31 +122,13 @@ namespace ggg {
           op = operatorIdByIndex( (Int) number );
           if ( op == OperatorId::Unknown ) okay = 0;
           break;
+        case Repeat: repeat = number != Number( 0 ); break;
         case Value: {                // 'V' -- the values slot
-          if ( !reg || exhausted ) break;
-          // P is a coordinate: values fill the box from it to the end of every
-          // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
-          if ( !started ) {
-            started = true;
-            const Index rank = (Index) reg->dim.size() > (Index) offset.size()
-              ? (Index) reg->dim.size() : (Index) offset.size();
-            coord.assign( rank > 0 ? rank : 1, 0 );
-            for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
-          } else if ( !advance() ) {
-            exhausted = true;
-            break;
-          }
-          const Index cell = flatIndex( coord );
-          if ( cell < 0 || cell >= reg->sizeScalar() ) break;
-          // Apply the operator: read the current cell, combine with the incoming
-          // value, write back (mirrors TS OperatorApply in MatrixWrite).
-          Number current = reg->readScalarFloat( cell, 0 );
-          Number result;
-          if ( applyOperator( op, current, number, result ) ) {
-            reg->writeScalarFloat( result, cell );
-          } else {
-            okay = 0;                // unknown operator -> report failure
-          }
+          if ( !reg ) break;
+          // With G (given before V, as in TS) the values are held and tiled
+          // over the box at the end.
+          if ( repeat ) { tile.push_back( number ); break; }
+          if ( !exhausted ) writeNext( number );
           break;
         }
         default: break;
@@ -134,6 +148,9 @@ namespace ggg {
     }
 
     void hookFinish() override {
+      if ( reg && okay && !tile.empty() ) {
+        for ( size_t i = 0; okay && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
+      }
       if ( !reg ) machine->outputFail( (Int) GGGFail::BufferNotFound );
       else if ( okay ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BadOperator );
@@ -567,6 +584,9 @@ namespace ggg {
     std::vector<Index> dims;
     const StorageDescriptor * storage = nullptr;
     bool badStorage = false;
+    std::vector<typename T::Number> values; // V: written from cell 0 after the reshape
+    bool hasValues = false;
+    bool repeat = false;                    // G: tile V over the whole buffer
   public:
     MatrixInitT() {
       name = "G30";
@@ -576,12 +596,16 @@ namespace ggg {
       addArg( Storage, "storage type", "", ArgumentKind::Enum, (Int) EnumGroupIndex::Storage );
       addArg( Size, "dimensions (component-first)", "comma-list:axes=C,X,Y,Z", ArgumentKind::Number );
       addArg( Alias, "buffer name", "", ArgumentKind::String );
+      addArg( Value, "values to write from the first cell; with no S, a new buffer takes one cell per value",
+        "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( Repeat, "repeat V to fill the buffer", "", ArgumentKind::Boolean );
     }
 
     void hookCommand() override {
       byName = false; selectName.clear(); selectIndex = -1;
       newName.clear(); hasNewName = false; dims.clear();
       storage = nullptr; badStorage = false; okay = 1;
+      values.clear(); hasValues = false; repeat = false;
     }
 
     void hookCode() override {
@@ -602,6 +626,9 @@ namespace ggg {
           storage = storageByIndex( (Index) number );
           badStorage = !storage;
           break;
+        // V is held until the end, so its place on the line doesn't matter.
+        case Value: values.push_back( number ); hasValues = true; break;
+        case Repeat: repeat = number != Number( 0 ); break;
         default: break;
       }
     }
@@ -627,6 +654,9 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::LimitExceeded, "unknown storage" );
         return;
       }
+
+      // With no S, a new buffer is as long as its V.
+      if ( !reg && dims.empty() && hasValues ) dims.push_back( (Index) values.size() );
 
       // The requested shape: a missing axis keeps the current extent.
       DimType dim;
@@ -695,6 +725,15 @@ namespace ggg {
       }
 
       if ( hasNewName && reg->name != newName ) registers->setItemName( reg, newName );
+
+      // The same write as `G20 R<buffer> V...` (G1 to tile), after the
+      // reshape: from cell 0 in flat order, which is G20's walk from P0.
+      if ( hasValues ) {
+        const Index cells = reg->sizeScalar();
+        const Index count = (Index) values.size();
+        for ( Index i = 0; i < cells && ( repeat || i < count ); i++ )
+          reg->writeScalarFloat( values[ i % count ], i );
+      }
       machine->outputOK();
     }
   };

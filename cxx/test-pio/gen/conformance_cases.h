@@ -154,6 +154,14 @@ namespace ggg_conformance {
   static const double values_matrix_init_r_selects[] = { 10.0, 20.0, 30.0 };
   static const double values_matrix_init_storage[] = { 0.49803920000000002, 1.0 };
   static const double values_matrix_init_storage_change[] = { 0.49803920000000002, 1.0 };
+  static const double values_matrix_init_values[] = { 1.0, 2.0, 3.0, 0.0, 0.0, 0.0 };
+  static const double values_matrix_init_values_repeat[] = { 1.0, 2.0, 1.0, 2.0, 1.0, 2.0 };
+  static const double values_matrix_init_values_size[] = { 5.0, 6.0, 7.0 };
+  static const double values_matrix_init_values_past_end[] = { 1.0, 2.0 };
+  static const double values_matrix_init_values_reshape[] = { 1.0, 20.0, 30.0, 0.0 };
+  static const double values_matrix_init_values_storage[] = { 255.0, 0.0, 7.0 };
+  static const double values_matrix_init_values_hex[] = { 1.0, 255.0, 128.0 };
+  static const double values_matrix_write_repeat[] = { 10.0, 11.0, 7.0, 8.0, 7.0, 8.0 };
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
@@ -501,6 +509,14 @@ namespace ggg_conformance {
     { "matrix_init_storage_change", "G30 L\"w\" S2\nG20 R\"w\" V0.5,2\nG30 R\"w\" T\"UNorm8\"\nP10 V$w\n", "OK", 5u, values_matrix_init_storage_change, 2, nullptr, false, nullptr, 0 },
     { "matrix_init_index_gap", "G30 R40 S2\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "matrix_init_unknown_storage", "G30 L\"w\" T\"bogus\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "matrix_init_values", "G30 L\"w\" S2,3 V1,2,3\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values, 6, "OK\nG20 R14 P0 V1,2,3,0,0,0\nOK", false, nullptr, 0 },
+    { "matrix_init_values_repeat", "G30 L\"w\" V1,2 G1 S2,3\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_repeat, 6, "OK\nG20 R14 P0 V1,2,1,2,1,2\nOK", false, nullptr, 0 },
+    { "matrix_init_values_size", "G30 L\"w\" V5,6,7\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_size, 3, "OK\nG20 R14 P0 V5,6,7\nOK", false, nullptr, 0 },
+    { "matrix_init_values_past_end", "G30 L\"w\" S2 V1,2,3,4\nG10 R\"w\"\n", "OK", 4u, values_matrix_init_values_past_end, 2, "OK\nG20 R14 P0 V1,2\nOK", false, nullptr, 0 },
+    { "matrix_init_values_reshape", "G30 R0 S4 V1\nG10 R0\n", "OK", 4u, values_matrix_init_values_reshape, 4, "OK\nG20 R0 P0 V1,20,30,0\nOK", false, nullptr, 0 },
+    { "matrix_init_values_storage", "G30 L\"w\" S3 T\"Uint8\" V300,-1,7\nG10 R\"w\" E\"V\"\n", "OK", 4u, values_matrix_init_values_storage, 3, "OK\nG20 R14 P0 V255,0,7\nOK", false, nullptr, 0 },
+    { "matrix_init_values_hex", "G30 L\"w\" T\"Uint8\" V0G01ff80\nG10 R\"w\" E\"V\"\n", "OK", 4u, values_matrix_init_values_hex, 3, "OK\nG20 R14 P0 V1,255,128\nOK", false, nullptr, 0 },
+    { "matrix_write_repeat", "G20 R\"m\" P0,1 G1 V7,8\nG10 R\"m\"\n", "OK", 4u, values_matrix_write_repeat, 6, "OK\nG20 R1 P0 V10,11,7,8,7,8\nOK", false, nullptr, 0 },
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
