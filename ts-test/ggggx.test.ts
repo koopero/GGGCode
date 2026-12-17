@@ -189,3 +189,43 @@ describe(GXCommandNames.MatrixList, () => {
   })
 })
 
+
+describe(GXCommandNames.MatrixInit + " on a locked matrix", () => {
+  async function lockedMachine() {
+    const machine = ggggxMachine()
+    await machine.run( 'G30 L"strip" S3,8\n' )
+    const strip = machine.getMatrix( "strip" )!
+    strip.locked = true
+    return { machine, strip }
+  }
+
+  const text = ( out ) => out.map( t => Format( t ) ).join( "\n" )
+
+  test("refuses a new size", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" S3,16\n' )
+    expect( text( out ) ).toContain( "F9; buffer is locked" )
+    expect( strip.dim ).toEqual( [ 3, 8 ] )
+  })
+
+  test("refuses a new storage", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" T"UNorm8"\n' )
+    expect( text( out ) ).toContain( "F9; buffer is locked" )
+    expect( strip.storage.name ).toEqual( "Array" )
+  })
+
+  test("accepts its own shape, and a rename", async () => {
+    const { machine, strip } = await lockedMachine()
+    const out = await machine.run( 'G30 R"strip" S3,8 L"leds"\n' )
+    expect( text( out ).trim() ).toEqual( "OK" )
+    expect( machine.getMatrix( "leds" ) ).toBe( strip )
+  })
+
+  test("resize() refuses too", () => {
+    const m = new Matrix( { dim: [ 2 ] } )
+    m.locked = true
+    expect( m.resize( [ 4 ] ) ).toBe( false )
+    expect( m.dim ).toEqual( [ 2 ] )
+  })
+})

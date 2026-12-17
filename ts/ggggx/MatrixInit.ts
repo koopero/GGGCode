@@ -62,6 +62,11 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
     machine.getRegister( Matrix, key, buffer )
   }
 
+  if ( buffer.locked && !buffer.resizeTarget( { dim, storage } ).same ) {
+    machine.outputFail( GGGFail.LimitExceeded, "buffer is locked" )
+    return
+  }
+
   buffer.clear( { dim, storage } )
 
   if ( isString( newName ) && buffer.name !== newName ) {

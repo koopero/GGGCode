@@ -633,6 +633,37 @@ struct MatrixCmdMachine : public ggg::MachineT<ggg::FloatTraits> {
   void write( const ggg::String &s ) override { out += s; }
 };
 
+// A host-locked matrix keeps its shape and storage: G30 may rename it, or
+// restate its own shape, but any change fails with LimitExceeded. Asserted the
+// same way in ts-test/ggggx.test.ts.
+void test_matrix_locked() {
+  MatrixCmdMachine m;
+  m.addCommand( new ggg::MatrixInitT<ggg::FloatTraits>() );
+
+  auto *strip = new ggg::Matrix<float,false,ggg::FloatTraits>( {3,8} );
+  strip->allocate();
+  strip->name = "strip";
+  strip->locked = true;
+  m.addRegister( strip );
+
+  m.run( "G30 R\"strip\" S3,16\n" );
+  TEST_ASSERT_NOT_NULL( strstr( m.out.c_str(), "F9; buffer is locked" ) );
+  TEST_ASSERT_EQUAL_INT( 24, (int) strip->size );              // still 3x8
+
+  m.out.clear();
+  m.run( "G30 R\"strip\" T\"UNorm8\"\n" );
+  TEST_ASSERT_NOT_NULL( strstr( m.out.c_str(), "F9; buffer is locked" ) );
+  TEST_ASSERT_EQUAL_PTR( strip, m.getRegister( 0 ) );          // not replaced
+
+  m.out.clear();
+  m.run( "G30 R\"strip\" S3,8 L\"leds\"\n" );
+  TEST_ASSERT_EQUAL_STRING( "OK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "leds", strip->name.c_str() );
+
+  ggg::DimType bigger = { 3, 16 };
+  TEST_ASSERT_FALSE( strip->reshape( bigger ) );
+}
+
 void test_matrix_commands() {
   MatrixCmdMachine m;
   m.addCommand( new ggg::MatrixWriteT<ggg::FloatTraits>() );
@@ -1370,6 +1401,7 @@ int main() {
   RUN_TEST(test_fixed_math);
   RUN_TEST(test_fixed_sinlut);
   RUN_TEST(test_matrix_commands);
+  RUN_TEST(test_matrix_locked);
   RUN_TEST(test_doc_commands);
   RUN_TEST(test_string_arg);
   RUN_TEST(test_references);

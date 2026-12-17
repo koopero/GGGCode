@@ -50,6 +50,11 @@ namespace ggg {
     // ever reshaped in place.
     bool machineCreated = false;
 
+    // Set by the host to fix this matrix's shape and storage for good: G30 may
+    // still rename it, but any change of size or storage fails, and reshape()
+    // refuses. For memory the host has laid out (an LED strip, a frame buffer).
+    bool locked = false;
+
     // Change the shape in place, keeping each cell whose coordinate is inside
     // both shapes and zeroing the rest. False when this matrix cannot: its
     // memory belongs to the host.
@@ -245,7 +250,7 @@ namespace ggg {
     }
 
     bool reshape( const DimType & newDim ) override {
-      if ( data && !owned ) return false;
+      if ( this->locked || ( data && !owned ) ) return false;
       Index newSize = 1;
       for ( Index d = 0; d < (Index) newDim.size(); d++ ) newSize *= newDim[d];
       Storage * next = (Storage*) calloc( newSize > 0 ? newSize : 1, sizeof( Storage ) );

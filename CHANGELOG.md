@@ -24,6 +24,9 @@
   renames. A host's own matrix is only reshaped in place, and only when the
   machine allocated its memory; changing its storage, or reshaping memory the
   host aliased, fails with `LimitExceeded` (`F9`).
+- A host can lock a matrix (`locked = true`, in both engines) to fix its
+  shape and storage: `G30` may still rename it, but any change of size or
+  storage fails with `F9; buffer is locked`.
 
 ### Changed
 

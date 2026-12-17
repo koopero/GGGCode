@@ -56,6 +56,9 @@ export default class Matrix extends EventEmitter {
   dim: Dimensions
   data: any
   storage:StorageType
+  // Set by the host to fix this matrix's shape and storage: G30 may rename it,
+  // but any change of size or storage fails, and resize() refuses.
+  locked:boolean = false
 
   constructor( props : MatrixProps = BufferDefaults ) {
     super()
@@ -88,15 +91,17 @@ export default class Matrix extends EventEmitter {
     return this.size
   }
 
-  resize( props: resizeProps | DimArg ) {
+  // The shape and storage a resize would give, and whether that is what the
+  // matrix has now. A missing or zero axis keeps its current extent.
+  resizeTarget( props: resizeProps | DimArg ) : { dim: Dimensions, storage: StorageType, same: boolean } {
     if ( isArray( props ) || isNumber( props ) ) {
       props = { dim: props }
     }
 
-    this.dim = this.dim || []
+    const current = this.dim || []
 
     let { dim:dimArg, storage:storageArg } = props as resizeProps
-    const dim = ( dimArg && DimFrom( dimArg )  ) || [ ...this.dim ]
+    const dim = ( dimArg && DimFrom( dimArg )  ) || [ ...current ]
     storageArg = storageArg || ( this.storage && this.storage.index ) || 0
     const storage:StorageType = StorageTypes.get( storageArg as string | number )
 
@@ -109,9 +114,9 @@ export default class Matrix extends EventEmitter {
     // An unsized matrix (dim []) holds nothing, so it never matches a request:
     // counting its missing dimensions as 1 would make [1] look unchanged and
     // leave a one-value buffer with no storage.
-    let dimsMatch = this.dim.length > 0
-    for( let dimIndex = 0; dimIndex < dim.length || dimIndex < this.dim.length; dimIndex++ ) {
-      const thisDimValue = this.dim[dimIndex] >= 1 ? this.dim[dimIndex] : 1
+    let dimsMatch = current.length > 0
+    for( let dimIndex = 0; dimIndex < dim.length || dimIndex < current.length; dimIndex++ ) {
+      const thisDimValue = current[dimIndex] >= 1 ? current[dimIndex] : 1
       const dimValue = dim[dimIndex] >= 1 ? dim[dimIndex] : thisDimValue
       dim[dimIndex] = dimValue
       if ( dimValue != thisDimValue ) {
@@ -123,10 +128,16 @@ export default class Matrix extends EventEmitter {
       dim.pop()
     }
 
-    if ( 
-      storage == this.storage 
-      && dimsMatch
-    ) {
+    return { dim, storage, same: storage == this.storage && dimsMatch }
+  }
+
+  // Change shape and/or storage, keeping each cell whose coordinate is inside
+  // both shapes. False when nothing changes, or when the host locked the matrix.
+  resize( props: resizeProps | DimArg ) {
+    this.dim = this.dim || []
+    const { dim, storage, same } = this.resizeTarget( props )
+
+    if ( same || this.locked ) {
       return false
     } 
 

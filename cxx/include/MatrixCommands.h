@@ -382,6 +382,7 @@ namespace ggg {
     void release() override { free( data ); data = nullptr; }
 
     bool reshape( const DimType & newDim ) override {
+      if ( this->locked ) return false;
       const Index newSize = DimSize( newDim );
       S * next = (S*) calloc( newSize > 0 ? newSize : 1, sizeof( S ) );
       if ( !next ) return false;
@@ -458,7 +459,8 @@ namespace ggg {
   // missing or zero axis keeps the current extent, trailing 1s are dropped);
   // T the storage. A reshape keeps every cell inside both shapes. A host's
   // matrix can only be reshaped in place, and only if the machine allocated
-  // its memory; anything else fails with LimitExceeded, as does a buffer past
+  // its memory, and a locked one (MatrixBase::locked) not at all; anything
+  // else fails with LimitExceeded, as does a buffer past
   // limits.maxRegisterSize or a new one past limits.maxRegisters.
   template <class T = DefaultTraits>
   class MatrixInitT : public CommandTypeT<T> {
@@ -573,6 +575,10 @@ namespace ggg {
         const char * currentStorage = reg->storageName();
         const bool sameStorage = !storage || ( currentStorage && String( currentStorage ) == storage->name );
         const bool sameDim = reg->dim == dim;
+        if ( reg->locked && !( sameStorage && sameDim ) ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer is locked" );
+          return;
+        }
         if ( sameStorage && !sameDim ) {
           if ( !reg->reshape( dim ) ) {
             machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot be reshaped" );
