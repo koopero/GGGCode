@@ -100,10 +100,10 @@ describe( "MatrixBlit (G40)", () => {
   test( "minify: default linear lerps (aliases); F2 means; F4 max-pools; F4,2 pools per axis (hold E1)", async () => {
     // default (no fold) on a 1.5x box = lerp the centre, no footprint reduction
     expect( await blit( 'G40 R0 W1 T"box" M0,4.5,0,4.5 E1' ) )
-      .toEqual( [ 1, 2.5, 3, 5.5, 7.25, 7.5, 7, 8.5, 9 ] )
+      .toEqual( [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ] )
     // explicit mean (F2) on a 2x box anti-aliases
     expect( await blit( 'G40 R0 W1 T"box" M0,6,0,6 F2 E1' ) )
-      .toEqual( [ 1, 2.75, 3, 5.5, 7.25, 7.5, 7, 8.75, 9 ] )
+      .toEqual( [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ] )
     expect( await blit( 'G40 R0 W1 T"box" M0,6,0,6 F4 E1' ) )
       .toEqual( [ 1, 3, 3, 7, 9, 9, 7, 9, 9 ] )
     expect( await blit( 'G40 R0 W1 T"box" M0,6,0,6 F4,2 E1' ) )

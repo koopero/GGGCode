@@ -26,8 +26,8 @@
 <text x="253" y="52" font-size="13" text-anchor="middle" fill="#222">3</text>
 <rect x="164" y="66" width="34" height="34" rx="3" fill="#dddddd" stroke="#999" stroke-width="0.5"/>
 <text x="181" y="88" font-size="13" text-anchor="middle" fill="#222">5.5</text>
-<rect x="200" y="66" width="34" height="34" rx="3" fill="#dddddd" stroke="#999" stroke-width="0.5"/>
-<text x="217" y="88" font-size="13" text-anchor="middle" fill="#222">7.25</text>
+<rect x="200" y="66" width="34" height="34" rx="3" fill="#42a5d4" stroke="#999" stroke-width="0.5"/>
+<text x="217" y="88" font-size="13" text-anchor="middle" fill="#fff">7</text>
 <rect x="236" y="66" width="34" height="34" rx="3" fill="#dddddd" stroke="#999" stroke-width="0.5"/>
 <text x="253" y="88" font-size="13" text-anchor="middle" fill="#222">7.5</text>
 <rect x="164" y="102" width="34" height="34" rx="3" fill="#42a5d4" stroke="#999" stroke-width="0.5"/>

@@ -94,7 +94,17 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
     return buffer.read( pos, new Array( channels ) ) as number[]
   }
 
+  // Each axis points `pos` at the texels it combines, then puts its own
+  // coordinate back: the next tap of an outer axis re-enters this axis and
+  // must see the original (fractional) centre, not the last texel index.
   function combineAxis( dimIndex:IntT ):number[] {
+    const saved = pos[dimIndex]
+    const out = combineAxisAt( dimIndex )
+    pos[dimIndex] = saved
+    return out
+  }
+
+  function combineAxisAt( dimIndex:IntT ):number[] {
     const a = dimIndex - dimension
     const op = pick( filter, a, Filter.Linear )
     const edge = pick( edges, a, Edge.Repeat )

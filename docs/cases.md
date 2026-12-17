@@ -418,7 +418,7 @@ G10 R"bd"
 
 ![blit_magnify_linear: blit source to result](img/blit_magnify_linear.svg)
 
-- values: `[1,1.5,2,2.5,2.75,3,4,4.5,5]`
+- values: `[1,1.5,2,2.5,3,3.5,4,4.5,5]`
 - needs: `ggggx`
 
 ### blit_filter_per_axis
@@ -504,7 +504,7 @@ G10 R"bd"
 
 ![blit_minify_lerp: blit source to result](img/blit_minify_lerp.svg)
 
-- values: `[1,2.5,3,5.5,7.25,7.5,7,8.5,9]`
+- values: `[1,2.5,3,5.5,7,7.5,7,8.5,9]`
 - needs: `ggggx`
 
 ### blit_minify_mean
@@ -518,7 +518,7 @@ G10 R"bd"
 
 ![blit_minify_mean: blit source to result](img/blit_minify_mean.svg)
 
-- values: `[1,2.75,3,5.5,7.25,7.5,7,8.75,9]`
+- values: `[1,2.5,3,5.5,7,7.5,7,8.5,9]`
 - needs: `ggggx`
 
 ### blit_minify_max

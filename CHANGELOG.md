@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-GGGCode fixes seven bugs, six of them input-robustness issues in the
+GGGCode fixes eight bugs, six of them input-robustness issues in the
 parsers. Some malformed input that used to be dropped, or read differently
 by the two engines, now parses the same way in both.
 
@@ -21,6 +21,15 @@ by the two engines, now parses the same way in both.
 
 ### Fixed
 
+- `G40` interpolated or pooled wrongly whenever it combined texels along two
+  or more axes at once, in both engines. The sampler moved its shared position
+  onto each texel it read and left it there, so after the first neighbour on
+  an outer axis the inner axes read from a whole texel index instead of their
+  real (fractional) position. A 2-D linear magnify of a linear ramp came out
+  bent (the centre of the 3x3 case read 2.75 instead of 3), and mean pooling
+  mixed in the wrong cells. Each axis now puts its coordinate back after
+  reading. Three conformance cases and the unit tests had the wrong values
+  written in; they now expect the right ones.
 - An out-of-range `D` in `G40`/`G41` killed the process instead of failing the
   command. `D` counts the leading channel axes, so it has to fit inside the
   destination's dim list, and nothing checked it: a negative `D` threw in

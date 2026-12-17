@@ -197,7 +197,7 @@
   program: |
     G40 R"bs" W"bd" T"box" M0,1.5,0,1.5
     G10 R"bd"
-  values: [ 1, 1.5, 2, 2.5, 2.75, 3, 4, 4.5, 5 ]
+  values: [ 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5 ]
 
 - name: blit_filter_per_axis
   description: "F is per-axis: F0,1 = linear on X (smooth, fractional), nearest on Y (blocky) -- a magnify interpolates columns but steps rows."
@@ -253,7 +253,7 @@
   program: |
     G40 R"bs" W"bd" T"box" M0,4.5,0,4.5 E1
     G10 R"bd"
-  values: [ 1, 2.5, 3, 5.5, 7.25, 7.5, 7, 8.5, 9 ]
+  values: [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ]
 
 - name: blit_minify_mean
   description: "Explicit mean filter (F2): the 2x box [0,6] box-averages each cell's footprint (anti-aliases). mean is one filter value, not what linear does implicitly. Hold edge (E1)."
@@ -262,7 +262,7 @@
   program: |
     G40 R"bs" W"bd" T"box" M0,6,0,6 F2 E1
     G10 R"bd"
-  values: [ 1, 2.75, 3, 5.5, 7.25, 7.5, 7, 8.75, 9 ]
+  values: [ 1, 2.5, 3, 5.5, 7, 7.5, 7, 8.5, 9 ]
 
 - name: blit_minify_max
   description: "F4 = max: the 2x minify pools the footprint maximum instead of averaging. Hold edge (E1)."

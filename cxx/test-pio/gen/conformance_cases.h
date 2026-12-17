@@ -29,14 +29,14 @@ namespace ggg_conformance {
   static const double values_blit_offset_fractional[] = { 1.5000000000000000, 2.5000000000000000, 3.0, 4.5000000000000000, 5.5000000000000000, 6.0, 7.5000000000000000, 8.5000000000000000, 9.0 };
   static const double values_blit_offset_region[] = { 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0 };
   static const double values_blit_magnify_nearest[] = { 1.0, 1.0, 2.0, 1.0, 1.0, 2.0, 4.0, 4.0, 5.0 };
-  static const double values_blit_magnify_linear[] = { 1.0, 1.5000000000000000, 2.0, 2.5000000000000000, 2.7500000000000000, 3.0, 4.0, 4.5000000000000000, 5.0 };
+  static const double values_blit_magnify_linear[] = { 1.0, 1.5000000000000000, 2.0, 2.5000000000000000, 3.0, 3.5000000000000000, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_filter_per_axis[] = { 1.0, 1.5000000000000000, 2.0, 1.0, 1.5000000000000000, 2.0, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_filter_by_name[] = { 1.0, 1.5000000000000000, 2.0, 1.0, 1.5000000000000000, 2.0, 4.0, 4.5000000000000000, 5.0 };
   static const double values_blit_translate_hold[] = { 2.0, 3.0, 3.0, 5.0, 6.0, 6.0, 8.0, 9.0, 9.0 };
   static const double values_blit_operator_add[] = { 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 };
   static const double values_blit_operator_add_by_index[] = { 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0 };
-  static const double values_blit_minify_lerp[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.2500000000000000, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
-  static const double values_blit_minify_mean[] = { 1.0, 2.7500000000000000, 3.0, 5.5000000000000000, 7.2500000000000000, 7.5000000000000000, 7.0, 8.7500000000000000, 9.0 };
+  static const double values_blit_minify_lerp[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.0, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
+  static const double values_blit_minify_mean[] = { 1.0, 2.5000000000000000, 3.0, 5.5000000000000000, 7.0, 7.5000000000000000, 7.0, 8.5000000000000000, 9.0 };
   static const double values_blit_minify_max[] = { 1.0, 3.0, 3.0, 7.0, 9.0, 9.0, 7.0, 9.0, 9.0 };
   static const double values_blit_minify_pool[] = { 1.0, 3.0, 3.0, 5.5000000000000000, 7.5000000000000000, 7.5000000000000000, 7.0, 9.0, 9.0 };
   static const double values_convolve_add_loop[] = { 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0 };

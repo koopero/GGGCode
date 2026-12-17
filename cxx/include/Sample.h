@@ -180,6 +180,14 @@ namespace ggg {
       Index dimIndex, Index dimension, Index length,
       const std::vector<String> &filter, const std::vector<String> &edges,
       const std::vector<typename T::Coordinate> &footprint,
+      bool pixelCoordinates );
+
+  template <class T>
+  inline std::vector<typename T::Number> sampleCombineAxisAt(
+      MatrixBaseT<T> *buffer, std::vector<typename T::Coordinate> &pos,
+      Index dimIndex, Index dimension, Index length,
+      const std::vector<String> &filter, const std::vector<String> &edges,
+      const std::vector<typename T::Coordinate> &footprint,
       bool pixelCoordinates ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
@@ -262,6 +270,24 @@ namespace ggg {
       sampA[i] = sampleWeighted( sampA[i], Coordinate( 1 ) - r.fraction )
         + sampleWeighted( sampB[i], r.fraction );
     return sampA;
+  }
+
+  // Each axis points `pos` at the texels it combines, then puts its own
+  // coordinate back: the next tap of an outer axis re-enters this axis and
+  // must see the original (fractional) centre, not the last texel index.
+  template <class T>
+  inline std::vector<typename T::Number> sampleCombineAxis(
+      MatrixBaseT<T> *buffer, std::vector<typename T::Coordinate> &pos,
+      Index dimIndex, Index dimension, Index length,
+      const std::vector<String> &filter, const std::vector<String> &edges,
+      const std::vector<typename T::Coordinate> &footprint,
+      bool pixelCoordinates ) {
+    const bool has = dimIndex >= 0 && dimIndex < (Index) pos.size();
+    const typename T::Coordinate saved = has ? pos[ (size_t) dimIndex ] : typename T::Coordinate( 0 );
+    std::vector<typename T::Number> out = sampleCombineAxisAt( buffer, pos, dimIndex, dimension,
+      length, filter, edges, footprint, pixelCoordinates );
+    if ( has ) pos[ (size_t) dimIndex ] = saved;
+    return out;
   }
 
   // Sample `buffer` at `position` with the per-axis `filter` op (linear/nearest

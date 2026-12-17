@@ -1144,8 +1144,9 @@ void test_flow_iteration() {
 }
 
 // Sample.h parity: values hand-verified against the TS Sample (ts/ggggx/Sample.ts).
-// Note the in-place pos-mutation quirk -- the second descent on an inner axis
-// reads the integer-rounded coordinate, so linear-center is 6.25, not 7.0.
+// Each axis restores its own coordinate after descending, so the second
+// descent on an inner axis reads the original fractional centre: bilinear at
+// the centre of a 3x3 [1..9] is 7 (an older in-place quirk gave 6.25).
 void test_sample() {
   // 1-D buffer [10,20,30] (normalized coords; val = pos * size).
   auto *line = new ggg::Matrix<float,false,ggg::FloatTraits>( {3} );
@@ -1164,12 +1165,12 @@ void test_sample() {
   // a point filter (linear/nearest) ignores the footprint and samples the centre
   TEST_ASSERT_EQUAL_FLOAT( 20, ggg::Sample( line, {0.5}, 0, {"nearest"}, {}, fp3 )[0] );
 
-  // 3x3 [1..9]: the in-place pos-mutation quirk => linear-center is 6.25, not 7.0.
+  // 3x3 [1..9]: normalized (0.5,0.5) is pixel (1.5,1.5), the mean of 5, 6, 8, 9.
   auto *src = new ggg::Matrix<float,false,ggg::FloatTraits>( {3,3} );
   src->allocate();
   src->write( {1,2,3,4,5,6,7,8,9} );
   TEST_ASSERT_EQUAL_FLOAT( 5,    ggg::Sample( src, {0.5,0.5}, 0, {"nearest"} )[0] );
-  TEST_ASSERT_EQUAL_FLOAT( 6.25, ggg::Sample( src, {0.5,0.5}, 0, {"linear"} )[0] );
+  TEST_ASSERT_EQUAL_FLOAT( 7,    ggg::Sample( src, {0.5,0.5}, 0, {"linear"} )[0] );
   // per-axis filter: linear on X, nearest on Y -> 5.5
   TEST_ASSERT_EQUAL_FLOAT( 5.5,  ggg::Sample( src, {0.5,0.5}, 0, {"linear","nearest"} )[0] );
 
@@ -1255,13 +1256,13 @@ void test_blit() {
   // minify, lerp with NO fold (1.5x box): footprint ignored, centre is just lerped
   m.run( "G20 R1 V0,0,0,0,0,0,0,0,0\n" );
   m.run( "G40 R0 W1 T\"box\" M0,4.5,0,4.5 E1\n" );
-  const float minLerp[9] = { 1, 2.5f, 3, 5.5f, 7.25f, 7.5f, 7, 8.5f, 9 };
+  const float minLerp[9] = { 1, 2.5f, 3, 5.5f, 7, 7.5f, 7, 8.5f, 9 };
   expect( minLerp );
 
   // minify, explicit mean fold (2x box) anti-aliases the footprint
   m.run( "G20 R1 V0,0,0,0,0,0,0,0,0\n" );
   m.run( "G40 R0 W1 T\"box\" M0,6,0,6 F2 E1\n" );
-  const float minMean[9] = { 1, 2.75f, 3, 5.5f, 7.25f, 7.5f, 7, 8.75f, 9 };
+  const float minMean[9] = { 1, 2.5f, 3, 5.5f, 7, 7.5f, 7, 8.5f, 9 };
   expect( minMean );
 
   // minify: separable per-axis fold F4,2 = max-pool X, mean-pool Y (hold edge E1)
