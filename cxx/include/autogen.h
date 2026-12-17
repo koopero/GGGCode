@@ -65,7 +65,8 @@ namespace ggg { enum class GGGFail : int {
   BadOperator = 7,
   BlitFailed = 8,
   LimitExceeded = 9,
-  LabelNotFound = 10
+  LabelNotFound = 10,
+  CommandFailed = 11
 }; };
 
 // Strings

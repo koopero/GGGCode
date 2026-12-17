@@ -71,6 +71,7 @@ namespace ggg {
   #if GGGTX_ENABLE
     { 10, "LabelNotFound", "" },
   #endif
+    { 11, "CommandFailed", "" },
   };
 
   constexpr EnumValueDescriptor EnumValues_MessageKind[] = {

@@ -260,7 +260,11 @@ export default class Machine extends EventEmitter  {
 
         const { callback, line } = item
         if ( callback ) {
-          callback()
+          try {
+            callback()
+          } catch ( error ) {
+            this.commandFailed( error )
+          }
           this.queuePointer++
           continue
         }
@@ -285,6 +289,11 @@ export default class Machine extends EventEmitter  {
           this.currentBlock = item.block
           try {
             await this.execLine( line )
+          } catch ( error ) {
+            // A hook that throws fails its own line, not the machine: without
+            // this the rejection escapes drainQueue, run() never settles and
+            // the host process dies on an unhandled rejection.
+            this.commandFailed( error )
           } finally {
             this.currentBlock = undefined
           }
@@ -294,6 +303,16 @@ export default class Machine extends EventEmitter  {
     } finally {
       this.draining = false
     }
+  }
+
+
+  // Report a command that threw: a CommandFailed terminator carrying the
+  // error's message (one line of it) as its comment, and a Fail event with the
+  // error itself for the host to log. The run goes on with the next line.
+  private commandFailed( error:unknown ) {
+    const message = error instanceof Error ? error.message : String( error )
+    this.emit( MachineEvents.Fail, error )
+    this.outputFail( GGGFail.CommandFailed, message.split( /\r?\n/ )[0] || undefined )
   }
 
 
