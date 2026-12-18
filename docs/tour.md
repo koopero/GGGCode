@@ -122,6 +122,18 @@ G10 R"values" P0 S3       ; -> 15, 25, 35
 → [op_add](cases.md#op_add). Also `sub`, `mult`, `min`, `max`, `neg`, `sqrt`
 ([operator](cases.md#operator)).
 
+`G` repeats the values until the box is full. G20 writes values as they arrive, so `G`
+must come before `V`. Values that come before it are written once:
+
+```ggg
+G30 L"row" S3
+G20 R"row" GK V5   ; -> 5, 5, 5
+G20 R"row" V7 GK   ; -> 7, 5, 5: G came too late
+```
+→ [matrix_write_repeat_fill](cases.md#matrix_write_repeat_fill),
+[matrix_write_repeat_after_value](cases.md#matrix_write_repeat_after_value). `G30` keeps its
+values until the end, so there `G` may come before or after `V`.
+
 ---
 
 ## 5. Blit — transform-copy

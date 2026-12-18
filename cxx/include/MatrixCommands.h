@@ -102,7 +102,7 @@ namespace ggg {
       addArg( Operator, "write operator (set/add/mult/...)", "",
         ArgumentKind::Enum, (Int) EnumGroupIndex::Operator );
       addArg( Value, "values to write", "comma-list:number;one-or-more", ArgumentKind::Number );
-      addArg( Repeat, "repeat values to size", "", ArgumentKind::Boolean );
+      addArg( Repeat, "repeat values to size; give G before V", "", ArgumentKind::Boolean );
     }
 
     void hookCommand() override {

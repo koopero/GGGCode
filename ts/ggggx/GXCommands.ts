@@ -130,7 +130,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           domain: OperatorDomain,
         },
         [GGG.Repeat]: {
-          description: "Repeat values to size.",
+          description: "Repeat values to size. Give G before V: values that come before it are written once.",
           kind: ArgumentKind.Boolean,
         }
       },

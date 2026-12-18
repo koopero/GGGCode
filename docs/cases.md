@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-353 cases across 46 tags.
+355 cases across 47 tags.
 
 ## Tags
 
@@ -33,7 +33,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [list](#list) (3)
 - [lists](#lists) (25)
 - [map](#map) (46)
-- [matrix](#matrix) (63)
+- [matrix](#matrix) (65)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
@@ -46,6 +46,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [references](#references) (53)
 - [region](#region) (8)
 - [registers](#registers) (1)
+- [repeat](#repeat) (2)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
@@ -4644,6 +4645,30 @@ G10 R"m"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_write_repeat_fill
+
+G repeats V until the box is full: GK V5 on the 3-long "kx" writes 5 to every cell.
+
+```
+G20 R"kx" GK V5
+G10 R"kx"
+```
+
+- values: `[5,5,5]`
+- needs: `ggggx`
+
+### matrix_write_repeat_after_value
+
+G20 writes values as they arrive, so G must come before V: in V5 GK the 5 is written once and the rest of the buffer is left alone.
+
+```
+G20 R"kx" V5 GK
+G10 R"kx"
+```
+
+- values: `[5,0,0]`
+- needs: `ggggx`
+
 ### matrix_write_read
 
 G20 writes values into the register; G10 reads them back.
@@ -7737,6 +7762,32 @@ T0
 
 - values: `[10,7,30,10,8,30]`
 - needs: `gggpx`, `gggtx`
+
+## repeat
+
+### matrix_write_repeat_fill
+
+G repeats V until the box is full: GK V5 on the 3-long "kx" writes 5 to every cell.
+
+```
+G20 R"kx" GK V5
+G10 R"kx"
+```
+
+- values: `[5,5,5]`
+- needs: `ggggx`
+
+### matrix_write_repeat_after_value
+
+G20 writes values as they arrive, so G must come before V: in V5 GK the 5 is written once and the rest of the buffer is left alone.
+
+```
+G20 R"kx" V5 GK
+G10 R"kx"
+```
+
+- values: `[5,0,0]`
+- needs: `ggggx`
 
 ## rotate
 
