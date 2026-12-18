@@ -1,0 +1,126 @@
+; speak.ggg -- a vowel-only formant speech synth on gggsx streams.
+;
+; Reads one-character phoneme codes from stdin and writes 8-bit unsigned mono
+; audio at 8000 Hz to stdout:
+;
+;   echo "a i u . o e" | ggg -a -p example/speak.ggg > speech.u8
+;   ffmpeg -f u8 -ar 8000 -ac 1 -i speech.u8 speech.wav
+;
+; Phonemes (vowels as in): a father, A cat, e bed, i see, I sit, o law,
+; O go, u boot, U but.  A space is a short pause, "." a long one, and any other
+; byte (newlines included) is skipped.
+;
+; How it sounds like a 1980s home-computer voice: each voice period starts a
+; glottal pulse; inside the period, three formant sines restart from phase 0
+; and decay together. That is a pulse-synced formant model, all vector ops:
+;
+;   g   = glottal phase in [0,1), one value per sample
+;   out = exp(-4 g) * sum_k A_k sin( 2 pi g F_k / f0 )
+;
+; One phoneme is synthesized per host poll (its frames fit maxQueue), and its
+; byte is drained only after its last frame, so the CLI keeps running until
+; the last phoneme has been heard.
+
+; --- phoneme table: 8 channels x 128 byte codes ----------------------------
+; channels: F1, F2, F3 (Hz), A1, A2, A3, f0 (Hz), duration (frames of 256)
+G30 L"tab" S8,128
+; formant centres are averages from the classic vowel-formant measurements
+G20 R"tab" P0,97  V730,1090,2440,0.50,0.30,0.12,118,6   ; a  father
+G20 R"tab" P0,65  V660,1720,2410,0.50,0.30,0.12,120,6   ; A  cat
+G20 R"tab" P0,101 V530,1840,2480,0.50,0.30,0.12,122,5   ; e  bed
+G20 R"tab" P0,105 V270,2290,3010,0.55,0.25,0.12,126,6   ; i  see
+G20 R"tab" P0,73  V390,1990,2550,0.50,0.28,0.12,124,4   ; I  sit
+G20 R"tab" P0,111 V570,840,2410,0.55,0.30,0.10,116,6   ; o  law
+G20 R"tab" P0,79  V450,800,2620,0.55,0.30,0.10,114,6   ; O  go
+G20 R"tab" P0,117 V300,870,2240,0.60,0.25,0.08,112,6   ; u  boot
+G20 R"tab" P0,85  V520,1190,2390,0.50,0.30,0.12,116,4   ; U  but
+G20 R"tab" P0,32  V500,1500,2500,0,0,0,110,3   ; space
+G20 R"tab" P0,46  V500,1500,2500,0,0,0,104,8   ; .
+
+; --- state -----------------------------------------------------------------
+G30 L"ch"  S1        ; the phoneme byte being spoken
+G30 L"ok"  S3        ; S25 status: ready, copied, ended
+G30 L"tgt" S8,1      ; target parameters, looked up from the table
+G30 L"cur" S8        ; current parameters, gliding toward tgt
+G20 R"cur" V500,1500,2500,0,0,0,110,0
+G30 L"d"   S8        ; glide step
+G30 L"rem" S1        ; frames left in this phoneme
+G30 L"ph"  S1        ; glottal phase carried from frame to frame
+G30 L"k"   S1        ; scratch scalar
+G30 L"fa"  S2        ; one formant's frequency and amplitude
+G30 L"g"   S256      ; glottal phase per sample
+G30 L"w"   S256      ; one formant
+G30 L"e"   S256      ; pulse envelope
+G30 L"out" S256      ; the frame
+
+S30 L"in"  M"stdin"  E"0G" S64
+S30 L"snd" M"stdout" E"0G" S256
+
+; --- one formant: out += A sin( g * 2 pi F / f0 ) ---------------------------
+; F and A come in "fa": references can't index with arithmetic ($cur[$it+3])
+; yet, so the frame copies each pair in before calling.
+T10 L"formant"
+  G20 R"k" V$fa[0]
+  G20 R"k" Q"div" V$cur[6]
+  G20 R"k" Q"mult" V6.283185
+  G20 R"w" V$g
+  G20 R"w" Q"mult" G1 V$k[0]
+  G20 R"w" Q"sin" G1 V0
+  G20 R"w" Q"mult" G1 V$fa[1]
+  G20 R"out" Q"add" V$w
+T0
+
+; --- one frame of 256 samples ---------------------------------------------
+T10 L"frame"
+  ; glide: cur += 0.35 (tgt - cur)
+  G20 R"d" V$tgt
+  G20 R"d" Q"sub" V$cur
+  G20 R"d" Q"mult" G1 V0.35
+  G20 R"cur" Q"add" V$d
+
+  ; glottal phase: g = frac( ph + n f0 / 8000 ), and carry the next ph
+  G20 R"k" V$cur[6]
+  G20 R"k" Q"div" V8000
+  G20 R"g" V0:255
+  G20 R"g" Q"mult" G1 V$k[0]
+  G20 R"g" Q"add" G1 V$ph[0]
+  G20 R"ph" V$g[255]
+  G20 R"ph" Q"add" V$k[0]
+  G20 R"ph" Q"mod" V1
+  G20 R"g" Q"mod" G1 V1
+
+  ; three formants, restarted at every pulse
+  G20 R"out" G1 V0
+  G20 R"fa" V$cur[0],$cur[3]
+  T11 R"formant"
+  G20 R"fa" V$cur[1],$cur[4]
+  T11 R"formant"
+  G20 R"fa" V$cur[2],$cur[5]
+  T11 R"formant"
+
+  ; pulse envelope exp(-4 g), then centre on 128
+  G20 R"e" V$g
+  G20 R"e" Q"mult" G1 V-4
+  G20 R"e" Q"exp" G1 V0
+  G20 R"out" Q"mult" V$e
+  G20 R"out" Q"mult" G1 V110
+  G20 R"out" Q"add" G1 V128
+  S20 R"snd" V$out
+T0
+
+; --- one phoneme per poll --------------------------------------------------
+T10 L"speak"
+  S25 R"in" W"ch" H"ok"
+  T9 A$ok[0]
+    G42 R"ch" W"tgt" M"tab" D1 F1
+    G20 R"rem" V$tgt[7]
+    T20 L"top"
+    T21 R"done" N$rem[0]
+      T11 R"frame"
+      G20 R"rem" Q"sub" V1
+    T21 R"top"
+    T20 L"done"
+    S15 R"in" S1
+  T0
+T0
+T12 R"speak" S0

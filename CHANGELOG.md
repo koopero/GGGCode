@@ -47,6 +47,10 @@
   stream's description -- available, capacity, ended, rate -- into a buffer,
   the program-facing twin of `S1`. The rate is descriptive metadata (values
   per second, 0 when unset) that survives resets until a new `J` replaces it.
+- `example/speak.ggg`: a vowel-only formant speech synth on streams --
+  `echo "a i u . o e" | ggg -a -p example/speak.ggg > speech.u8`. The
+  example-file test runs it like the CLI's `--pipe`, feeding the phrase and
+  draining the sink as the CLI does.
 - Cases can list each response in order (`statuses:`) and feed host data
   into streams (`pushes:`), in both harnesses.
 
