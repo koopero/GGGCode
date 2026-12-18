@@ -24,6 +24,9 @@ namespace ggg {
     Index head = 0;
     Index available = 0;
     bool ended = false;
+    // S30 J: the stream's rate in values per second, 0 when unset. Descriptive
+    // metadata only: it never changes what a stream holds or how it moves.
+    Number rate = Number( 0 );
     // E: the hex-list letter (0 for decimal) when given; otherwise the
     // storage's encoding applies.
     Char encoding = 0;

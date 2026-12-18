@@ -42,6 +42,9 @@ export enum GGG {
   Target = "W",
   Transform = "M",
   Status = "H",
+  // gggsx: a stream's rate in values per second (S30 J, reported by S8). J is
+  // free as an arg glyph -- it appears only as the 0J hex-list value prefix.
+  Rate = "J",
 }
 
 export type EncodingName = string
@@ -257,12 +260,14 @@ type HookCallback = ( arg:HookArgs ) => Promise<any> | CommandDecision | void
 export type Commands = { [key:string]:Command }
 export enum CommandConvention {
   List = 1,
+  Describe = 8,
   Init = 30,
   Write = 20,
   Read = 10,
   ReadResponse = -CommandConvention.Read,
   ListResponse = -CommandConvention.List,
-  Output = 15,
+  // 15 was `Output`, which nothing used; gggsx's drain took the number.
+  Drain = 15,
   Watch = 25,
   Blit = 40,
   Convolve = 41,

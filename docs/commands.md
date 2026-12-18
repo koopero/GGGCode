@@ -145,7 +145,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +113 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +117 more
 
 ### G13
 
@@ -213,7 +213,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), [matrix_init_storage_change](cases.md#matrix_init_storage_change), [matrix_init_index_gap](cases.md#matrix_init_index_gap), +24 more
+Examples: [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), [matrix_init_storage_change](cases.md#matrix_init_storage_change), [matrix_init_index_gap](cases.md#matrix_init_index_gap), +29 more
 
 ### G40
 
@@ -495,7 +495,7 @@ Responses:
 - `S20` — Replayable stream push.
 - `OK` — Stream read successfully.
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +16 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +17 more
 
 ### S15
 
@@ -522,7 +522,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | values to append, in order |
 | `G` | `number` |  |  | end the stream after these values |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +21 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +24 more
 
 ### S25
 
@@ -552,9 +552,23 @@ Arguments:
 | `S` | `number` |  |  | capacity in values (default and maximum: limits.maxStream) |
 | `T` | `enum` | `ggggx.storage` |  | storage type, as for G30 |
 | `E` | `enum` | `ggggx.encoding` |  | encoding for a host binding (default from the storage type) |
+| `J` | `number` |  |  | rate in values per second for S8 to report (0: unset) |
 | `M` | `string` |  |  | host source or sink to bind |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +30 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +36 more
+
+### S8
+
+Write a stream's description into a buffer; never consumes
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `W` | `reference` | `ggggx.register` |  | buffer to fill: available, capacity, ended, rate (as many cells as it has) |
+
+Examples: [stream_describe](cases.md#stream_describe), [stream_describe_unset_rate](cases.md#stream_describe_unset_rate), [stream_describe_small_buffer](cases.md#stream_describe_small_buffer), [stream_describe_does_not_consume](cases.md#stream_describe_does_not_consume), [stream_describe_rate_survives_reset](cases.md#stream_describe_rate_survives_reset), [stream_describe_missing_stream](cases.md#stream_describe_missing_stream), [stream_describe_missing_buffer](cases.md#stream_describe_missing_buffer)
 
 ## Responses & failures
 

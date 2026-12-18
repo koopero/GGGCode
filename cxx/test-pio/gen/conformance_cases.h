@@ -286,6 +286,11 @@ namespace ggg_conformance {
   static const double values_stream_peek_does_not_consume[] = { 1.0, 2.0, 3.0 };
   static const double values_stream_peek_small_status[] = { 1.0 };
   static const double values_stream_peek_ended[] = { 0.0, 2.0, 1.0 };
+  static const double values_stream_describe[] = { 2.0, 4.0, 1.0, 8000.0 };
+  static const double values_stream_describe_unset_rate[] = { 0.0, 4.0, 0.0, 0.0 };
+  static const double values_stream_describe_small_buffer[] = { 3.0, 4.0 };
+  static const double values_stream_describe_does_not_consume[] = { 1.0, 2.0, 3.0 };
+  static const double values_stream_describe_rate_survives_reset[] = { 0.0, 4.0, 0.0, 8000.0, 0.0, 4.0, 0.0, 16000.0 };
   static const double values_stream_rechunk_rows[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 };
   static const double values_stream_sliding_window[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0 };
   static const double values_stream_flush_partial[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
@@ -718,6 +723,11 @@ namespace ggg_conformance {
     { "stream_peek_does_not_consume", "G30 L\"w\" S2\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS25 R\"s\" W\"w\"\nS10 R\"s\"\n", "OK", 20u, values_stream_peek_does_not_consume, 3, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_peek_small_status", "G30 L\"w\" S2\nG30 L\"ok\" S1\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"ok\"\n", "OK", 20u, values_stream_peek_small_status, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_peek_ended", "G30 L\"w\" S3\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2 G1\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"ok\"\n", "OK", 20u, values_stream_peek_ended, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe", "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS20 R\"s\" V1,2 G1\nS8 R\"s\" W\"d\"\nG10 R\"d\"\n", "OK", 20u, values_stream_describe, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_unset_rate", "G30 L\"d\" S4\nS30 L\"s\" S4\nS8 R\"s\" W\"d\"\nG10 R\"d\"\n", "OK", 20u, values_stream_describe_unset_rate, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_small_buffer", "G30 L\"d\" S2\nS30 L\"s\" S4 J100\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nG10 R\"d\"\n", "OK", 20u, values_stream_describe_small_buffer, 2, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_does_not_consume", "G30 L\"d\" S4\nS30 L\"s\" S4\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nS10 R\"s\"\n", "OK", 20u, values_stream_describe_does_not_consume, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_rate_survives_reset", "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS30 L\"s\"\nS8 R\"s\" W\"d\"\nG10 R\"d\"\nS30 L\"s\" J16000\nS8 R\"s\" W\"d\"\nG10 R\"d\"\n", "OK", 20u, values_stream_describe_rate_survives_reset, 8, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_rechunk_rows", "G30 L\"row\" S4\nG30 L\"ok\" S3\nS30 L\"s\" S16\nT10 L\"drain\"\n  T20 L\"top\"\n  S25 R\"s\" W\"row\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$row\n    S15 R\"s\" S4\n  T0\n  T21 R\"top\" A$ok[0]\nT0\nS20 R\"s\" V1,2,3\nT11 R\"drain\"\nS20 R\"s\" V4,5,6,7,8\nT11 R\"drain\"\n", "OK", 23u, values_stream_rechunk_rows, 8, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_sliding_window", "G30 L\"w\" S2,3\nG30 L\"ok\" S3\nS30 L\"s\" S16\nT10 L\"slide\"\n  T20 L\"top\"\n  S25 R\"s\" W\"w\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$w\n    S15 R\"s\" S2\n  T0\n  T21 R\"top\" A$ok[0]\nT0\nS20 R\"s\" V1,2,3,4,5,6,7,8\nT11 R\"slide\"\n", "OK", 23u, values_stream_sliding_window, 12, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_flush_partial", "G30 L\"w\" S2\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3,4,5 G1\nT10 L\"drain\"\n  T20 L\"top\"\n  S25 R\"s\" W\"w\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$w\n    S15 R\"s\" S2\n  T0\n  T21 R\"top\" A$ok[0]\n  T9 A$ok[2]\n    T9 A$ok[1]\n      P10 V$w[0>$ok[1]]\n      S15 R\"s\"\n    T0\n  T0\nT0\nT11 R\"drain\"\n", "OK", 23u, values_stream_flush_partial, 5, nullptr, false, nullptr, 0, nullptr, 0 },
@@ -727,6 +737,8 @@ namespace ggg_conformance {
     { "stream_overflow_atomic", "S30 L\"s\" S4\nS20 R\"s\" V1,2,3\nS20 R\"s\" V4,5\nS10 R\"s\"\n", "OK,OK,OZ,OK", 16u, values_stream_overflow_atomic, 3, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_push_after_end", "S30 L\"s\" S4\nS20 R\"s\" V1 G1\nS20 R\"s\" V2\nS10 R\"s\"\n", "OK,OK,OZ,OK", 16u, values_stream_push_after_end, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_peek_missing_window", "S30 L\"s\" S4\nS25 R\"s\" W\"nope\"\n", "OK,OZ", 20u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_missing_stream", "S8 R\"nope\"\n", "OZ", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_describe_missing_buffer", "S30 L\"s\" S4\nS8 R\"s\" W\"nope\"\n", "OK,OZ", 20u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_source_raw_bytes", "S30 L\"in\" M\"input\" E\"0G\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1\n", "OK", 18u, values_stream_source_raw_bytes, 3, nullptr, false, polls_stream_source_raw_bytes, 1, pushes_stream_source_raw_bytes, 1 },
     { "stream_source_raw_nibbles", "S30 L\"in\" M\"input\" E\"0I\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1\n", "OK", 18u, values_stream_source_raw_nibbles, 2, nullptr, false, polls_stream_source_raw_nibbles, 1, pushes_stream_source_raw_nibbles, 1 },
     { "stream_source_normalized", "S30 L\"h\" M\"wide\" E\"0H\" S16\nS30 L\"j\" M\"narrow\" E\"0J\" S16\nT10 L\"show\"\n  S10 R\"h\"\n  S10 R\"j\"\nT0\nT12 R\"show\" S0 G1\n", "OK", 18u, values_stream_source_normalized, 4, nullptr, false, polls_stream_source_normalized, 1, pushes_stream_source_normalized, 2 },

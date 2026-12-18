@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-392 cases across 50 tags.
+399 cases across 51 tags.
 
 ## Tags
 
@@ -19,10 +19,11 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (18)
+- [describe](#describe) (7)
 - [edge](#edge) (6)
 - [encoding](#encoding) (7)
 - [enum](#enum) (4)
-- [failure](#failure) (37)
+- [failure](#failure) (39)
 - [flip](#flip) (3)
 - [flow](#flow) (42)
 - [hex](#hex) (26)
@@ -54,7 +55,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (4)
-- [stream](#stream) (39)
+- [stream](#stream) (46)
 - [strings](#strings) (6)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -1481,6 +1482,110 @@ P10 V1.2.3
 - values: `[1.2,0.3]`
 - needs: `gggpx`
 
+## describe
+
+### stream_describe
+
+S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate.
+
+```
+G30 L"d" S4
+S30 L"s" S4 J8000
+S20 R"s" V1,2 G1
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[2,4,1,8000]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_unset_rate
+
+A stream with no J reports rate 0.
+
+```
+G30 L"d" S4
+S30 L"s" S4
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[0,4,0,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_small_buffer
+
+S8 writes only as many cells as the buffer has: two cells hold available and capacity.
+
+```
+G30 L"d" S2
+S30 L"s" S4 J100
+S20 R"s" V1,2,3
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[3,4]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_does_not_consume
+
+Describing leaves the stream as it was.
+
+```
+G30 L"d" S4
+S30 L"s" S4
+S20 R"s" V1,2,3
+S8 R"s" W"d"
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_rate_survives_reset
+
+A reset keeps the rate unless S30 gives a new J; a new J replaces it.
+
+```
+G30 L"d" S4
+S30 L"s" S4 J8000
+S30 L"s"
+S8 R"s" W"d"
+G10 R"d"
+S30 L"s" J16000
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[0,4,0,8000,0,4,0,16000]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_missing_stream
+
+S8 with an R that names no stream fails with StreamNotFound (F12).
+
+```
+S8 R"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_describe_missing_buffer
+
+S8 with a W that names no buffer fails with BufferNotFound (F5).
+
+```
+S30 L"s" S4
+S8 R"s" W"nope"
+```
+
+- values: `[]`
+- status: `OK,OZ`
+- needs: `ggggx`, `gggsx`
+
 ## edge
 
 ### map_edge_hold_default
@@ -2141,6 +2246,31 @@ S25 with a window that names no buffer fails with BufferNotFound (F5).
 ```
 S30 L"s" S4
 S25 R"s" W"nope"
+```
+
+- values: `[]`
+- status: `OK,OZ`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_missing_stream
+
+S8 with an R that names no stream fails with StreamNotFound (F12).
+
+```
+S8 R"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_describe_missing_buffer
+
+S8 with a W that names no buffer fails with BufferNotFound (F5).
+
+```
+S30 L"s" S4
+S8 R"s" W"nope"
 ```
 
 - values: `[]`
@@ -8822,6 +8952,83 @@ G10 R"ok"
 - values: `[0,2,1]`
 - needs: `ggggx`, `gggsx`
 
+### stream_describe
+
+S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate.
+
+```
+G30 L"d" S4
+S30 L"s" S4 J8000
+S20 R"s" V1,2 G1
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[2,4,1,8000]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_unset_rate
+
+A stream with no J reports rate 0.
+
+```
+G30 L"d" S4
+S30 L"s" S4
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[0,4,0,0]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_small_buffer
+
+S8 writes only as many cells as the buffer has: two cells hold available and capacity.
+
+```
+G30 L"d" S2
+S30 L"s" S4 J100
+S20 R"s" V1,2,3
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[3,4]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_does_not_consume
+
+Describing leaves the stream as it was.
+
+```
+G30 L"d" S4
+S30 L"s" S4
+S20 R"s" V1,2,3
+S8 R"s" W"d"
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_rate_survives_reset
+
+A reset keeps the rate unless S30 gives a new J; a new J replaces it.
+
+```
+G30 L"d" S4
+S30 L"s" S4 J8000
+S30 L"s"
+S8 R"s" W"d"
+G10 R"d"
+S30 L"s" J16000
+S8 R"s" W"d"
+G10 R"d"
+```
+
+- values: `[0,4,0,8000,0,4,0,16000]`
+- needs: `ggggx`, `gggsx`
+
 ### stream_rechunk_rows
 
 Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting.
@@ -8985,6 +9192,31 @@ S25 with a window that names no buffer fails with BufferNotFound (F5).
 ```
 S30 L"s" S4
 S25 R"s" W"nope"
+```
+
+- values: `[]`
+- status: `OK,OZ`
+- needs: `ggggx`, `gggsx`
+
+### stream_describe_missing_stream
+
+S8 with an R that names no stream fails with StreamNotFound (F12).
+
+```
+S8 R"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_describe_missing_buffer
+
+S8 with a W that names no buffer fails with BufferNotFound (F5).
+
+```
+S30 L"s" S4
+S8 R"s" W"nope"
 ```
 
 - values: `[]`

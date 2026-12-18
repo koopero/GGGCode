@@ -57,6 +57,7 @@ A stream has:
 | capacity | most values it can hold, fixed when it is opened |
 | available | values currently held |
 | ended | no more values will arrive; set by `S20 G1` or the host |
+| rate | values per second it carries, 0 when unset (`S30 J`); descriptive only |
 | storage | how values are stored (`ggggx.storage`), as for `G30` |
 | encoding | how host bytes map to values (`ggggx.encoding`) |
 | binding | optional host source or sink name |
@@ -66,15 +67,17 @@ A stream has:
 | command | name | mirrors | summary |
 | --- | --- | --- | --- |
 | `S1` | List | `G1` | List streams. |
+| `S8` | Describe | — | Write a stream's description into a buffer. |
 | `S10` | Read | `G10` | Emit the stream's contents as a replayable `S20`, without consuming. |
 | `S15` | Drain | — | Remove values from the head. |
 | `S20` | Push | `G20` | Append values at the tail. |
 | `S25` | Peek | `G25` | Copy the head into a buffer and write a status. |
 | `S30` | Open | `G30` | Create or reset a stream. |
 
-`S15` keeps the number from the original sketch. The shared
-`CommandConvention` table names 15 `Output`; if drain should stay at 15, that
-entry needs a second meaning or gggsx defines its own number.
+`S15` keeps the number from the original sketch, and the convention now says
+so: the shared `CommandConvention` table names 15 `Drain` (its old `Output`
+entry, which nothing used) and 8 `Describe`, so `S8` and `S15` cite the shared
+table like the rest of gggsx.
 
 ### S30 — open
 
@@ -85,12 +88,18 @@ entry needs a second meaning or gggsx defines its own number.
 | `S` | number | capacity in values (default `limits.maxStream`, 256) |
 | `T` | enum `ggggx.storage` | storage type (default unbounded numbers) |
 | `E` | enum `ggggx.encoding` | encoding for a host binding (default from `T`) |
+| `J` | number | rate in values per second for `S8` to report (0: unset) |
 | `M` | string | host source or sink to bind (see [Host binding](#host-binding)) |
 
 - `S30 L"s"` with no `R` selects by the name being assigned, as `T10` does, so
   running it twice resets the same stream rather than making two.
 - Opening a stream that exists empties it and clears **ended**. Capacity,
-  storage and encoding change only if given.
+  storage, encoding and rate change only if given: a reset keeps the rate
+  until a new `J` replaces it.
+- The rate is descriptive: it never changes what the stream holds or how it
+  moves, and a host that knows the device's real rate can report the same
+  number a program declares. A fixed-point machine ([C++](cxx.md)) holds
+  numbers to `32767.99998`, so a rate above that reads as infinity there.
 - A capacity above `limits.maxStream` fails with `LimitExceeded` (`F9`)
   and, as for a `G30` that is too large, stops the run.
 - `M` binds the stream to a source or sink the host offers; see
@@ -138,6 +147,33 @@ entry needs a second meaning or gggsx defines its own number.
   operators; it is the value `T9 A` and `T21 A` test.
 - Never consumes. A missing stream fails with `StreamNotFound` (`F12`); a
   missing window or status buffer fails with `BufferNotFound` (`F5`).
+
+### S8 — describe
+
+| arg | kind | meaning |
+| --- | --- | --- |
+| `R` | reference | stream (index or name) |
+| `W` | reference | buffer to fill (index or name) |
+
+Writes the stream's description into the buffer's flat cells from 0, as many
+as the buffer has:
+
+| cell | value |
+| --- | --- |
+| `$d[0]` | **available**: values currently held |
+| `$d[1]` | **capacity**: most values it can hold |
+| `$d[2]` | **ended**: 1 if the stream has ended, else 0 |
+| `$d[3]` | **rate**: values per second from `S30 J`, 0 when unset |
+
+**ended** is computed here because the language has no comparisons; **rate**
+is reported as declared. The name is not a cell -- strings in cells would make
+the layout variable-length, and names stay in `R`, `L` and `S1`. `S8` is the
+program-facing twin of `S1`: the same facts, in cells a `T9` can test instead
+of comment lines a human reads. Never consumes; a missing stream fails with
+`StreamNotFound` (`F12`), a missing buffer with `BufferNotFound` (`F5`).
+
+The letter `J` is free across the language -- it appears only as the `0J`
+hex-list prefix, never as an arg glyph -- as any free letter would.
 
 ### S15 — drain
 
@@ -329,10 +365,10 @@ instead of one `status`. Both engines' harnesses accept it.
 
 ## Open questions
 
-- **Number for drain:** keep `S15` (convention calls 15 `Output`) or pick
-  another.
 - **Status letter:** `H` is free across ggggx and reads as nothing else; any
   free letter works.
+- **Derived cells for `S8`:** `free` (0 when ended) or a ready-style cell, if
+  a case needs them; the language has no arithmetic to derive them.
 - **Ending with `G`:** `S20 G1` reuses `G` as a boolean the way `G20` does for
   repeat. A separate command would also work.
 - **Multi-axis windows:** `S25` fills a window in flat order, so a 16×16

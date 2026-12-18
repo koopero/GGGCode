@@ -1,8 +1,10 @@
 # Streams (gggsx): first-in, first-out queues of values. S30 opens, S20 pushes,
-# S10 reads back, S25 peeks into a buffer with a status, S15 drains. Reading
-# never consumes; only S15 removes values. See docs/gggsx.md.
+# S8 describes into a buffer, S10 reads back, S25 peeks into a buffer with a
+# status, S15 drains. Reading never consumes; only S15 removes values. See
+# docs/gggsx.md.
 #
-# C++ has no gggsx yet, so every case here is C++-excluded by its `needs`.
+# Both engines run every case here: C++ carries gggsx behind GGGSX_ENABLE,
+# which follows GGGGX_ENABLE.
 
 # --- push, read, drain ------------------------------------------------------
 
@@ -272,6 +274,70 @@
     G10 R"ok"
   values: [ 0, 2, 1 ]
 
+# --- describe -----------------------------------------------------------------
+
+- name: stream_describe
+  description: "S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4 J8000
+    S20 R"s" V1,2 G1
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 2, 4, 1, 8000 ]
+
+- name: stream_describe_unset_rate
+  description: "A stream with no J reports rate 0."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 0, 4, 0, 0 ]
+
+- name: stream_describe_small_buffer
+  description: "S8 writes only as many cells as the buffer has: two cells hold available and capacity."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S2
+    S30 L"s" S4 J100
+    S20 R"s" V1,2,3
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 3, 4 ]
+
+- name: stream_describe_does_not_consume
+  description: "Describing leaves the stream as it was."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4
+    S20 R"s" V1,2,3
+    S8 R"s" W"d"
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+
+- name: stream_describe_rate_survives_reset
+  description: "A reset keeps the rate unless S30 gives a new J; a new J replaces it."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4 J8000
+    S30 L"s"
+    S8 R"s" W"d"
+    G10 R"d"
+    S30 L"s" J16000
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 0, 4, 0, 8000, 0, 4, 0, 16000 ]
+
 # --- patterns ---------------------------------------------------------------
 
 - name: stream_rechunk_rows
@@ -414,6 +480,24 @@
   program: |
     S30 L"s" S4
     S25 R"s" W"nope"
+  values: []
+  statuses: [ OK, OZ ]
+
+- name: stream_describe_missing_stream
+  description: "S8 with an R that names no stream fails with StreamNotFound (F12)."
+  needs: [ gggsx ]
+  tags: [ stream, describe, failure ]
+  program: 'S8 R"nope"'
+  status: "OZ"
+  values: []
+
+- name: stream_describe_missing_buffer
+  description: "S8 with a W that names no buffer fails with BufferNotFound (F5)."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe, failure ]
+  program: |
+    S30 L"s" S4
+    S8 R"s" W"nope"
   values: []
   statuses: [ OK, OZ ]
 

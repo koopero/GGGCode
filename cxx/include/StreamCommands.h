@@ -13,8 +13,8 @@ namespace ggg {
 
   //
   // gggsx -- stream commands (docs/gggsx.md; mirrors ts/gggsx/gggsxCommands.ts).
-  // Numbers mirror ggggx: S1 list, S10 read, S20 push, S25 peek, S30 open;
-  // S15 drains.
+  // Numbers follow the shared CommandConvention: S1 list, S8 describe, S10
+  // read, S15 drain, S20 push, S25 peek, S30 open.
   //
   // Reading never consumes: S10 and S25 copy from the head and leave the
   // stream as it was, and only S15 removes values. S25 reports what it found
@@ -386,6 +386,8 @@ namespace ggg {
     bool badStorage = false;
     Char encoding = 0;
     bool hasEncoding = false;
+    typename T::Number rate = typename T::Number( 0 );
+    bool hasRate = false;
     String binding;
     bool hasBinding = false;
   public:
@@ -399,6 +401,7 @@ namespace ggg {
       addArg( Storage, "storage type, as for G30", "", ArgumentKind::Enum, (Int) EnumGroupIndex::Storage );
       addArg( Encoding, "encoding for a host binding (default from the storage type)", "", ArgumentKind::Enum,
         (Int) EnumGroupIndex::Encoding );
+      addArg( Rate, "rate in values per second for S8 to report (0: unset)", "", ArgumentKind::Number );
       addArg( Transform, "host source or sink to bind", "", ArgumentKind::String );
     }
 
@@ -407,6 +410,7 @@ namespace ggg {
       capacity = 0; hasCapacity = false;
       storage = nullptr; badStorage = false;
       encoding = 0; hasEncoding = false;
+      rate = typename T::Number( 0 ); hasRate = false;
       binding.clear(); hasBinding = false;
       okay = 1;
     }
@@ -420,6 +424,7 @@ namespace ggg {
           encoding = matrixEncodingLetter( ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
           hasEncoding = true;
           break;
+        case Rate: rate = number; hasRate = true; break;
         default: break;
       }
     }
@@ -495,6 +500,8 @@ namespace ggg {
       }
 
       if ( hasEncoding ) { stream->encoding = encoding; stream->hasEncoding = true; }
+      // A rate describes the stream, so it survives resets until a new J replaces it.
+      if ( hasRate ) stream->rate = rate;
       if ( hasBinding ) bindStream( machine, binding, stream );
       machine->outputOK();
     }
@@ -640,6 +647,63 @@ namespace ggg {
     }
   };
   using StreamPeek = StreamPeekT<>;
+
+  // --- S8 describe ----------------------------------------------------------------
+
+  template <class T = DefaultTraits>
+  class StreamDescribeT : public CommandTypeT<T> {
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::okay;  using Base::name;
+    using Base::describe; using Base::addArg;
+    using Number = typename T::Number;
+
+    StreamRef ref, target;
+  public:
+    StreamDescribeT() {
+      name = "S8";
+      describe( "Write a stream's description into a buffer; never consumes" );
+      addArg( Register, "stream (index or name)", "", ArgumentKind::Reference,
+        (Int) EnumGroupIndex::StreamRegister );
+      addArg( Target, "buffer to fill: available, capacity, ended, rate (as many cells as it has)", "", ArgumentKind::Reference,
+        (Int) EnumGroupIndex::MatrixRegister );
+    }
+
+    void hookCommand() override { ref.clear(); target.clear(); okay = 1; }
+
+    void hookNumber() override {
+      switch ( code ) {
+        case Register: ref.setIndex( (Index) number ); break;
+        case Target: target.setIndex( (Index) number ); break;
+        default: break;
+      }
+    }
+
+    void hookString() override {
+      switch ( code ) {
+        case Register: ref.setName( string ); break;
+        case Target: target.setName( string ); break;
+        default: break;
+      }
+    }
+
+    void hookFinish() override {
+      StreamT<T> *stream = findStream( machine, ref );
+      if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
+      MatrixBaseT<T> *buf = findStreamMatrix( machine, target );
+      if ( !buf ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
+      // ended is computed here because the language has no comparisons; the
+      // rate is reported as S30 J declared it, 0 when unset.
+      const Number report[4] = {
+        Number( (int) stream->available ), Number( (int) stream->capacity() ),
+        Number( stream->ended ? 1 : 0 ), stream->rate,
+      };
+      const Index n = buf->sizeScalar() < 4 ? buf->sizeScalar() : 4;
+      for ( Index i = 0; i < n; i++ ) buf->writeScalarFloat( report[i], i );
+      machine->outputOK();
+    }
+  };
+  using StreamDescribe = StreamDescribeT<>;
 
   // --- S15 drain ---------------------------------------------------------------
 

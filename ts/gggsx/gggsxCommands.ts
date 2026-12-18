@@ -7,8 +7,9 @@ import { Stream, TStream, StreamRegisterDomain } from "./Stream"
 import { bindStream, notifyStreamPush, offeredStream } from "./StreamHost"
 
 //
-// gggsx -- stream commands (docs/gggsx.md). Numbers mirror ggggx: S1 list,
-// S10 read, S20 push, S25 peek, S30 open; S15 drains.
+// gggsx -- stream commands (docs/gggsx.md). Numbers follow the shared
+// CommandConvention: S1 list, S8 describe, S10 read, S15 drain, S20 push,
+// S25 peek, S30 open.
 //
 // Reading never consumes: S10 and S25 copy from the head and leave the stream
 // as it was, and only S15 removes values. S25 reports what it found in a status
@@ -27,8 +28,9 @@ const gggsxPrefix = "S"
 export enum gggsxCodes {
   List = `${gggsxPrefix}${CC.List}`,
   ListResponse = `${gggsxPrefix}${CC.ListResponse}`,
+  Describe = `${gggsxPrefix}${CC.Describe}`,
   Read = `${gggsxPrefix}${CC.Read}`,
-  Drain = `${gggsxPrefix}15`,
+  Drain = `${gggsxPrefix}${CC.Drain}`,
   Push = `${gggsxPrefix}${CC.Write}`,
   Peek = `${gggsxPrefix}${CC.Watch}`,
   Open = `${gggsxPrefix}${CC.Init}`,
@@ -63,6 +65,7 @@ const OpenCommand : Command = {
     [GGG.Size]: { description: "capacity in values (default and maximum: limits.maxStream)", type: ArgType.Number },
     [GGG.Storage]: { description: "storage type, as for G30", domain: StorageDomain },
     [GGG.Encoding]: { description: "encoding for a host binding (default from the storage type)", domain: EncodingDomain },
+    [GGG.Rate]: { description: "rate in values per second for S8 to report (0: unset)", type: ArgType.Number },
     [GGG.Transform]: { description: "host source or sink to bind", type: ArgType.String },
   },
   [Hooks.Command]: ( { state } ) => {
@@ -71,6 +74,7 @@ const OpenCommand : Command = {
     state.capacity = undefined
     state.storage = undefined
     state.encoding = undefined
+    state.rate = undefined
     state.binding = undefined
   },
   [Hooks.Value]: ( { state, code, value } ) => {
@@ -80,6 +84,7 @@ const OpenCommand : Command = {
       case GGG.Size: if ( isNumber( value ) ) state.capacity = Math.max( 0, toInt( value ) ); break
       case GGG.Storage: state.storage = value; break
       case GGG.Encoding: state.encoding = ggggxEncodingOptions.get( value as string ); break
+      case GGG.Rate: if ( isNumber( value ) ) state.rate = Math.max( 0, value ); break
       case GGG.Transform: if ( isString( value ) ) state.binding = value; break
     }
   },
@@ -117,6 +122,8 @@ const OpenCommand : Command = {
     }
 
     if ( state.encoding ) stream.encoding = state.encoding.encoding
+    // A rate describes the stream, so it survives resets until a new J replaces it.
+    if ( state.rate !== undefined ) stream.rate = state.rate
     if ( state.binding !== undefined ) bindStream( machine, state.binding, stream )
     machine.outputOk()
   },
@@ -192,6 +199,38 @@ const PeekCommand : Command = {
       const report = [ values.length === window.size ? 1 : 0, values.length, stream.ended ? 1 : 0 ]
       status.write( report.slice( 0, status.size ), 0 )
     }
+    machine.outputOk()
+  },
+}
+
+// --- S8 describe -----------------------------------------------------------------
+
+const DescribeCommand : Command = {
+  description: "Write a stream's description into a buffer; never consumes",
+  args: {
+    [GGG.Register]: { description: "stream (index or name)", domain: StreamRegisterDomain },
+    [GGG.Target]: { description: "buffer to fill: available, capacity, ended, rate (as many cells as it has)", domain: MatrixRegisterDomain },
+  },
+  [Hooks.Command]: ( { state } ) => {
+    state.ref = undefined
+    state.target = undefined
+  },
+  [Hooks.Value]: ( { state, code, value } ) => {
+    switch ( code ) {
+      case GGG.Register: state.ref = refFrom( value ); break
+      case GGG.Target: state.target = refFrom( value ); break
+    }
+  },
+  [Hooks.End]: ( { machine, state } ) => {
+    const stream = findStream( machine, state.ref )
+    if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
+    const target = findMatrix( machine, state.target )
+    if ( !target ) return machine.outputFail( GGGFail.BufferNotFound )
+    // ended is computed here because the language has no comparisons; the rate
+    // is reported as S30 J declared it, 0 when unset.
+    const report = [ stream.available, stream.capacity, stream.ended ? 1 : 0, stream.rate ]
+    const cells = report.slice( 0, target.size )
+    if ( cells.length ) target.write( cells, 0 )
     machine.outputOk()
   },
 }
@@ -290,6 +329,7 @@ const ListCommand : Command = {
 
 export const gggsxCommands : Commands = {
   [gggsxCodes.List]: ListCommand,
+  [gggsxCodes.Describe]: DescribeCommand,
   [gggsxCodes.Read]: ReadCommand,
   [gggsxCodes.Drain]: DrainCommand,
   [gggsxCodes.Push]: PushCommand,

@@ -37,6 +37,9 @@ export class Stream {
   head:number = 0
   available:number = 0
   ended:boolean = false
+  // S30 J: the stream's rate in values per second, 0 when unset. Descriptive
+  // metadata only: it never changes what a stream holds or how it moves.
+  rate:number = 0
   encoding:string = ""
   // Host binding (StreamHost.ts): the offered name this stream is bound to,
   // and decimal-source input still waiting for a delimiter.

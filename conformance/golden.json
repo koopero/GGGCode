@@ -7311,6 +7311,122 @@
     "expected": "OK\nOK\nOK\nOK\nOK\nG20 R15 P0 V0,2,1\nOK"
   },
   {
+    "name": "stream_describe",
+    "description": "S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS20 R\"s\" V1,2 G1\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      2,
+      4,
+      1,
+      8000
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V2,4,1,8000\nOK"
+  },
+  {
+    "name": "stream_describe_unset_rate",
+    "description": "A stream with no J reports rate 0.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      0,
+      4,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V0,4,0,0\nOK"
+  },
+  {
+    "name": "stream_describe_small_buffer",
+    "description": "S8 writes only as many cells as the buffer has: two cells hold available and capacity.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S2\nS30 L\"s\" S4 J100\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V3,4\nOK"
+  },
+  {
+    "name": "stream_describe_does_not_consume",
+    "description": "Describing leaves the stream as it was.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_describe_rate_survives_reset",
+    "description": "A reset keeps the rate unless S30 gives a new J; a new J replaces it.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS30 L\"s\"\nS8 R\"s\" W\"d\"\nG10 R\"d\"\nS30 L\"s\" J16000\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      0,
+      4,
+      0,
+      8000,
+      0,
+      4,
+      0,
+      16000
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V0,4,0,8000\nOK\nOK\nOK\nG20 R14 P0 V0,4,0,16000\nOK"
+  },
+  {
     "name": "stream_rechunk_rows",
     "description": "Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting.",
     "needs": [
@@ -7510,6 +7626,43 @@
       "failure"
     ],
     "program": "S30 L\"s\" S4\nS25 R\"s\" W\"nope\"",
+    "status": "OK,OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F5"
+  },
+  {
+    "name": "stream_describe_missing_stream",
+    "description": "S8 with an R that names no stream fails with StreamNotFound (F12).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe",
+      "failure"
+    ],
+    "program": "S8 R\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F12"
+  },
+  {
+    "name": "stream_describe_missing_buffer",
+    "description": "S8 with a W that names no buffer fails with BufferNotFound (F5).",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S4\nS8 R\"s\" W\"nope\"",
     "status": "OK,OZ",
     "values": [],
     "exact": false,

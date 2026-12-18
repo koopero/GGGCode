@@ -40,7 +40,8 @@ namespace ggg { typedef enum {
   At = '@',
   Target = 'W',
   Transform = 'M',
-  Status = 'H'
+  Status = 'H',
+  Rate = 'J'
 } GGG; };
 
 namespace ggg { typedef enum {

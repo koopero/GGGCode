@@ -43,6 +43,10 @@
   host offers. Bytes decode by the stream's encoding (`0G`/`0I`/`0H`/`0J`,
   or decimal text). The CLI's `--pipe` offers stdin and stdout as streams.
   C++ builds can leave streams out with `GGGSX_ENABLE=0`.
+- `S8` Describe and the stream rate (`S30 J`), in both engines: `S8` writes a
+  stream's description -- available, capacity, ended, rate -- into a buffer,
+  the program-facing twin of `S1`. The rate is descriptive metadata (values
+  per second, 0 when unset) that survives resets until a new `J` replaces it.
 - Cases can list each response in order (`statuses:`) and feed host data
   into streams (`pushes:`), in both harnesses.
 
@@ -62,6 +66,9 @@
   to read the whole buffer).
 - C++ `G20` reads `P` as a coordinate, as TS does, and `G10`/`G25` print
   coordinate `P`, so replays agree between engines on any shape.
+- The command-number convention names `Describe` (8) and `Drain` (15): `S8`
+  and `S15` cite the shared `CommandConvention` table, and the unused
+  `Output` entry at 15 is gone.
 
 ### Fixed
 

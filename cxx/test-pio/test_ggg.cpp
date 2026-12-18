@@ -351,6 +351,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::StreamDrainT<T>() );
       this->addCommand( new ggg::StreamPushT<T>() );
       this->addCommand( new ggg::StreamPeekT<T>() );
+      this->addCommand( new ggg::StreamDescribeT<T>() );
       this->addCommand( new ggg::StreamOpenT<T>() );
     }
     if ( subsystemMask & ggg_conformance::GGGDX ) {

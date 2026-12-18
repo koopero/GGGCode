@@ -60,6 +60,7 @@ namespace ggg {
     machine->addCommand( new StreamDrainT<T>() );
     machine->addCommand( new StreamPushT<T>() );
     machine->addCommand( new StreamPeekT<T>() );
+    machine->addCommand( new StreamDescribeT<T>() );
     machine->addCommand( new StreamOpenT<T>() );
     #endif
 
