@@ -29,6 +29,11 @@ namespace ggg {
     // Flow control: record the raw line source (comments excluded) so a capture
     // frame can store a procedure body verbatim; captureLine commits it on EOL.
     bool recording = true;
+    // Where the recorder is in the line, so a ";" inside a quoted string or
+    // after a backtick is kept as text (matches TS commentIndexOutsideString).
+    bool recQuoted = false;
+    bool recEscaped = false;
+    bool recToEOL = false;
     bool captureLine = false;
     #endif
 
@@ -166,6 +171,9 @@ namespace ggg {
       #if GGGTX_ENABLE
       state.line.clear();
       state.recording = true;
+      state.recQuoted = false;
+      state.recEscaped = false;
+      state.recToEOL = false;
       state.captureLine = false;
       #endif
       state.refInSub = false;
@@ -202,8 +210,12 @@ namespace ggg {
       // Record raw line source for flow-control capture. Stops at a comment so
       // captured procedure bodies exclude comments (matches TS ParseLine).
       if ( state.recording ) {
-        if ( _char == GGG::Comment ) state.recording = false;
-        else state.line += _char;
+        if ( state.recEscaped ) state.recEscaped = false;
+        else if ( state.recQuoted && _char == GGG::Escape ) state.recEscaped = true;
+        else if ( !state.recToEOL && _char == GGG::Quote ) state.recQuoted = !state.recQuoted;
+        else if ( !state.recQuoted && _char == GGG::StringToEOL ) state.recToEOL = true;
+        else if ( !state.recQuoted && !state.recToEOL && _char == GGG::Comment ) state.recording = false;
+        if ( state.recording ) state.line += _char;
       }
       #endif
 
@@ -218,8 +230,11 @@ namespace ggg {
         return;
       }
 
-      if ( _char == GGG::Comment ) {
-        // Command Break / Comment ";"
+      const bool inQuotedString = state.expressionMode == GGG::Data
+        && ( state.dataMode == GGG::Quote || state.dataMode == GGG::Escape );
+      if ( _char == GGG::Comment && !inQuotedString ) {
+        // Command Break / Comment ";" -- inside a quoted string it is text,
+        // as in TS ParseLine's commentIndexOutsideString.
         finishCommand();
         state.lineMode = GGG::Skip;
         return;

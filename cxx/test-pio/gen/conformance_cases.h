@@ -81,6 +81,7 @@ namespace ggg_conformance {
   static const double values_jump_past_other_label[] = { 2.0 };
   static const double values_jump_in_iteration_pass[] = { 1.0, 2.0 };
   static const double values_jump_skips_nested_label[] = { 2.0 };
+  static const double values_proc_run_quoted_semicolon[] = { 97.0, 59.0, 98.0 };
   static const double values_hex_1f[] = { 31.0 };
   static const double values_hex_ff[] = { 255.0 };
   static const double values_hex_zero[] = { 0.0 };
@@ -413,6 +414,14 @@ namespace ggg_conformance {
     { "jump_into_nested_block", "T10 L\"p\"\nT21 R\"x\"\nT9 A1\nT20 L\"x\"\nT0\nT0\nT11 R\"p\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "jump_top_level", "T21 R\"x\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "label_top_level", "T20 L\"x\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
+    { "proc_read", "T10 L\"blink\"\nP10 V1\nP10 V2\nT0\nT13 R\"blink\"\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"blink\" S2\nT-13 P0 V`P10 V1\nT-13 P1 V`P10 V2\nOK", false, nullptr, 0 },
+    { "proc_read_text", "T10 L\"say\"\n  P20 V\"a;b \\\"q\\\"\" ; greet\nT0\nT13 R\"say\"\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"say\" S1\nT-13 P0 V`P20 V\"a;b \\\"q\\\"\"\nOK", false, nullptr, 0 },
+    { "proc_run_quoted_semicolon", "T10 L\"say\"\nP10 V\"a;b\" ; greet\nT0\nT11 R\"say\"\n", "OK", 3u, values_proc_run_quoted_semicolon, 3, nullptr, false, nullptr, 0 },
+    { "proc_read_nested", "T10 L\"outer\"\nT9 A1\nT10 L\"inner\"\nP10 V2\nT0\nT0\nT0\nT13 R\"outer\"\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"outer\" S5\nT-13 P0 V`T9 A1\nT-13 P1 V`T10 L\"inner\"\nT-13 P2 V`P10 V2\nT-13 P3 V`T0\nT-13 P4 V`T0\nOK", false, nullptr, 0 },
+    { "proc_read_by_index", "T10\nP10 V3\nT0\nT13 R0\n", "OK", 3u, nullptr, 0, "T-10 R0 S1\nT-13 P0 V`P10 V3\nOK", false, nullptr, 0 },
+    { "proc_read_list", "T10 L\"a\"\nP10 V1\nT0\nT10\nT0\nT13\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"a\" S1\nT-10 R1 S0\nOK", false, nullptr, 0 },
+    { "proc_read_none", "T13\n", "OK", 2u, nullptr, 0, "OK", false, nullptr, 0 },
+    { "proc_read_unknown", "T13 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "hex_1f", "P10 V0X1F\n", "OK", 1u, values_hex_1f, 1, nullptr, false, nullptr, 0 },
     { "hex_ff", "P10 V0XFF\n", "OK", 1u, values_hex_ff, 1, nullptr, false, nullptr, 0 },
     { "hex_zero", "P10 V0X0\n", "OK", 1u, values_hex_zero, 1, nullptr, false, nullptr, 0 },

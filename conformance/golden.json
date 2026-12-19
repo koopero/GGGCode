@@ -2189,6 +2189,159 @@
     "expected": "OK F4"
   },
   {
+    "name": "proc_read",
+    "description": "T13 replies with a T-10 header and one T-13 record per body line; the body does not run.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"blink\"\nP10 V1\nP10 V2\nT0\nT13 R\"blink\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"blink\" S2\nT-13 P0 V`P10 V1\nT-13 P1 V`P10 V2\nOK"
+  },
+  {
+    "name": "proc_read_text",
+    "description": "A stored line keeps its quotes and escapes as written, minus the comment.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"say\"\n  P20 V\"a;b \\\"q\\\"\" ; greet\nT0\nT13 R\"say\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"say\" S1\nT-13 P0 V`P20 V\"a;b \\\"q\\\"\"\nOK"
+  },
+  {
+    "name": "proc_run_quoted_semicolon",
+    "description": "A \";\" inside a quoted string in a body is text, not a comment, when the body runs.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures"
+    ],
+    "program": "T10 L\"say\"\nP10 V\"a;b\" ; greet\nT0\nT11 R\"say\"",
+    "status": "OK",
+    "values": [
+      97,
+      59,
+      98
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,59,98\nOK"
+  },
+  {
+    "name": "proc_read_nested",
+    "description": "Nested blocks in a body come back as plain lines, their T0s included.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"outer\"\nT9 A1\nT10 L\"inner\"\nP10 V2\nT0\nT0\nT0\nT13 R\"outer\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"outer\" S5\nT-13 P0 V`T9 A1\nT-13 P1 V`T10 L\"inner\"\nT-13 P2 V`P10 V2\nT-13 P3 V`T0\nT-13 P4 V`T0\nOK"
+  },
+  {
+    "name": "proc_read_by_index",
+    "description": "T13 R<n> reads by index; an unnamed procedure's header has no L.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10\nP10 V3\nT0\nT13 R0",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 S1\nT-13 P0 V`P10 V3\nOK"
+  },
+  {
+    "name": "proc_read_list",
+    "description": "T13 with no R lists every procedure as a T-10 header alone.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"a\"\nP10 V1\nT0\nT10\nT0\nT13",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"a\" S1\nT-10 R1 S0\nOK"
+  },
+  {
+    "name": "proc_read_none",
+    "description": "With no procedures, T13 lists nothing.",
+    "needs": [
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T13",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK"
+  },
+  {
+    "name": "proc_read_unknown",
+    "description": "Reading an undefined procedure fails with F6.",
+    "needs": [
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T13 R\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F6"
+  },
+  {
     "name": "hex_1f",
     "description": "0X is a hexadecimal integer.",
     "needs": [

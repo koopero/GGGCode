@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-355 cases across 47 tags.
+363 cases across 48 tags.
 
 ## Tags
 
@@ -24,7 +24,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [enum](#enum) (4)
 - [failure](#failure) (31)
 - [flip](#flip) (3)
-- [flow](#flow) (42)
+- [flow](#flow) (50)
 - [hex](#hex) (26)
 - [init](#init) (14)
 - [irrational](#irrational) (3)
@@ -39,9 +39,10 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
 - [operator](#operator) (19)
-- [procedures](#procedures) (8)
+- [procedures](#procedures) (16)
 - [protocol](#protocol) (5)
 - [ranges](#ranges) (45)
+- [readback](#readback) (7)
 - [reference](#reference) (2)
 - [references](#references) (53)
 - [region](#region) (8)
@@ -2711,6 +2712,126 @@ The top-level program is not a block: T20 there fails.
 
 ```
 T20 L"x"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
+### proc_read
+
+T13 replies with a T-10 header and one T-13 record per body line; the body does not run.
+
+```
+T10 L"blink"
+P10 V1
+P10 V2
+T0
+T13 R"blink"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_text
+
+A stored line keeps its quotes and escapes as written, minus the comment.
+
+```
+T10 L"say"
+  P20 V"a;b \"q\"" ; greet
+T0
+T13 R"say"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_run_quoted_semicolon
+
+A ";" inside a quoted string in a body is text, not a comment, when the body runs.
+
+```
+T10 L"say"
+P10 V"a;b" ; greet
+T0
+T11 R"say"
+```
+
+- values: `[97,59,98]`
+- needs: `gggpx`, `gggtx`
+
+### proc_read_nested
+
+Nested blocks in a body come back as plain lines, their T0s included.
+
+```
+T10 L"outer"
+T9 A1
+T10 L"inner"
+P10 V2
+T0
+T0
+T0
+T13 R"outer"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_by_index
+
+T13 R<n> reads by index; an unnamed procedure's header has no L.
+
+```
+T10
+P10 V3
+T0
+T13 R0
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_list
+
+T13 with no R lists every procedure as a T-10 header alone.
+
+```
+T10 L"a"
+P10 V1
+T0
+T10
+T0
+T13
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_none
+
+With no procedures, T13 lists nothing.
+
+```
+T13
+```
+
+- values: `[]`
+- needs: `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_unknown
+
+Reading an undefined procedure fails with F6.
+
+```
+T13 R"nope"
 ```
 
 - values: `[]`
@@ -6361,6 +6482,126 @@ T11 L"p"
 - status: `OZ`
 - needs: `gggpx`, `gggtx`
 
+### proc_read
+
+T13 replies with a T-10 header and one T-13 record per body line; the body does not run.
+
+```
+T10 L"blink"
+P10 V1
+P10 V2
+T0
+T13 R"blink"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_text
+
+A stored line keeps its quotes and escapes as written, minus the comment.
+
+```
+T10 L"say"
+  P20 V"a;b \"q\"" ; greet
+T0
+T13 R"say"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_run_quoted_semicolon
+
+A ";" inside a quoted string in a body is text, not a comment, when the body runs.
+
+```
+T10 L"say"
+P10 V"a;b" ; greet
+T0
+T11 R"say"
+```
+
+- values: `[97,59,98]`
+- needs: `gggpx`, `gggtx`
+
+### proc_read_nested
+
+Nested blocks in a body come back as plain lines, their T0s included.
+
+```
+T10 L"outer"
+T9 A1
+T10 L"inner"
+P10 V2
+T0
+T0
+T0
+T13 R"outer"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_by_index
+
+T13 R<n> reads by index; an unnamed procedure's header has no L.
+
+```
+T10
+P10 V3
+T0
+T13 R0
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_list
+
+T13 with no R lists every procedure as a T-10 header alone.
+
+```
+T10 L"a"
+P10 V1
+T0
+T10
+T0
+T13
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_none
+
+With no procedures, T13 lists nothing.
+
+```
+T13
+```
+
+- values: `[]`
+- needs: `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_unknown
+
+Reading an undefined procedure fails with F6.
+
+```
+T13 R"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
+
 ## protocol
 
 ### d1_self_description
@@ -7004,6 +7245,114 @@ P10 V5e4
 
 - values: `[50000]`
 - needs: `gggpx`
+
+## readback
+
+### proc_read
+
+T13 replies with a T-10 header and one T-13 record per body line; the body does not run.
+
+```
+T10 L"blink"
+P10 V1
+P10 V2
+T0
+T13 R"blink"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_text
+
+A stored line keeps its quotes and escapes as written, minus the comment.
+
+```
+T10 L"say"
+  P20 V"a;b \"q\"" ; greet
+T0
+T13 R"say"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_nested
+
+Nested blocks in a body come back as plain lines, their T0s included.
+
+```
+T10 L"outer"
+T9 A1
+T10 L"inner"
+P10 V2
+T0
+T0
+T0
+T13 R"outer"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_by_index
+
+T13 R<n> reads by index; an unnamed procedure's header has no L.
+
+```
+T10
+P10 V3
+T0
+T13 R0
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_list
+
+T13 with no R lists every procedure as a T-10 header alone.
+
+```
+T10 L"a"
+P10 V1
+T0
+T10
+T0
+T13
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_none
+
+With no procedures, T13 lists nothing.
+
+```
+T13
+```
+
+- values: `[]`
+- needs: `gggtx`
+- byte-exact (formatting is part of the contract)
+
+### proc_read_unknown
+
+Reading an undefined procedure fails with F6.
+
+```
+T13 R"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggtx`
 
 ## reference
 

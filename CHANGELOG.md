@@ -4,6 +4,12 @@
 
 ### Added
 
+- `T13` reads a procedure back, in both engines. `T13 R"p"` answers with a
+  `T-10` header (index, name, line count), then one `T-13` record per stored
+  body line, the line as data in a backtick string: `T-13 P0 V\`P10 V1`. Unlike
+  `G10` and `G1`, the reply is not replayable: nothing in it runs. To restore a
+  procedure, wrap the `V` strings in `T10`/`T0`. A bare `T13` lists every
+  procedure as `T-10` headers.
 - `RemoteMatrices` (exported from `gggcode/ggggx`) keeps matrices on a local
   machine in step with a remote one over any `Runner`: serial, WebSocket or
   in-process. `list()` reads the remote's buffers, `pull(key)` copies one
@@ -48,6 +54,9 @@
 
 ### Fixed
 
+- C++ no longer treats a `;` inside a quoted string as a comment. `P10 V"a;b"`
+  printed nothing, and a procedure body holding one was stored cut short at the
+  `;`. TS was already right.
 - TypeScript engine: a command hook that throws no longer takes down the
   machine. The line fails with the new `CommandFailed` (`F11`), its comment
   carrying the first line of the error message, and the run goes on with the

@@ -331,6 +331,7 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::ProcedureRunT<T>() );
       this->addCommand( new ggg::ConditionalT<T>() );
       this->addCommand( new ggg::AsyncExportT<T>() );
+      this->addCommand( new ggg::ProcedureReadT<T>() );
       this->addCommand( new ggg::LabelT<T>() );
       this->addCommand( new ggg::JumpT<T>() );
     }
@@ -475,6 +476,9 @@ static Decoded decodeOutput( const std::string &text ) {
         d.statuses.push_back( failed ? "OZ" : "OK" );
       } else {
         for ( const auto &arg : outputArgs( line ) ) {
+          // A backtick string runs to the end of the line: nothing after it is
+          // another arg (T-13 V`P10 V1 carries "P10 V1" as text, not a value).
+          if ( arg.size() > 1 && arg[1] == ggg::GGG::StringToEOL ) break;
           // value slot only (V Value); skip addresses/metadata + the echoed G
           // command, matching decodeOutput() in ts/cxx/cases.ts.
           if ( arg.size() > 1 && arg[0] == ggg::GGG::Value

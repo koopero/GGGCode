@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +176 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +181 more
 
 ### P13
 
@@ -18,11 +18,34 @@ Print data as comment string.
 
 ## gggtx — flow control
 
+### T-10
+
+Describes one procedure.
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `number` |  |  | Procedure index. |
+| `L` | `string` |  |  | Procedure name, when it has one. |
+| `S` | `number` |  |  | Number of body lines. |
+
+### T-13
+
+One stored line of a procedure body, as data.
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `P` | `number` |  |  | Line index in the body, from 0. |
+| `V` | `string` |  |  | The stored line (comments and outer spaces removed), in a backtick string. |
+
 ### T0
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +29 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +35 more
 
 ### T1
 
@@ -41,7 +64,7 @@ Arguments:
 | `R` | `reference` | `gggtx.procedure` |  | procedure to (re)define (index or name) |
 | `L` | `string` |  |  | name to give the procedure |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +10 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +16 more
 
 ### T11
 
@@ -53,7 +76,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `gggtx.procedure` |  | procedure to run (index or name) |
 
-Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +5 more
+Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +6 more
 
 ### T12
 
@@ -68,6 +91,24 @@ Arguments:
 | `G` | `number` |  |  | run count; omit for unbounded, 0 cancels |
 
 Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown)
+
+### T13
+
+Read a procedure back: a T-10 header and one T-13 line record per body line; no R lists them all
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggtx.procedure` |  | procedure to read (index or name); omit to list all |
+
+Responses:
+
+- `T-10` — Procedure header, one per procedure.
+- `T-13` — One stored body line, as data.
+- `OK` — Procedure read.
+
+Examples: [proc_read](cases.md#proc_read), [proc_read_text](cases.md#proc_read_text), [proc_read_nested](cases.md#proc_read_nested), [proc_read_by_index](cases.md#proc_read_by_index), [proc_read_list](cases.md#proc_read_list), [proc_read_none](cases.md#proc_read_none), [proc_read_unknown](cases.md#proc_read_unknown)
 
 ### T20
 
@@ -111,7 +152,7 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | iteration matrix register (name or index) |
 | `P` | `number` |  |  | scalar offset in the iteration register |
 
-Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), [cond_none_false](cases.md#cond_none_false), +13 more
+Examples: [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), [cond_none_false](cases.md#cond_none_false), +14 more
 
 ## ggggx — graphics / matrix buffers
 

@@ -26,6 +26,9 @@ namespace ggg {
   constexpr const char* FlowConditional   = "T9";
   constexpr const char* FlowProcedureInit = "T10";
   constexpr const char* FlowAsyncExport   = "T12";
+  constexpr const char* FlowProcedureRead = "T13";
+  constexpr const char* FlowProcedureHeader = "T-10";
+  constexpr const char* FlowProcedureLine = "T-13";
   constexpr const char* FlowLabel         = "T20";
   constexpr const char* FlowJump          = "T21";
 
@@ -468,6 +471,106 @@ namespace ggg {
     }
   };
   using ProcedureRun = ProcedureRunT<>;
+
+  // T13: read a procedure back as data, never as commands. The reply is one
+  // T-10 header (index, name, line count) and one T-13 record per body line,
+  // the stored line in a backtick string (V, last, to end of line) so it needs
+  // no escaping and cannot run when the reply is read. With no R, T13 lists
+  // every procedure as a T-10 header alone. Mirrors ts/gggtx/gggtxCommands.ts.
+  inline String procedureHeaderLine( TProcedure * reg ) {
+    String line( FlowProcedureHeader );
+    line += (Char) EndArgument;
+    line += (Char) GGG::Register;
+    line += std::to_string( (long) reg->index );
+    if ( !reg->name.empty() ) {
+      line += (Char) EndArgument;
+      line += (Char) GGG::Alias;
+      line += '"';
+      for ( char c : reg->name ) {
+        if ( c == '"' || c == '\\' ) line += '\\';
+        line += c;
+      }
+      line += '"';
+    }
+    line += (Char) EndArgument;
+    line += (Char) GGG::Size;
+    line += std::to_string( (long) reg->lines.size() );
+    return line;
+  }
+
+  template <class T = DefaultTraits>
+  class ProcedureReadT : public CommandTypeT<T> {
+  public:
+    using Base = CommandTypeT<T>;
+    using Base::machine; using Base::code; using Base::number;
+    using Base::string;  using Base::name;
+    using Base::describe; using Base::addArg;
+
+    String procRef;
+    bool hasRef = false;
+    ProcedureReadT() {
+      name = FlowProcedureRead;
+      describe( "Read a procedure back: a T-10 header and one T-13 line record per body line; no R lists them all" );
+      addArg( GGG::Register, "procedure to read (index or name); omit to list all", "",
+        ArgumentKind::Reference, (Int) EnumGroupIndex::ProcedureRegister );
+      this->addResponse( FlowProcedureHeader, "Procedure header, one per procedure." );
+      this->addResponse( FlowProcedureLine, "One stored body line, as data." );
+      this->addResponse( "OK", "Procedure read." );
+
+      #if GGGDX_ENABLE
+      auto *header = new CommandTypeT<T>();
+      header->name = FlowProcedureHeader;
+      header->description = "Describes one procedure.";
+      header->addArg( GGG::Register, "Procedure index.", "", ArgumentKind::Number );
+      header->addArg( GGG::Alias, "Procedure name, when it has one.", "", ArgumentKind::String );
+      header->addArg( GGG::Size, "Number of body lines.", "", ArgumentKind::Number );
+      this->addRecord( header );
+
+      auto *line = new CommandTypeT<T>();
+      line->name = FlowProcedureLine;
+      line->description = "One stored line of a procedure body, as data.";
+      line->addArg( GGG::Offset, "Line index in the body, from 0.", "", ArgumentKind::Number );
+      line->addArg( GGG::Value, "The stored line (comments and outer spaces removed), in a backtick string.", "", ArgumentKind::String );
+      this->addRecord( line );
+      #endif
+    }
+    void hookCommand() override { procRef.clear(); hasRef = false; }
+    void hookString() override { if ( code == GGG::Register ) { procRef = string; hasRef = true; } }
+    void hookNumber() override {
+      if ( code == GGG::Register ) { procRef = std::to_string( (long) number ); hasRef = true; }
+    }
+    void hookFinish() override {
+      MachineT<T> * m = machine;
+      if ( !hasRef ) {
+        for ( Index i = 0; i < m->procedures->count(); i++ ) {
+          TProcedure * reg = m->procedures->getByIndex( i );
+          if ( !reg ) continue;
+          m->output( procedureHeaderLine( reg ) );
+          m->output( (Char) End );
+        }
+        m->outputOK();
+        return;
+      }
+      TProcedure * reg = m->resolveProcedure( procRef );
+      if ( !reg ) { m->outputFail( (Int) GGGFail::ProcedureNotFound ); return; }
+      m->output( procedureHeaderLine( reg ) );
+      m->output( (Char) End );
+      for ( size_t i = 0; i < reg->lines.size(); i++ ) {
+        String line( FlowProcedureLine );
+        line += (Char) EndArgument;
+        line += (Char) GGG::Offset;
+        line += std::to_string( (long) i );
+        line += (Char) EndArgument;
+        line += (Char) GGG::Value;
+        line += (Char) GGG::StringToEOL;
+        line += reg->lines[i];
+        m->output( line );
+        m->output( (Char) End );
+      }
+      m->outputOK();
+    }
+  };
+  using ProcedureRead = ProcedureReadT<>;
 
 }
 #endif

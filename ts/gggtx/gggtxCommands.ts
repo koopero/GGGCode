@@ -14,6 +14,9 @@ export enum gggtxCodes {
   ProcedureInit = `${gggtxFlowPrefix}10`,
   ProcedureRun = `${gggtxFlowPrefix}11`,
   AsyncExport = `${gggtxFlowPrefix}12`,
+  ProcedureRead = `${gggtxFlowPrefix}13`,
+  ProcedureHeader = `${gggtxFlowPrefix}-10`,
+  ProcedureLine = `${gggtxFlowPrefix}-13`,
   Label = `${gggtxFlowPrefix}20`,
   Jump = `${gggtxFlowPrefix}21`,
 }
@@ -394,6 +397,69 @@ const AsyncExportCommand : Command = {
   },
 }
 
+// T13: read a procedure back as data, never as commands. The reply is one
+// T-10 header (index, name, line count) and one T-13 record per body line,
+// the stored line in a backtick string (V, last, to end of line) so it needs
+// no escaping and cannot run when the reply is read. With no R, T13 lists
+// every procedure as a T-10 header alone. Restoring a body is the client's
+// call: wrap the V strings in T10 / T0 and send them.
+const procedureHeader = ( reg:ProcedureRegister ) => {
+  let line = `${gggtxCodes.ProcedureHeader} ${GGG.Register}${reg.index}`
+  if ( reg.name ) line += ` ${GGG.Alias}${JSON.stringify( reg.name )}`
+  return `${line} ${GGG.Size}${reg.lines.length}`
+}
+
+const ProcedureReadCommand : Command = {
+  description: "Read a procedure back: a T-10 header and one T-13 line record per body line; no R lists them all",
+  args: {
+    [GGG.Register]: { description: "procedure to read (index or name); omit to list all", domain: ProcedureRegisterDomain },
+  },
+  responds: {
+    [gggtxCodes.ProcedureHeader]: "Procedure header, one per procedure.",
+    [gggtxCodes.ProcedureLine]: "One stored body line, as data.",
+    "OK": "Procedure read.",
+  },
+  records: {
+    [gggtxCodes.ProcedureHeader]: {
+      description: "Describes one procedure.",
+      args: {
+        [GGG.Register]: { description: "Procedure index.", type: ArgType.Number },
+        [GGG.Alias]: { description: "Procedure name, when it has one.", type: ArgType.String },
+        [GGG.Size]: { description: "Number of body lines.", type: ArgType.Number },
+      },
+    },
+    [gggtxCodes.ProcedureLine]: {
+      description: "One stored line of a procedure body, as data.",
+      args: {
+        [GGG.Offset]: { description: "Line index in the body, from 0.", type: ArgType.Number },
+        [GGG.Value]: { description: "The stored line (comments and outer spaces removed), in a backtick string.", type: ArgType.String },
+      },
+    },
+  },
+  [Hooks.Command]: ( args ) => { args.state.procRef = null },
+  [Hooks.Value]: procedureRefHookValue,
+  [Hooks.End]: ( args ) => {
+    const { machine, state } = args
+    if ( state.procRef === null ) {
+      for ( const reg of machine.getRegisterList( TProcedure ).values() as ProcedureRegister[] ) {
+        machine.output( procedureHeader( reg ) + GGG.End )
+      }
+      machine.outputOk()
+      return
+    }
+    const reg = findProcedure( machine, state.procRef )
+    if ( !reg || !reg.lines ) {
+      machine.outputFail( GGGFail.ProcedureNotFound )
+      return
+    }
+    machine.output( procedureHeader( reg ) + GGG.End )
+    reg.lines.forEach( ( line, at ) => {
+      machine.output( `${gggtxCodes.ProcedureLine} ${GGG.Offset}${at} ${GGG.Value}${GGG.StringToEOL}${line}${GGG.End}` )
+    } )
+    machine.outputOk()
+  },
+}
+
 export const gggtxFlowCommands : Commands = {
   [gggtxCodes.BlockEnd]: {
     description: "End of block",
@@ -403,6 +469,7 @@ export const gggtxFlowCommands : Commands = {
   [gggtxCodes.ProcedureInit]: ProcedureInitCommand,
   [gggtxCodes.ProcedureRun]: ProcedureRunCommand,
   [gggtxCodes.AsyncExport]: AsyncExportCommand,
+  [gggtxCodes.ProcedureRead]: ProcedureReadCommand,
   [gggtxCodes.Label]: LabelCommand,
   [gggtxCodes.Jump]: JumpCommand,
 }
