@@ -87,12 +87,23 @@ function PrintStringHookCommand( arg: HookArgs ): void {
   machine.output( GGG.Comment )
 }
 
+// A line break would end the comment, and the rest would read as output of its
+// own: a forged OK. It prints as a space.
+const inComment = ( text: string ) => text.replace( /[\r\n]/g, " " )
+
+// A number that is no code point prints as U+FFFD, the replacement character.
+function codePointText( value: number ): string {
+  const point = Math.floor( value )
+  const valid = point >= 0 && point <= 0x10FFFF && !( point >= 0xD800 && point <= 0xDFFF )
+  return String.fromCodePoint( valid ? point : 0xFFFD )
+}
+
 function PrintStringHookValue( arg: HookArgs ): void {
   const { value, machine } = arg
   if ( isNumber( value ) ) {
-    machine.output( String.fromCodePoint( value ) )
+    machine.output( inComment( codePointText( value ) ) )
   } else if ( isString( value ) ) {
-    machine.output( value )
+    machine.output( inComment( value ) )
   }
 }
 

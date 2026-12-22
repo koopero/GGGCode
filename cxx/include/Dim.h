@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <limits>
 #include "./Types.h"
 
 namespace ggg {
@@ -35,11 +37,16 @@ namespace ggg {
   };
 
   inline Index DimSize( const DimType &dim ) {
-    Index size = 1;
-    for ( Index d = 0; d < dim.size(); d++ ) {
-      size *= dim[d];
+    // A size too big for an Index stops at its largest value, which no limit
+    // lets through, rather than wrapping round to a small one.
+    const std::int64_t most = std::numeric_limits<Index>::max();
+    std::int64_t size = 1;
+    for ( Index extent : dim ) {
+      if ( extent <= 0 ) return 0;
+      size *= extent;
+      if ( size > most ) size = most;
     }
-    return size;
+    return (Index) size;
   };
   // Call copy( fromIndex, toIndex ) for every cell whose coordinate lies
   // inside both shapes (a missing axis is 1), so data survives a reshape by

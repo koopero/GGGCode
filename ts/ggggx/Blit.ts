@@ -2,6 +2,7 @@ import Matrix from "../ggg/Matrix"
 import Sample from "./Sample"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
+import { ClipBox } from "./Regions"
 import { isString } from "../common/util"
 import NamedList from "../ggg/NamedList"
 import { EnumValue } from "../ggg/EnumRepository"
@@ -176,7 +177,7 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   // Out-of-range channel dims are a no-op, not a crash: the command layer
   // fails the command; a direct caller gets nothing rather than a negative
   // rank and negative-length arrays.
-  if ( dimension < 0 || dimension > dest.dim.length ) return
+  if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return
   const mode = resolveMode( options.mode )
   const M = options.matrix ?? []
   const operator = options.operator ?? "set"
@@ -184,12 +185,14 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
 
   const rank = dest.dim.length - dimension
   const destSpatial = dest.dim.slice( dimension )
-  const srcSpatial = source.dim.slice( dimension )
+  // The source may have fewer axes than the destination; a missing one is 1.
+  const srcSpatial = destSpatial.map( ( _, a ) => source.dim[ dimension + a ] ?? 1 )
   const H = buildTransform( mode, M, rank, srcSpatial )
   const pixelCoordinates = mode === "offset"
 
-  const size = options.size && options.size.length ? options.size : destSpatial
-  const offset = options.offset ?? []
+  const region = ClipBox( destSpatial, options.offset, options.size )
+  if ( !region ) return
+  const { offset, size } = region
 
   const channelPrefix = new Array( dimension ).fill( 0 )
 

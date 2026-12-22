@@ -88,6 +88,23 @@ namespace ggg {
     return out;
   }
 
+  // A command's P/S region over `dim`, clipped to it: `lo` is the first cell and
+  // `extent` the size per axis. As in BoxRegions, an axis P leaves out starts at
+  // 0 and one S leaves out runs to its end. False when no cell is left.
+  inline bool ClipBox( const std::vector<Index> &dim, const std::vector<Index> &offset,
+                       const std::vector<Index> &size, std::vector<Index> &lo, std::vector<Index> &extent ) {
+    lo.assign( dim.size(), 0 );
+    extent.assign( dim.size(), 0 );
+    for ( size_t a = 0; a < dim.size(); a++ ) {
+      const Index d = dim[a] > 0 ? dim[a] : 1;
+      if ( a < offset.size() && offset[a] > 0 ) lo[a] = offset[a];
+      extent[a] = d - lo[a];
+      if ( a < size.size() && size[a] < extent[a] ) extent[a] = size[a];
+      if ( extent[a] <= 0 ) return false;
+    }
+    return true;
+  }
+
   // Append the parts of `list` inside `window` to `out`.
   inline void RegionsClip( const Regions &list, Region window, Regions &out ) {
     for ( const Region &region : list ) {

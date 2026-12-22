@@ -339,6 +339,11 @@ See [docs/runtime.md](docs/runtime.md) for the full hook lifecycle and execution
   TypeScript reads whole numbers exactly up to 2⁵³ − 1 (9007199254740991),
   including any width of `0X` number; past that they round to the nearest
   double. The C++ runtime reads at most 7 digits of a `0X` number.
+- **Values per line**: a line may produce 4194304 values in TypeScript and 65536
+  in C++ (`maxValues`), across all its arguments. A longer one stops there and
+  fails with
+  `OK F9; too many values`. A subscript that names a great many cells
+  (`$r[0:∞]`) counts too, even if none of them exist.
 - **Errors**: a command that fails answers with a failure status, such as
   `OK F1; Command not found` or `OK F5; Buffer not found.` Malformed values are
   dropped without an error: an unterminated string, for example, reads as

@@ -4,7 +4,7 @@ import { GXFails } from "./GXLanguage"
 import { StorageTypes } from "./Storage"
 import Matrix from "../ggg/Matrix"
 import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
-import { DimFrom, DimSize } from "../ggg/Dim"
+import { DimAsked, DimSize } from "../ggg/Dim"
 import { MatrixWrite } from "./MatrixWrite"
 
 
@@ -56,7 +56,9 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   const hasName = isString( name )
   const hasIndex = !hasName && isNumber( index ) && index >= 0
   const key = hasName ? name : hasIndex ? index : isString( newName ) ? newName : registers.list.length
-  let buffer = machine.getMatrix( key )
+  // L is a name and nothing else: L"0" makes a buffer called "0", where R"0"
+  // may also mean the first one.
+  let buffer = ( hasName || hasIndex ? machine.getMatrix( key ) : registers.named[key] ) as Matrix | undefined
 
   // With no S, a new buffer is as long as its V.
   if ( !buffer && values && !( dim && dim.length ) ) {
@@ -68,7 +70,9 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
     return
   }
 
-  if ( !machine.checkRegister( DimSize( DimFrom( dim ) ), !buffer ) ) return
+  // The whole resulting shape counts: axes S leaves out keep their extent.
+  const target = buffer ? buffer.resizeTarget( { dim, storage } ).dim : DimAsked( dim )
+  if ( !machine.checkRegister( DimSize( target ), !buffer ) ) return
 
   if ( !buffer ) {
     // Registers are dense: a new buffer by index takes the next one.
@@ -77,7 +81,7 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
       return
     }
     buffer = new Matrix( { name: isString( key ) ? key : "" } )
-    machine.getRegister( Matrix, key, buffer )
+    registers.add( buffer )
   }
 
   if ( buffer.locked && !buffer.resizeTarget( { dim, storage } ).same ) {

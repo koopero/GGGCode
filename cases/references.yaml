@@ -428,3 +428,35 @@
   tags: [ references ]
   program: "P10 V1,$i,5"
   values: [ 1, 2, 0, 1, 5 ]
+
+- name: ref_endless_subscript
+  # TS never came back from this when the range had no end.
+  description: "A subscript that names endlessly many cells stops at the value limit and fails."
+  needs: [ gggpx ]
+  tags: [ references, failure ]
+  status: "OZ"
+  program: |-
+    P10 X$r[0:100000000]
+  values: []
+
+- name: ref_subscript_number_forms
+  # C++ read only plain decimals in a subscript.
+  description: "Constants and hex numbers work inside a subscript."
+  needs: [ gggpx ]
+  tags: [ references, hex ]
+  program: |-
+    P10 V$r[K]
+    P10 V$r[0X2]
+    P10 V$r[Z,K]
+  values: [20, 30, 10, 20]
+
+- name: ref_range_hits_last_cell
+  # TS added the step up, ended just under 4 and read cell 3.
+  description: "A stepped range in a subscript names its last cell exactly."
+  needs: [ gggpx, ggggx ]
+  tags: [ references, ranges ]
+  requiresFloat: true
+  program: |-
+    G30 L"new" V1:9
+    P10 V$new[2:4/4]
+  values: [ 3, 3, 4, 5 ]

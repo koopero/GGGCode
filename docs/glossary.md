@@ -349,7 +349,8 @@ Important operations:
 - `solve(primitive, options?)` lazily expands ranges and references.
 - `"output"` events carry strings or tokens as they are emitted.
 
-Default limits include `maxQueue: 1024` and `maxAsync: 16`. Limits of zero or
+Default limits include `maxQueue: 1024`, `maxAsync: 16` and `maxValues: 4194304`
+(65536 in C++). Limits of zero or
 `undefined` disable their corresponding guard.
 
 ### Commands and hooks

@@ -117,6 +117,9 @@ function MatrixWriteHookEndArg( arg:HookArgs ) {
 
 function MatrixWriteHookEnd( arg:HookArgs ) {
   const { machine, state } = arg
+  // The target is looked up when V arrives. With no V there is nothing to
+  // write, but a target that exists is still no error.
+  if ( !state.writingData ) TargetResolveNumbers( arg )
   const { buffer } = state
 
   if ( !buffer ) {

@@ -2,6 +2,7 @@ import Matrix from "../ggg/Matrix"
 import Sample from "./Sample"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
+import { ClipBox } from "./Regions"
 import { Edge, Filter } from "./GXLanguage"
 
 //
@@ -62,7 +63,7 @@ function product( dims: number[] ): number {
 
 function shapeOf( dest: Matrix, source: Matrix, table: Matrix, dimension: number, lookupRank: number ): MapShape | string {
   if ( !Number.isInteger( lookupRank ) || lookupRank < 1 ) return "lookup rank is below 1"
-  if ( dimension < 0 || dimension > dest.dim.length ) return "dimension out of range"
+  if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return "dimension out of range"
   const spatial = dest.dim.slice( dimension )
   const channels = product( dest.dim.slice( 0, dimension ) )
 
@@ -137,12 +138,9 @@ export function MapTable( dest: Matrix, source: Matrix, table: Matrix, options: 
   }
 
   // Region: P/S over the destination's spatial axes, clipped to it.
-  const offset = spatial.map( ( _, a ) => Math.max( 0, options.offset?.[a] ?? 0 ) )
-  const size = spatial.map( ( d, a ) => {
-    const s = options.size && options.size.length ? ( options.size[a] ?? d ) : d
-    return Math.max( 0, Math.min( s, d - offset[a] ) )
-  } )
-  if ( size.some( s => s === 0 ) ) return
+  const region = ClipBox( spatial, options.offset, options.size )
+  if ( !region ) return
+  const { offset, size } = region
 
   const destPrefix = new Array( dimension ).fill( 0 )
   const sourcePrefix = new Array( source.dim.length - spatial.length ).fill( 0 )

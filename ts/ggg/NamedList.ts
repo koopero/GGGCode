@@ -32,7 +32,9 @@ export function toKeyDescription( key:string|number|{ index?:number, name?:strin
 }
 
 export default class NamedList<T extends NamedListItem> {
-  named: { [key:string]:T } = {}
+  // No prototype: a name like "constructor" or "__proto__" is only a name here,
+  // never one of JavaScript's own properties.
+  named: { [key:string]:T } = Object.create( null )
   list: T[] = []
   constructor( item?:{ [key:string]:T }|T[] ) {
     if ( isArray( item ) ) {
@@ -62,7 +64,8 @@ export default class NamedList<T extends NamedListItem> {
     item.index = index
     item.name = item.name || name
     list[index] = item
-    named[item.name] = item
+    // An item with no name is found by index only.
+    if ( item.name ) named[item.name] = item
 
     return item
   }
@@ -76,7 +79,7 @@ export default class NamedList<T extends NamedListItem> {
       }
     }
     
-    named[name] = item
+    if ( name ) named[name] = item
     item.name = name
     return item
   }
@@ -92,12 +95,12 @@ export default class NamedList<T extends NamedListItem> {
       // unknown name returns undefined (NOT list[0] — that silent fallback was
       // a footgun that resolved unknown registers/procedures to index 0).
       if ( key in named ) return named[key]
-      const index = parseInt( key )
-      return isNaN( index ) ? undefined : list[index]
+      return /^-?\d+$/.test( key ) ? list[Number( key )] : undefined
     }
 
     if ( isNumber( key ) ) {
-      return list[key]
+      // Part of an index is no index: 0.5 is 0, as in C++.
+      return list[Math.trunc( key )]
     }
 
     return undefined

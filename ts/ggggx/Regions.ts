@@ -58,6 +58,20 @@ export function RegionsSubtract( list: Region[], window: Region ): Region[] {
   return out
 }
 
+// A command's P/S region over `dim`, clipped to it: the first cell and the size
+// per axis. As in BoxRegions, an axis P leaves out starts at 0 and one S leaves
+// out runs to its end. Undefined when no cell is left.
+export function ClipBox( dim: number[], offset: number[] = [], size: number[] = [] ): { offset: number[], size: number[] } | undefined {
+  const lo = dim.map( ( _, a ) => max( 0, offset[a] || 0 ) )
+  const extent = dim.map( ( d, a ) => {
+    const rest = max( 1, d || 0 ) - lo[a]
+    const want = size[a]
+    return want === undefined || want === null || isNaN( want ) ? rest : min( rest, want )
+  } )
+  if ( extent.some( s => s <= 0 ) ) return undefined
+  return { offset: lo, size: extent }
+}
+
 // The flat [start, end) runs covering a box of a buffer, in buffer order.
 // `offset` and `size` are component-first per-axis lists (P and S). A missing
 // offset axis is 0; a missing size axis runs to the end of that axis. The box

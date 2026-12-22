@@ -144,7 +144,7 @@ namespace ggg {
       else if ( code == GGG::Alias ) procName = string;   // L only names
     }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( (long) number );
+      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
     }
     void hookFinish() override {
       // Select with R if given, else by the name being assigned, so a bare
@@ -233,8 +233,8 @@ namespace ggg {
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
       else if ( code == 'N' ) { hasN = true; noneTruthy = noneTruthy && !truthy; }
       else if ( code == GGG::Value ) { iterValues.push_back( number ); }
-      else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = (Index) number; }
-      else if ( code == GGG::Offset ) { regOffset = (Index) number; }
+      else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = argIndex( number ); }
+      else if ( code == GGG::Offset ) { regOffset = argIndex( number ); }
     }
     void hookString() override {
       if ( code == GGG::Register ) { hasReg = true; regByName = true; regName = string; }
@@ -323,7 +323,7 @@ namespace ggg {
     void hookCommand() override { label.clear(); hasLabel = false; }
     void hookString() override { if ( code == GGG::Alias ) { label = string; hasLabel = true; } }
     void hookNumber() override {
-      if ( code == GGG::Alias ) { label = std::to_string( (long) number ); hasLabel = true; }
+      if ( code == GGG::Alias ) { label = std::to_string( toInteger<long>( number ) ); hasLabel = true; }
     }
     void hookFinish() override {
       if ( !machine->currentBlock ) {
@@ -367,7 +367,7 @@ namespace ggg {
       if ( code == 'A' ) allTruthy = allTruthy && truthy;
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
       else if ( code == 'N' ) noneTruthy = noneTruthy && !truthy;
-      else if ( code == GGG::Register ) { label = std::to_string( (long) number ); hasLabel = true; }
+      else if ( code == GGG::Register ) { label = std::to_string( toInteger<long>( number ) ); hasLabel = true; }
     }
     void hookFinish() override {
       MachineT<T> * m = machine;
@@ -429,16 +429,24 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); interval = 0; count = -1; }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( (long) number );
+      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
       else if ( code == GGG::Size ) interval = number;
-      else if ( code == GGG::Repeat ) count = (long) number;
+      else if ( code == GGG::Repeat ) {
+        // Rounded up, as TS counts a fraction down; nothing or less cancels.
+        count = number > Number( 0 ) ? toInteger<long>( number ) : 0;
+        if ( Number( (int) count ) < number ) count++;
+      }
     }
     void hookFinish() override {
       TProcedure * body = machine->resolveProcedure( procRef );
       if ( !body ) { machine->outputFail( (Int) GGGFail::ProcedureNotFound ); return; }
       // Key the schedule on the register's own identity, so cancel/reschedule
       // agree regardless of whether R addressed it by index or by name.
-      machine->scheduleProcedure( body->name, body, (unsigned long) interval, count );
+      // Part of a millisecond is still a wait, so it rounds up.
+      unsigned long wait = toInteger<unsigned long>( interval );
+      if ( Number( toInteger<int>( interval ) ) < interval && wait < 0x7fffffffUL ) wait++;
+      machine->scheduleProcedure( body->name.empty() ? std::to_string( body->index ) : body->name, body,
+        interval > Number( 0 ) ? wait : 0, count );
     }
   };
   using AsyncExport = AsyncExportT<>;
@@ -462,7 +470,7 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( (long) number );
+      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
     }
     void hookFinish() override {
       TProcedure * reg = machine->resolveProcedure( procRef );
@@ -537,7 +545,7 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); hasRef = false; }
     void hookString() override { if ( code == GGG::Register ) { procRef = string; hasRef = true; } }
     void hookNumber() override {
-      if ( code == GGG::Register ) { procRef = std::to_string( (long) number ); hasRef = true; }
+      if ( code == GGG::Register ) { procRef = std::to_string( toInteger<long>( number ) ); hasRef = true; }
     }
     void hookFinish() override {
       MachineT<T> * m = machine;

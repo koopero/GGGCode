@@ -36,6 +36,7 @@ namespace ggg {
     bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
     bool repeat = false;             // G: tile V over the box (V after G only)
+    bool early = false;              // a V came before the R it writes to
     std::vector<Number> tile;        // V values held for G
 
     // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
@@ -107,7 +108,7 @@ namespace ggg {
 
     void hookCommand() override {
       reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
-      op = OperatorId::Set; okay = 1; repeat = false; tile.clear();
+      op = OperatorId::Set; okay = 1; repeat = false; early = false; tile.clear();
     }
 
     void hookCode() override {
@@ -116,15 +117,15 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( (Index) number ); break;
-        case Offset:   offset.push_back( (Index) number ); break;
+        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Offset:   offset.push_back( argIndex( number ) ); break;
         case Operator:
-          op = operatorIdByIndex( (Int) number );
+          op = operatorIdByIndex( toInteger<Int>( number ) );
           if ( op == OperatorId::Unknown ) okay = 0;
           break;
         case Repeat: repeat = number != Number( 0 ); break;
         case Value: {                // 'V' -- the values slot
-          if ( !reg ) break;
+          if ( !reg ) { early = true; break; }
           // With G (given before V, as in TS) the values are held and tiled
           // over the box at the end.
           if ( repeat ) { tile.push_back( number ); break; }
@@ -151,7 +152,7 @@ namespace ggg {
       if ( reg && okay && !tile.empty() ) {
         for ( size_t i = 0; okay && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
       }
-      if ( !reg ) machine->outputFail( (Int) GGGFail::BufferNotFound );
+      if ( !reg || early ) machine->outputFail( (Int) GGGFail::BufferNotFound );
       else if ( okay ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BadOperator );
     }
@@ -236,12 +237,22 @@ namespace ggg {
     }
   }
 
-  // A quoted string argument, escaping `"` and `\` as the TS formatter does.
+  // A quoted string argument, escaped as the TS formatter does (JSON).
   inline String quotedArgument( const String &value ) {
     String out( "\"" );
     for ( char c : value ) {
-      if ( c == '"' || c == '\\' ) out += '\\';
-      out += c;
+      static const char digits[] = "0123456789abcdef";
+      if ( c == '"' || c == '\\' ) { out += '\\'; out += c; }
+      else if ( c == '\n' ) out += "\\n";
+      else if ( c == '\r' ) out += "\\r";
+      else if ( c == '\t' ) out += "\\t";
+      else if ( c == '\b' ) out += "\\b";
+      else if ( c == '\f' ) out += "\\f";
+      else if ( (unsigned char) c < 0x20 ) {
+        out += "\\u00";
+        out += digits[ c >> 4 ];
+        out += digits[ c & 15 ];
+      } else out += c;
     }
     out += '"';
     return out;
@@ -333,12 +344,12 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( (Index) number ); break;
-        case Offset:   offset.push_back( (Index) number ); break;
-        case Size:     size.push_back( (Index) number ); break;
+        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Offset:   offset.push_back( argIndex( number ) ); break;
+        case Size:     size.push_back( argIndex( number ) ); break;
         case Encoding:
           encoding = matrixEncodingLetter(
-            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, toInteger<Int>( number ) ) );
           hasEncoding = true;
           break;
         default: break;
@@ -410,12 +421,12 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( (Index) number ); break;
-        case Offset:   offset.push_back( (Index) number ); break;
-        case Size:     size.push_back( (Index) number ); break;
+        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Offset:   offset.push_back( argIndex( number ) ); break;
+        case Size:     size.push_back( argIndex( number ) ); break;
         case Encoding:
           encoding = matrixEncodingLetter(
-            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+            ggggxRuntimeEnumName( EnumGroupIndex::Encoding, toInteger<Int>( number ) ) );
           hasEncoding = true;
           break;
         default: break;
@@ -614,16 +625,15 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: byName = false; selectIndex = (Index) number; break;
+        case Register: byName = false; selectIndex = argIndex( number ); break;
         case Size: {
-          // DimFrom: ceil, at least 1.
-          Index d = (Index) number;
-          if ( Number( (int) d ) < number ) d++;
+          // Whole numbers of at least 1, as in TS.
+          const Index d = argIndex( number );
           dims.push_back( d < 1 ? 1 : d );
           break;
         }
         case Storage:
-          storage = storageByIndex( (Index) number );
+          storage = storageByIndex( argIndex( number ) );
           badStorage = !storage;
           break;
         // V is held until the end, so its place on the line doesn't matter.
@@ -646,7 +656,7 @@ namespace ggg {
       const MachineLimits &limits = machine->limits;
 
       MatrixBaseT<T> * reg = nullptr;
-      if ( byName ) reg = registers->getByName( selectName );
+      if ( byName ) reg = machine->resolveRegisterByName( selectName );
       else if ( selectIndex >= 0 ) reg = registers->getByIndex( selectIndex );
       else if ( hasNewName ) reg = registers->getByName( newName );
 
@@ -668,7 +678,8 @@ namespace ggg {
       while ( dim.size() > 1 && dim.back() == 1 ) dim.pop_back();
       const Index size = DimSize( dim );
 
-      if ( limits.maxRegisterSize && size > limits.maxRegisterSize ) {
+      if ( size == std::numeric_limits<Index>::max()
+        || ( limits.maxRegisterSize && size > limits.maxRegisterSize ) ) {
         machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
         return;
       }

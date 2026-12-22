@@ -8,30 +8,30 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-363 cases across 48 tags.
+379 cases across 49 tags.
 
 ## Tags
 
 - [async](#async) (6)
-- [blit](#blit) (31)
+- [blit](#blit) (33)
 - [channels](#channels) (6)
 - [conditionals](#conditionals) (15)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
-- [decimals](#decimals) (18)
+- [decimals](#decimals) (19)
 - [edge](#edge) (6)
 - [encoding](#encoding) (5)
 - [enum](#enum) (4)
-- [failure](#failure) (31)
+- [failure](#failure) (33)
 - [flip](#flip) (3)
-- [flow](#flow) (50)
-- [hex](#hex) (26)
-- [init](#init) (14)
+- [flow](#flow) (51)
+- [hex](#hex) (28)
+- [init](#init) (16)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
-- [lists](#lists) (25)
+- [lists](#lists) (27)
 - [map](#map) (46)
 - [matrix](#matrix) (65)
 - [multi-axis](#multi-axis) (15)
@@ -39,12 +39,13 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
 - [operator](#operator) (19)
-- [procedures](#procedures) (16)
-- [protocol](#protocol) (5)
-- [ranges](#ranges) (45)
+- [procedures](#procedures) (17)
+- [protocol](#protocol) (6)
+- [ranges](#ranges) (48)
+- [read](#read) (1)
 - [readback](#readback) (7)
 - [reference](#reference) (2)
-- [references](#references) (53)
+- [references](#references) (56)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
@@ -53,7 +54,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (4)
-- [strings](#strings) (6)
+- [strings](#strings) (8)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
 - [unicode](#unicode) (10)
@@ -580,6 +581,34 @@ G40 R"bs" W"bd" D-1
 
 - values: `[]`
 - status: `OZ`
+- needs: `ggggx`
+
+### blit_region_is_clipped
+
+S past the edge is clipped, and an axis it leaves out runs to its end.
+
+```
+G30 L"new" S3,2
+G40 R"m" W"new" S2000000000
+G10 R"new"
+```
+
+- values: `[10,10.666667,10.666667,13,13.666667,13.666667]`
+- needs: `ggggx`
+
+### blit_fold_exact_footprint
+
+A footprint that is whole but for rounding takes no extra sample.
+
+```
+G30 L"new" S3,3
+G40 R"m" W"new" T"affine" M4,3 D1 F"add"
+G10 R"new"
+```
+
+![blit_fold_exact_footprint: blit source to result](img/blit_fold_exact_footprint.svg)
+
+- values: `[48,52,0,50,54,0,46,50,0]`
 - needs: `ggggx`
 
 ## channels
@@ -1457,6 +1486,21 @@ P10 V1.2.3
 - values: `[1.2,0.3]`
 - needs: `gggpx`
 
+### print_zero_then_argument
+
+A 0 ends like any other number: a sign, a constant or a new argument may follow it.
+
+```
+P10 V0-1
+P10 V0K
+P10 X0V2
+```
+
+![print_zero_then_argument: 0, -1, 0, 1, 2](img/print_zero_then_argument.svg)
+
+- values: `[0,-1,0,1,2]`
+- needs: `gggpx`
+
 ## edge
 
 ### map_edge_hold_default
@@ -2028,6 +2072,30 @@ G30 L"w" T"bogus"
 - values: `[]`
 - status: `OZ`
 - needs: `ggggx`
+
+### init_merged_size_limit
+
+G30 checks the whole resulting size, kept axes included.
+
+```
+G30 S60000,60000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### ref_endless_subscript
+
+A subscript that names endlessly many cells stops at the value limit and fails.
+
+```
+P10 X$r[0:100000000]
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
 
 ### watch_missing
 
@@ -2838,6 +2906,20 @@ T13 R"nope"
 - status: `OZ`
 - needs: `gggtx`
 
+### flow_comment_runs_once
+
+A comment after a command does not run it twice.
+
+```
+T10 L"p"
+P10 V7
+T0
+T11 R"p" ; once
+```
+
+- values: `[7]`
+- needs: `gggpx`, `gggtx`
+
 ## hex
 
 ### hex_1f
@@ -3022,6 +3104,20 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### hex_then_value
+
+A sign or a constant straight after hex digits starts a new value.
+
+```
+P10 V0XF-1
+P10 V0G0AK
+```
+
+![hex_then_value: 15, -1, 10, 1](img/hex_then_value.svg)
+
+- values: `[15,-1,10,1]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
@@ -3179,6 +3275,21 @@ P10 V0G0A:5
 ![range_hexlist_then_bound: 10, 5](img/range_hexlist_then_bound.svg)
 
 - values: `[10,5]`
+- needs: `gggpx`
+
+### ref_subscript_number_forms
+
+Constants and hex numbers work inside a subscript.
+
+```
+P10 V$r[K]
+P10 V$r[0X2]
+P10 V$r[Z,K]
+```
+
+![ref_subscript_number_forms: 20, 30, 10, 20](img/ref_subscript_number_forms.svg)
+
+- values: `[20,30,10,20]`
 - needs: `gggpx`
 
 ## init
@@ -3363,6 +3474,31 @@ G10 R"w" E"V"
 - values: `[1,255,128]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+### init_shrinks_axis_to_one
+
+G30 S can shrink a trailing axis to 1.
+
+```
+G30 L"new" S2,3 V1:6
+G30 L"new" S2,1
+G10 R"new"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
+
+### init_merged_size_limit
+
+G30 checks the whole resulting size, kept axes included.
+
+```
+G30 S60000,60000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ## irrational
 
@@ -3766,6 +3902,20 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### hex_then_value
+
+A sign or a constant straight after hex digits starts a new value.
+
+```
+P10 V0XF-1
+P10 V0G0AK
+```
+
+![hex_then_value: 15, -1, 10, 1](img/hex_then_value.svg)
+
+- values: `[15,-1,10,1]`
+- needs: `gggpx`
+
 ### print_list
 
 A comma-separated value list echoes each value in order.
@@ -3902,6 +4052,21 @@ P10 V3, 4
 ![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
 
 - values: `[1,3]`
+- needs: `gggpx`
+
+### print_zero_then_argument
+
+A 0 ends like any other number: a sign, a constant or a new argument may follow it.
+
+```
+P10 V0-1
+P10 V0K
+P10 X0V2
+```
+
+![print_zero_then_argument: 0, -1, 0, 1, 2](img/print_zero_then_argument.svg)
+
+- values: `[0,-1,0,1,2]`
 - needs: `gggpx`
 
 ### range_in_list
@@ -6602,7 +6767,33 @@ T13 R"nope"
 - status: `OZ`
 - needs: `gggtx`
 
+### flow_comment_runs_once
+
+A comment after a command does not run it twice.
+
+```
+T10 L"p"
+P10 V7
+T0
+T11 R"p" ; once
+```
+
+- values: `[7]`
+- needs: `gggpx`, `gggtx`
+
 ## protocol
+
+### print_fractional_command
+
+A command number with a fraction is not the command below it.
+
+```
+P10.7 V1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
 
 ### d1_self_description
 
@@ -7092,6 +7283,32 @@ P10 V1:-2
 - values: `[]`
 - needs: `gggpx`
 
+### range_count_of_one
+
+A range with a count of 1 is its start.
+
+```
+P10 V3:5/1
+```
+
+![range_count_of_one: 3](img/range_count_of_one.svg)
+
+- values: `[3]`
+- needs: `gggpx`
+
+### range_symbol_less_than
+
+"<" is an exclusive range like ">".
+
+```
+P10 V0<3
+```
+
+![range_symbol_less_than: 0, 1, 2](img/range_symbol_less_than.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
 ### ref_range_end
 
 A reference can be the end of a top-level range.
@@ -7194,6 +7411,20 @@ P10 V0:$nope
 - values: `[]`
 - needs: `gggpx`
 
+### ref_range_hits_last_cell
+
+A stepped range in a subscript names its last cell exactly.
+
+```
+G30 L"new" V1:9
+P10 V$new[2:4/4]
+```
+
+![ref_range_hits_last_cell: 3, 3, 4, 5](img/ref_range_hits_last_cell.svg)
+
+- values: `[3,3,4,5]`
+- needs: `gggpx`, `ggggx`
+
 ### unicode_range
 
 A Unicode character can be the start of a range.
@@ -7245,6 +7476,21 @@ P10 V5e4
 
 - values: `[50000]`
 - needs: `gggpx`
+
+## read
+
+### read_encoding_does_not_stick
+
+G10 E applies to its own line only.
+
+```
+G30 L"new" V1,2
+G10 R"new" S0 E"0H"
+G10 R"new"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
 
 ## readback
 
@@ -7985,6 +8231,47 @@ P10 V1,$i,5
 - values: `[1,2,0,1,5]`
 - needs: `gggpx`
 
+### ref_endless_subscript
+
+A subscript that names endlessly many cells stops at the value limit and fails.
+
+```
+P10 X$r[0:100000000]
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
+
+### ref_subscript_number_forms
+
+Constants and hex numbers work inside a subscript.
+
+```
+P10 V$r[K]
+P10 V$r[0X2]
+P10 V$r[Z,K]
+```
+
+![ref_subscript_number_forms: 20, 30, 10, 20](img/ref_subscript_number_forms.svg)
+
+- values: `[20,30,10,20]`
+- needs: `gggpx`
+
+### ref_range_hits_last_cell
+
+A stepped range in a subscript names its last cell exactly.
+
+```
+G30 L"new" V1:9
+P10 V$new[2:4/4]
+```
+
+![ref_range_hits_last_cell: 3, 3, 4, 5](img/ref_range_hits_last_cell.svg)
+
+- values: `[3,3,4,5]`
+- needs: `gggpx`, `ggggx`
+
 ## region
 
 ### blit_offset_region
@@ -8481,6 +8768,29 @@ P10 V"a"	:2
 ![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
 
 - values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
+### print_string_escapes
+
+A quoted string reads JSON escapes: \\ \" \n \t \u263A and the rest.
+
+```
+P10 V"a\\b"
+P10 V"\"\n\t\u0041"
+```
+
+- values: `[97,92,98,34,10,9,65]`
+- needs: `gggpx`
+
+### print_backtick_string
+
+A backtick string runs to the end of the line, semicolons included.
+
+```
+P10 V`a;b
+```
+
+- values: `[97,59,98]`
 - needs: `gggpx`
 
 ## subscript

@@ -213,6 +213,7 @@ block may jump back to its own label, so both engines bound such work — and bo
   in the queue either.
 - On exhaustion the queued work is dropped and `QueueOverflow` (`F2`) is emitted. The
   machine stays responsive.
+- A block the dropped work left open is closed, so it can't swallow the host's next lines.
 - **The defaults are live.** The guards read `if ( limits.maxQueue && … )`, so an absent
   limit disables them — TS therefore ships real defaults matching the generated C++ ones
   rather than an empty object.

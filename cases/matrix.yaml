@@ -527,3 +527,35 @@
     G10 R"m"
   values: [ 10, 11, 7, 8, 7, 8 ]
   exact: true
+
+- name: init_shrinks_axis_to_one
+  # TS dropped the 1 and left the axis alone.
+  description: "G30 S can shrink a trailing axis to 1."
+  needs: [ ggggx ]
+  tags: [ init ]
+  program: |-
+    G30 L"new" S2,3 V1:6
+    G30 L"new" S2,1
+    G10 R"new"
+  values: [1, 2]
+
+- name: init_merged_size_limit
+  # Only the given sizes were checked, so the kept axis let this reach 3.6 billion cells.
+  description: "G30 checks the whole resulting size, kept axes included."
+  needs: [ ggggx ]
+  tags: [ init, failure ]
+  status: "OZ"
+  program: |-
+    G30 S60000,60000
+  values: []
+
+- name: read_encoding_does_not_stick
+  # TS kept the E for every later read.
+  description: "G10 E applies to its own line only."
+  needs: [ ggggx ]
+  tags: [ read ]
+  program: |-
+    G30 L"new" V1,2
+    G10 R"new" S0 E"0H"
+    G10 R"new"
+  values: [ 1, 2 ]

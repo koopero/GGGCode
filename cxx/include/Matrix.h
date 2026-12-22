@@ -192,10 +192,7 @@ namespace ggg {
 
     Matrix( DimType _dim, Storage * _data = nullptr ) {
       dim = _dim;
-      size = 1;
-      for ( Index d = 0; d < dim.size(); d++ ) {
-        size *= dim[d];
-      }
+      size = DimSize( dim );
       scalarSize = sizeof( Storage );
       data = _data;
     }
@@ -251,8 +248,7 @@ namespace ggg {
 
     bool reshape( const DimType & newDim ) override {
       if ( this->locked || ( data && !owned ) ) return false;
-      Index newSize = 1;
-      for ( Index d = 0; d < (Index) newDim.size(); d++ ) newSize *= newDim[d];
+      const Index newSize = DimSize( newDim );
       Storage * next = (Storage*) calloc( newSize > 0 ? newSize : 1, sizeof( Storage ) );
       if ( !next ) return false;
       if ( data ) {

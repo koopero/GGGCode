@@ -120,10 +120,11 @@ export class Judge {
     readonly explained:( lines:string[] ) => boolean = () => false ) {}
 
   // Leaves out what would bury new findings: malformed lines, programs a known
-  // bug explains, and runs that hit a limit or a missing command (F9, F2),
-  // where the engines are known to stop at different points.
+  // bug explains, and runs that hit a limit, a full queue, or
+  // an iteration buffer that can't be made: TS ends the whole program there,
+  // and C++, which reads a stream, goes on with the host's next line.
   private fair( program:string, out:string ) {
-    return tidy( program ) && !/ F[29]\b/.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
+    return tidy( program ) && !/ F[29]\b| F5; Buffer not found\./.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
   }
 
   // One engine on its own: enough to look for a finding that names it.

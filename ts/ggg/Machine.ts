@@ -3,7 +3,7 @@ import ParseLines, { ParseLinesArgs } from "./ParseLines"
 import { EventEmitter } from "../common/events"
 import { isArray, isNumber, isString, isBoolean, isDefined } from "../common/util"
 import NamedList, { NamedListItem } from "./NamedList"
-import { SolveOptions, Solve } from "./Solve"
+import { SolveOptions, Solve, SolveOverflow } from "./Solve"
 import type { EnumDomain } from "./EnumRepository"
 
 // One run of a body the machine queued: a procedure call, the half of a
@@ -213,13 +213,14 @@ export default class Machine extends EventEmitter  {
     if ( !byIndex && !byName ) this.enumDomains.add( domain )
   }
 
+  // Whether the last output left its line unfinished.
+  private midLine = false
+
   output( tokens: string | string[] | Token | Token[] ) {
-    if ( isArray( tokens ) ) {
-      for ( const token of tokens ) {
-        this.emit( MachineEvents.Output, token )
-      }
-    } else {
-      this.emit( MachineEvents.Output, tokens )
+    for ( const token of ( isArray( tokens ) ? tokens : [ tokens ] ) as ( string | Token )[] ) {
+      if ( typeof token !== "string" ) this.midLine = !token?.eol
+      else if ( token ) this.midLine = !token.endsWith( "\n" )
+      this.emit( MachineEvents.Output, token )
     }
   }
 
@@ -232,6 +233,9 @@ export default class Machine extends EventEmitter  {
   // Failure return: the same O<id> terminator plus an F<code> arg (and optional
   // comment). The presence of the F arg -- not the id -- is what signals failure.
   outputFail( code:number, comment?:string ) {
+    // A command stopped part way leaves its line open. The status needs a line
+    // of its own, or it reads as part of the data.
+    if ( this.midLine ) this.output( "\n" )
     this.output( {
       code: `${GGG.Okay}${FormatOkayNumber( this.requestId )}`,
       args: [ { code: `${GGG.Failure}${code}` } ],
@@ -276,9 +280,12 @@ export default class Machine extends EventEmitter  {
           // self-running procedure spin forever. Callbacks are kept -- run()/poll()
           // resolve through a sentinel callback, so removing those would swap a
           // spin for a promise that never settles.
+          // The host's own lines stay too, as in C++, which never queues them.
           for ( let i = queue.length - 1; i >= this.queuePointer; i-- ) {
-            if ( queue[i].line ) queue.splice( i, 1 )
+            if ( queue[i].line && queue[i].work ) queue.splice( i, 1 )
           }
+          // A block the dropped work left open would swallow the next lines.
+          this.stack.length = 0
           this.queueWork = 0
           this.outputFail( GGGFail.QueueOverflow )
           // queuePointer now addresses the next surviving item.
@@ -407,6 +414,11 @@ export default class Machine extends EventEmitter  {
     if ( !reg ) {
       const size = Math.max( 1, offset + 1 )
       if ( !this.checkRegister( size, true ) ) return
+      // Registers are dense, as for G30: a new one by index takes the next.
+      if ( typeof id === "number" && id !== list.list.length ) {
+        this.abortRun( GGGFail.BufferNotFound, "Buffer not found." )
+        return
+      }
       reg = new Matrix( { dim: [size], data: new Array( size ).fill( 0 ) } )
       list.add( reg, ( typeof id === "string" ) ? { name: id } : { index: id } )
     }
@@ -461,7 +473,7 @@ export default class Machine extends EventEmitter  {
   // mirroring T10's silent redefine.
   scheduleProcedure( name:string, body:{ lines?:string[] }, interval:number, count?:number ) : boolean {
     this.cancelProcedure( name )
-    if ( count === 0 ) return true            // G0 is a cancel, not a schedule
+    if ( count !== undefined && !( count > 0 ) ) return true   // G0 is a cancel, not a schedule
     const { limits } = this
     if ( limits.maxAsync && this.schedule.length >= limits.maxAsync ) {
       this.outputFail( GGGFail.QueueOverflow )
@@ -550,7 +562,9 @@ export default class Machine extends EventEmitter  {
     return registers.get( id )
   }
 
-  getMatrix( id:string|number ) : Matrix|undefined {
+  getMatrix( id:string|number|null|undefined ) : Matrix|undefined {
+    // Nothing named is nothing found. (NamedList.get would give its first item.)
+    if ( id === undefined || id === null || id === "" ) return
     const register = this.getRegister( Matrix, id )
     if ( register ) {
       return register as Matrix
@@ -564,6 +578,16 @@ export default class Machine extends EventEmitter  {
   }
 
   async execLine( line:Token ) {
+    try {
+      await this.execCommand( line )
+    } catch ( error ) {
+      if ( !( error instanceof SolveOverflow ) ) throw error
+      // The line stops unfinished (its End never runs), so the run stops too.
+      this.abortRun( GGGFail.LimitExceeded, error.message )
+    }
+  }
+
+  private async execCommand( line:Token ) {
     const machine = this
     if ( line.command ) {
       const command = line.command
@@ -605,13 +629,17 @@ export default class Machine extends EventEmitter  {
         this.runningCommand = impl
         const state = this.commandState[command] = this.commandState[command] || {}
 
+        // Room for a few steps per value: a subscript's steps and its reads.
+        const { maxValues } = this.limits
+        const budget = maxValues ? { steps: 4 * maxValues } : undefined
+
         // A trailing O<id> is the universal request id: capture it here (and skip
         // dispatching it below) so the command never sees the id as data. O is
         // reserved for this -- no command uses O as an arg code.
         if ( line.args ) {
           for ( const arg of line.args ) {
             if ( arg.code === GGG.Okay && isDefined( arg.data ) ) {
-              for ( const value of this.solve( arg.data, { solveStrings: false } ) ) {
+              for ( const value of this.solve( arg.data, { solveStrings: false, budget } ) ) {
                 if ( isNumber( value ) ) { this.requestId = Math.floor( value ); break }
               }
             }
@@ -623,7 +651,6 @@ export default class Machine extends EventEmitter  {
         await this.execCommandHook( Hooks.Command, { machine, command, state } )
 
         const { args } = line
-        const { maxValues } = this.limits
         let values = 0
         if ( args ) {
           for ( const arg of args ) {
@@ -632,7 +659,7 @@ export default class Machine extends EventEmitter  {
             await this.execCommandHook( Hooks.Code, { machine, command, state, code } )
 
             if ( data || data === 0 ) {
-              for ( const value of this.solve( data, { solveStrings: false } ) ) {
+              for ( const value of this.solve( data, { solveStrings: false, budget } ) ) {
                 if ( maxValues && ++values > maxValues ) {
                   // The line stops unfinished (its End never runs), so the run stops too.
                   this.abortRun( GGGFail.LimitExceeded, "too many values" )

@@ -240,3 +240,43 @@
   tags: [ whitespace, ranges, hex, strings ]
   program: "P10 V0G0A\t:2\nP10 V0G0A,:2\nP10 V\"a\"\t:2"
   values: [ 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2 ]
+
+- name: print_string_escapes
+  # TS cut a string at an escaped backslash; C++ kept every backslash.
+  description: "A quoted string reads JSON escapes: \\\\ \\\" \\n \\t \\u263A and the rest."
+  needs: [ gggpx ]
+  tags: [ strings ]
+  program: |-
+    P10 V"a\\b"
+    P10 V"\"\n\t\u0041"
+  values: [97, 92, 98, 34, 10, 9, 65]
+
+- name: print_backtick_string
+  # C++ read the string and printed nothing.
+  description: "A backtick string runs to the end of the line, semicolons included."
+  needs: [ gggpx ]
+  tags: [ strings ]
+  program: |-
+    P10 V`a;b
+  values: [97, 59, 98]
+
+- name: print_fractional_command
+  # C++ ran P10 for P10.7.
+  description: "A command number with a fraction is not the command below it."
+  needs: [ gggpx ]
+  tags: [ protocol ]
+  status: "OZ"
+  program: |-
+    P10.7 V1
+  values: []
+
+- name: print_zero_then_argument
+  # C++ lost what followed a lone 0.
+  description: "A 0 ends like any other number: a sign, a constant or a new argument may follow it."
+  needs: [ gggpx ]
+  tags: [ decimals, lists ]
+  program: |-
+    P10 V0-1
+    P10 V0K
+    P10 X0V2
+  values: [0, -1, 0, 1, 2]

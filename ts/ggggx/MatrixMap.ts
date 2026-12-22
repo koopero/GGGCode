@@ -91,7 +91,7 @@ function MatrixMapHookValue( arg: HookArgs ) {
       state.mapSize.push( toInt( value ) )
       break
     case GGG.Dimension:
-      state.dimension = toInt( value )
+      if ( isNumber( value ) ) state.dimension = toInt( value )
       break
     case GGG.Operator:
       {

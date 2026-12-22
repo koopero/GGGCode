@@ -62,7 +62,7 @@ namespace ggg {
         out = guard( (N) std::rand() / ( (N) RAND_MAX + 1 ) ); return true;
       case OperatorId::And: out = boolOf( a != 0 && b != 0 ); return true;
       case OperatorId::Or:  out = boolOf( a != 0 || b != 0 ); return true;
-      case OperatorId::Xor: out = boolOf( ( (long) a ^ (long) b ) != 0 ); return true;
+      case OperatorId::Xor: out = boolOf( ( toInteger<long>( a ) ^ toInteger<long>( b ) ) != 0 ); return true;
       case OperatorId::Eq:  out = boolOf( a == b ); return true;
       case OperatorId::Ne:  out = boolOf( a != b ); return true;
       case OperatorId::Lt:  out = boolOf( a < b ); return true;

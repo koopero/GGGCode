@@ -633,3 +633,15 @@
   status: "OZ"
   program: 'T13 R"nope"'
   values: []
+
+- name: flow_comment_runs_once
+  # C++ finished the command at the ";" and again at the end of the line.
+  description: "A comment after a command does not run it twice."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures ]
+  program: |-
+    T10 L"p"
+    P10 V7
+    T0
+    T11 R"p" ; once
+  values: [7]

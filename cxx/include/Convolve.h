@@ -177,8 +177,8 @@ namespace ggg {
       }
     }
 
-    std::vector<Index> size = !o.size.empty() ? o.size : destSpatial;
-    size.resize( rank, 0 );
+    std::vector<Index> offset, size;
+    if ( !ClipBox( destSpatial, o.offset, o.size, offset, size ) ) return;
     static const std::vector<String> nearest = { SampleOpt::Nearest };
     std::vector<Index> cell( (size_t) rank, 0 );
     std::vector<Acc> acc( (size_t) channels );
@@ -188,7 +188,7 @@ namespace ggg {
     while ( more ) {
       std::vector<Index> destCoord( (size_t) rank );
       for ( int a = 0; a < rank; a++ )
-        destCoord[a] = cell[a] + ( a < (int) o.offset.size() ? o.offset[a] : 0 );
+        destCoord[a] = cell[a] + offset[a];
 
       bool took = false;
       Acc weight = Acc( 0 );
@@ -284,15 +284,15 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
-        case Transform: kernel = machine->getRegister( (Index) number ); break;
+        case Register:  source = machine->getRegister( argIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
+        case Transform: kernel = machine->getRegister( argIndex( number ) ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::ConvolveMode, number ); break;
-        case Value:     opt.anchor.push_back( (Index) number ); break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
+        case Value:     opt.anchor.push_back( argIndex( number ) ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
         case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;
       }

@@ -250,3 +250,21 @@
   tags: [ ranges, signs ]
   program: "P10 V1:-2"
   values: []
+
+- name: range_count_of_one
+  # C++ gave NaN: the step is infinite, and 0 times it is no number.
+  description: "A range with a count of 1 is its start."
+  needs: [ gggpx ]
+  tags: [ ranges ]
+  requiresFloat: true
+  program: |-
+    P10 V3:5/1
+  values: [3]
+
+- name: range_symbol_less_than
+  description: "\"<\" is an exclusive range like \">\"."
+  needs: [ gggpx ]
+  tags: [ ranges ]
+  program: |-
+    P10 V0<3
+  values: [0, 1, 2]

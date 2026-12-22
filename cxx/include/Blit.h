@@ -36,7 +36,7 @@ namespace ggg {
   // same descriptors drive D1/D5, so execution and self-description cannot drift.
   template <typename N>
   inline String blitOptionByIndex( EnumGroupIndex group, N n ) {
-    const char *value = ggggxRuntimeEnumName( group, (Int) n );
+    const char *value = ggggxRuntimeEnumName( group, toInteger<Int>( n ) );
     return value ? value : "";
   }
 
@@ -85,7 +85,7 @@ namespace ggg {
       H[ (size_t) rank * n + rank ] = 1;
       int triples = (int) M.size() / 3;
       for ( int i = 0; i < rank; i++ ) {
-        int a = ( i < triples ) ? (int) NumberOps<N>::floor( M[ 3 * i ] ) : -1;
+        int a = ( i < triples ) ? toInteger<int>( NumberOps<N>::floor( M[ 3 * i ] ) ) : -1;
         if ( a >= 0 && a < rank ) {
           N dim = ( a < (int) srcDims.size() && srcDims[a] > 0 ) ? N( srcDims[a] ) : N( 1 );
           N lo = M[ 3 * i + 1 ];
@@ -187,8 +187,8 @@ namespace ggg {
     std::vector<Coordinate> H = blitBuildTransform( o.mode, o.matrix, rank, srcSpatial );
     const bool pixelCoordinates = o.mode == "offset";
 
-    std::vector<Index> size = !o.size.empty() ? o.size : destSpatial;
-    size.resize( rank, 0 );
+    std::vector<Index> offset, size;
+    if ( !ClipBox( destSpatial, o.offset, o.size, offset, size ) ) return true;
 
     bool ok = true;
     std::vector<Index> cell( (size_t) rank, 0 );
@@ -199,8 +199,7 @@ namespace ggg {
       std::vector<Coordinate> destCoord( (size_t) rank );
       std::vector<Coordinate> cNorm( (size_t) rank );
       for ( int a = 0; a < rank; a++ ) {
-        Index oc = ( a < (int) o.offset.size() ) ? o.offset[a] : 0;
-        Index dc = cell[a] + oc;
+        Index dc = cell[a] + offset[a];
         destCoord[a] = dc;
         cNorm[a] = destSpatial[a]
           ? Coordinate( dc ) / Coordinate( destSpatial[a] ) : Coordinate( 0 );
@@ -298,16 +297,16 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
+        case Register:  source = machine->getRegister( argIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
         case Transform: opt.matrix.push_back( number ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::Transform, number );
                         if ( opt.mode.empty() ) opt.mode = "box";
                         break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
         case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
         case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;

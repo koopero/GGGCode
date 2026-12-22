@@ -169,15 +169,8 @@ namespace ggg {
     };
 
     // Region: P/S over the destination's spatial axes, clipped to it.
-    std::vector<Index> offset( (size_t) rank ), size( (size_t) rank );
-    for ( int a = 0; a < rank; a++ ) {
-      const Index d = shape.spatial[a];
-      offset[a] = a < (int) o.offset.size() && o.offset[a] > 0 ? o.offset[a] : 0;
-      Index s = o.size.empty() ? d : ( a < (int) o.size.size() ? o.size[a] : d );
-      if ( s > d - offset[a] ) s = d - offset[a];
-      size[a] = s > 0 ? s : 0;
-      if ( size[a] == 0 ) return;
-    }
+    std::vector<Index> offset, size;
+    if ( !ClipBox( shape.spatial, o.offset, o.size, offset, size ) ) return;
 
     const size_t sourceLead = source->dim.size() - (size_t) rank;
     std::vector<Number> inputs( (size_t) S ), result( (size_t) C );
@@ -267,17 +260,17 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
-        case Transform: table = machine->getRegister( (Index) number ); break;
-        case Storage:   opt.lookupRank = (int) number; break;
+        case Register:  source = machine->getRegister( argIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
+        case Transform: table = machine->getRegister( argIndex( number ) ); break;
+        case Storage:   opt.lookupRank = argIndex( number ); break;
         case Value:     opt.domain.push_back( number ); break;
         case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
         case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
         default: break;
       }
     }

@@ -79,9 +79,9 @@ namespace ggg {
   inline Index sampleOffset( const DimType &dim, const std::vector<N> &coord ) {
     Index dimIndex = 0;
     Index mult = 1;
-    long offset = 0;
+    std::int64_t offset = 0;
     for ( size_t a = 0; a < coord.size(); a++ ) {
-      long arg = (long) NumberOps<N>::floor( coord[a] );
+      const std::int64_t arg = toInteger<Index>( NumberOps<N>::floor( coord[a] ) );
       Index adim = ( dimIndex < (Index) dim.size() && dim[dimIndex] > 0 ) ? dim[dimIndex] : 1;
       if ( dimIndex > 0 && ( arg >= adim || arg < 0 ) ) {
         return -1;
@@ -90,7 +90,7 @@ namespace ggg {
       mult *= adim;
       dimIndex++;
     }
-    return offset < 0 ? -1 : (Index) offset;
+    return offset < 0 || offset > std::numeric_limits<Index>::max() ? -1 : (Index) offset;
   }
 
   // Resolve a normalized (default) or pixel-space axis position to texel
@@ -102,14 +102,14 @@ namespace ggg {
 
     if ( size < 1 ) size = 1;
     if ( !pixelCoordinates ) val *= N( size );
-    axis.index0 = (Index) NumberOps<N>::floorCoordinate( val );
+    axis.index0 = toInteger<Index>( NumberOps<N>::floorCoordinate( val ) );
 
     if ( edge == SampleOpt::Zero ) {
       if ( axis.index0 < 0 || axis.index0 >= size ) axis.index0 = -1;
     } else if ( edge == SampleOpt::Hold ) {
       axis.index0 = std::max( 0, std::min( size - 1, axis.index0 ) );
     } else if ( edge == SampleOpt::Mirror ) {
-      bool mirrored = ( (long) NumberOps<N>::floorCoordinate( val / N( size ) ) ) % 2 == 0;
+      bool mirrored = toInteger<long>( NumberOps<N>::floorCoordinate( val / N( size ) ) ) % 2 == 0;
       axis.index0 = mirrored ? sampleMod( axis.index0, size ) : size - 1 - sampleMod( axis.index0, size );
     } else { // Repeat (loop)
       axis.index0 = sampleMod( axis.index0, size );
@@ -123,13 +123,13 @@ namespace ggg {
       if ( axis.fraction < 0 ) axis.fraction = 0;
       if ( NumberOps<N>::abs( axis.fraction ) <= NumberOps<N>::coordinateEpsilon() )
         axis.fraction = 0;
-      axis.index1 = (Index) NumberOps<N>::floorCoordinate( val + 1 );
+      axis.index1 = toInteger<Index>( NumberOps<N>::floorCoordinate( val + 1 ) );
       if ( edge == SampleOpt::Zero ) {
         if ( axis.index1 < 0 || axis.index1 >= size ) axis.index1 = -1;
       } else if ( edge == SampleOpt::Hold ) {
         axis.index1 = std::max( 0, std::min( size - 1, axis.index1 ) );
       } else if ( edge == SampleOpt::Mirror ) {
-        bool mirrored = ( (long) NumberOps<N>::floorCoordinate( ( val + 1 ) / N( size ) ) ) % 2 == 0;
+        bool mirrored = toInteger<long>( NumberOps<N>::floorCoordinate( ( val + 1 ) / N( size ) ) ) % 2 == 0;
         axis.index1 = mirrored ? sampleMod( axis.index1, size ) : size - 1 - sampleMod( axis.index1, size );
       } else { // Repeat (loop)
         axis.index1 = sampleMod( axis.index1, size );
@@ -194,7 +194,7 @@ namespace ggg {
     static const String dfltFilter = SampleOpt::Linear;
     static const String dfltEdge = SampleOpt::Repeat;
     const int MAX_TAPS = 8;
-    const Coordinate coordEpsilon = NumberOps<Coordinate>::epsilon();
+    const Coordinate coordEpsilon = NumberOps<Coordinate>::footprintEpsilon();
 
     int a = (int) dimIndex - (int) dimension;
     const String &op = samplePick( filter, a, dfltFilter );
@@ -217,11 +217,13 @@ namespace ggg {
 
     // MINIFY fold (mean/min/max/add): point-sample the footprint's taps and reduce.
     if ( sampleIsFold( op ) && fp > Coordinate( 1 ) + coordEpsilon ) {
-      Coordinate floored = NumberOps<Coordinate>::floor( fp - coordEpsilon );
-      int taps = (int) floored;
-      if ( floored < fp - coordEpsilon ) taps++;
-      if ( taps < 1 ) taps = 1;
-      if ( taps > MAX_TAPS ) taps = MAX_TAPS;
+      int taps = MAX_TAPS;
+      if ( fp < Coordinate( MAX_TAPS ) ) {
+        const Coordinate floored = NumberOps<Coordinate>::floor( fp - coordEpsilon );
+        taps = toInteger<int>( floored );
+        if ( floored < fp - coordEpsilon ) taps++;
+        if ( taps < 1 ) taps = 1;
+      }
       Coordinate fpStep = pixelCoordinates ? fp : fp / Coordinate( size );
       bool isMin = ( op == SampleOpt::Min ), isMax = ( op == SampleOpt::Max );
       Number init = isMin ? NumberOps<Number>::infinity()

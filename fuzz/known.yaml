@@ -9,264 +9,6 @@
 #             so a known bug can't bury new ones. Crashes, hangs, thrown hooks
 #             and UB are always looked for.
 
-- id: comment-runs-command-twice
-  severity: high
-  side: c++
-  title: A command with a trailing comment finishes twice
-  program: |-
-    T10 L"p"
-    P10 V1
-    T0
-    T11 R"p" ; run it
-  expect: diverge
-  cause: finishCommand() runs hookFinish() at the ";", then finishLine() runs it again at the newline (Machine.h). An additive G20 with G adds twice; a T9 with a comment pushes two frames and swallows the rest of the program.
-  avoid: [ ";" ]
-
-- id: prototype-pollution
-  severity: high
-  side: ts
-  title: A procedure named __proto__ writes to Object.prototype
-  program: |-
-    T10 L"__proto__"
-    P10 V1
-    T0
-  expect: self
-  cause: NamedList.named is a plain object, so names resolve through Object.prototype (NamedList.ts). It affects the whole process, not one machine; T10 L"toString" likewise shares a body between machines.
-
-- id: builtin-names-resolve
-  severity: high
-  side: ts
-  title: Register names such as constructor and toString find JavaScript built-ins
-  program: |-
-    G30 L"constructor" S2
-  expect: throw
-  cause: As prototype-pollution, reached through NamedList.get and setIterRegister.
-  avoid: [ "constructor|__proto__|toString" ]
-
-- id: numeric-name-aborts
-  severity: high
-  side: c++
-  title: A long numeric register name aborts the process
-  program: |-
-    P10 V$99999999999
-  expect: crash
-  cause: std::stoi throws out_of_range in resolveRegisterByName and resolveProcedure (Machine.h).
-
-- id: endless-range
-  severity: high
-  side: c++
-  title: A huge or infinite range never ends
-  program: |-
-    P10 V0:∞
-  expect: hang
-  cause: MachineLimits has no maxValues in C++, though the TS limit exists to bound this.
-
-- id: blit-size-hang
-  severity: high
-  side: both
-  title: A huge S on G40 loops over cells outside the destination
-  program: |-
-    G30 L"b" S4
-    G40 R0 W0 S1000000000
-  expect: hang
-  cause: The region size isn't clipped to the destination (Blit.ts, Blit.h).
-
-- id: deep-subscript-overflow
-  severity: medium
-  side: c++
-  title: Deeply nested subscripts overflow the stack
-  program: "G30 L\"r\" V0,1\nP10 V{$r[ x 20000}0{] x 20000}"
-  expect: crash
-  cause: parseSubscriptSegments recurses once per level with no depth limit, and C++ has no line length limit.
-
-- id: buffer-size-wraps
-  severity: high
-  side: c++
-  title: A buffer size that overflows int gets past maxRegisterSize
-  program: |-
-    G30 S65536,65537
-    G1
-  expect: diverge
-  cause: DimSize multiplies in int (Dim.h); 65536*65537 wraps to 65536. Signed overflow is also undefined behaviour.
-
-- id: iteration-register-unlimited
-  severity: medium
-  side: c++
-  title: T9 makes a register of any size
-  program: |-
-    T9 V1 R"x" P1000000
-    T0
-    G1
-  expect: diverge
-  cause: setIterRegister checks neither maxRegisterSize nor maxRegisters (Machine.h).
-
-- id: iteration-register-gap
-  severity: medium
-  side: ts
-  title: T9 with a high R index uses up every buffer
-  program: |-
-    T9 V1 R1000000
-    T0
-    G30 L"b" S1
-  expect: diverge
-  cause: setIterRegister adds at the index given, leaving a sparse list whose length then fails the maxRegisters check. G30 refuses such a gap.
-  avoid: [ "T9.*R[^\"]" ]
-
-- id: overflow-drops-host-lines
-  severity: medium
-  side: ts
-  title: After a runaway procedure the rest of the program is lost
-  program: |-
-    T10 L"p"
-    T11 R"p"
-    T0
-    T11 R"p"
-    P10 V42
-  expect: diverge
-  cause: On QueueOverflow drainQueue removes every queued line, not only the machine's own (item.work), against its comment and docs/runtime.md.
-
-- id: blit-rank-nan
-  severity: medium
-  side: ts
-  title: Blitting a buffer into one with more axes writes NaN
-  program: |-
-    G30 L"a" V1,2,3
-    G30 L"b" S3,2
-    G40 R"a" W"b"
-    G10 R"b"
-  expect: diverge
-  cause: Blit.ts reads missing source dimensions as undefined; C++ takes them as 1. G41 between ranks gives zeros for the same reason.
-  avoid: [ "G4[01](?!.*R\"(bs|bd|k)\")", "G4[01](?!.*W\"(bs|bd|k)\")" ]
-
-- id: missing-register-is-zero
-  severity: medium
-  side: ts
-  title: G40, G41 and G42 without R, W or M use register 0
-  program: |-
-    G30 L"a" V1,2,3
-    G30 L"b" S3
-    G40 W"b"
-  expect: diverge
-  cause: getMatrix(undefined) becomes NamedList.get(null), which returns the first item. C++ fails with F5.
-  avoid: [ "G4\\d(?!.* R)", "G4\\d(?!.* W)", "G4[12](?!.* M)" ]
-
-- id: empty-reference-is-zero
-  severity: low
-  side: ts
-  title: A bare $ reads register 0
-  program: |-
-    G30 L"r" V10,20,30
-    P10 V$
-  expect: diverge
-  cause: As missing-register-is-zero; the parser makes the empty name null.
-  avoid: [ "\\$(?!\\w)" ]
-
-- id: encoding-sticks
-  severity: medium
-  side: ts
-  title: An E on one G10 applies to every later G10
-  program: |-
-    G30 L"a" V1,2,300
-    G10 R"a" E"0G"
-    G10 R"a"
-  expect: diverge
-  cause: TargetHookCommand doesn't reset state.encoding (Target.ts). Later reads are silently clamped to 8 bits.
-  avoid: [ "G(10|25).*E" ]
-
-- id: count-of-one-nan
-  severity: medium
-  side: c++
-  title: A range divided into one point is NaN
-  program: |-
-    P10 V5:10/1
-  expect: diverge
-  cause: The step is (end-start)/0, and next() multiplies it by index 0 (Solve.h). TS adds steps up, so it gives 5.
-  avoid: [ "/(?![0-9]*[02-9](?![.\\d]))" ]
-
-- id: subscript-number-forms
-  severity: medium
-  side: c++
-  title: Unitary, exponent and unicode numbers don't work in subscripts
-  program: |-
-    G30 L"r" V10,20,30
-    P10 V$r[K]
-    P10 V$r[1e0]
-  expect: diverge
-  cause: parseSubscriptSegments knows only digits, "." and signs, and skips other characters.
-  avoid: [ "\\[(?=[^\\]]*(^|[^\\w$])([KZNe]|\\d+e|0[GHIJX]|[^\\x00-\\x7f]))", "\\[[^\\]]*([^\\x00-\\x7f]|\\de)" ]
-
-- id: shrink-axis-to-one
-  severity: medium
-  side: ts
-  title: G30 can't reshape a last axis down to 1
-  program: |-
-    G30 L"m" S2,3 V1:6
-    G30 L"m" S2,1
-    G1
-  expect: diverge
-  cause: DimFrom drops trailing 1s before resizeTarget, which then takes the axis as missing and keeps its extent.
-  avoid: [ "G30(?=.*S)(?!.*L\"(new|it)\")" ]
-
-- id: write-without-values
-  severity: low
-  side: ts
-  title: G20 with no V says the buffer doesn't exist
-  program: |-
-    G30 L"a" V1,2,3
-    G20 R"a"
-  expect: diverge
-  cause: The buffer is only looked up when V arrives (MatrixWrite.ts).
-  avoid: [ "G20(?!.*R[^V]*V)" ]
-
-- id: string-escapes
-  severity: medium
-  side: both
-  title: The engines read escapes in quoted strings differently
-  program: |-
-    P10 V"a\\b"
-  expect: diverge
-  cause: "C++ unescapes only the quote, so a backslash in a name doubles on every G1/G30 round trip. TS uses JSON.parse, so a string with a raw tab, or one ending in an escaped backslash, is dropped without an error (ParseData.ts)."
-  avoid: [ "\\\\", "\\t" ]
-
-- id: printstring-numbers
-  severity: medium
-  side: both
-  title: P13 fails on a number that isn't a code point
-  program: |-
-    P13 A-2
-  expect: throw
-  cause: String.fromCodePoint throws in TS. C++ casts a negative to unsigned, which is undefined behaviour, and also ignores every argument but A.
-  avoid: [ "P13(?! A\"[^\"]*\"$)" ]
-
-- id: float-to-int-ub
-  severity: medium
-  side: c++
-  title: NaN, infinity and large numbers are cast straight to int
-  program: |-
-    G30 L"r" V10,20,30
-    G10 R0 P∞
-  expect: ub
-  cause: Every (Index) number cast, resolveAxis's (long) count, loadCommand and requestId. The result differs between CPUs, so an x86 host and an ESP32 can act on different cells.
-
-- id: fractional-command-number
-  severity: low
-  side: both
-  title: C++ runs P10.7 as P10; TS says command not found
-  program: |-
-    P10.7 V1
-  expect: diverge
-  cause: loadCommand truncates the number, formatCommand keeps it.
-
-- id: less-than-symbol
-  severity: low
-  side: ts
-  title: C++ reads < as an exclusive end; TS drops the rest of the line
-  program: |-
-    P10 V1<4,9
-  expect: diverge
-  cause: ParseData.ts has cases for "<" but never tokenizes it. The docs only name ">".
-  avoid: [ "<" ]
-
 - id: print-encoding
   severity: low
   side: c++
@@ -277,22 +19,6 @@
   cause: PrintNumbersT has no encoding support. The command reference lists no arguments for P10.
   avoid: [ "P10.*E" ]
 
-- id: unnamed-procedures
-  severity: low
-  side: c++
-  title: A second unnamed T10 replaces the first
-  program: |-
-    T10
-    P10 V1
-    T0
-    T10
-    P10 V2
-    T0
-    T13
-  expect: diverge
-  cause: getProcedure looks up the empty name; TS adds a new procedure each time.
-  avoid: [ "T10(?!.*L)" ]
-
 - id: long-axis-list-throws
   severity: low
   side: ts
@@ -300,17 +26,6 @@
   program: "P10 V{0| x 15000}1"
   expect: throw
   cause: solveRangeAxes recurses once per axis. The line fails with F11 and the machine goes on.
-
-- id: range-drift
-  severity: medium
-  side: ts
-  title: A divided range drifts, and a subscript then reads the wrong cell
-  program: |-
-    G30 L"b" V1:9
-    P10 V$b[2:4/4]
-  expect: diverge
-  cause: "Solve.ts adds the step up (val += step), so 2:4/4 ends at 3.9999999999999996 and floors to cell 3, not 4. C++ multiplies start + i*step. Fixing count-of-one-nan needs care to keep that."
-  avoid: [ "\\[[^\\]]*/" ]
 
 - id: repeated-argument
   severity: low
@@ -324,13 +39,32 @@
   cause: TS writes each V from the first cell, C++ keeps its position. The docs don't say which is right.
   avoid: [ "\\s([A-Z])\\S*\\s(?:.*\\s)?\\1" ]
 
-- id: blit-dimensions-throw
+- id: malformed-values
   severity: low
-  side: ts
-  title: G40 with a D that isn't a list of numbers throws
+  side: both
+  title: The engines read some malformed values differently
+  program: "P10 V1e:2"
+  expect: diverge
+  cause: >-
+    An exponent or hex prefix with no digits, a lone sign or point, an empty
+    argument, an unpaired bracket, or a range symbol with nothing usable next to
+    it. ParseData works by regular expressions and Machine.h by character, so
+    each recovers in its own way. Neither engine crashes or hangs on them.
+  avoid:
+    - "[0-9.]e(?![-+]?[0-9])"
+    - "0[XGHIJ](?![0-9a-f])"
+    - "[-+](?![0-9.])"
+    - "\\.(?![0-9])"
+    - "[\\]\\[](?=\\s|$|[A-Z\\d.])"
+    - "_"
+
+- id: unsized-buffer
+  severity: low
+  side: both
+  title: A buffer made with no size has no cells in TS and one in C++
   program: |-
-    G30 L"a" V1,2,3
-    G30 L"b" S3
-    G40 R"a" W"b" D""
-  expect: throw
-  cause: D goes unchecked into an array length (Blit.ts), so the line fails with F11.
+    G30 L"w"
+    P10 V$w
+  expect: diverge
+  cause: DimSize of an empty shape is 0 in TS and 1 in C++. The docs don't say which is right.
+  avoid: [ "^\\s*G30(?!.*S\\d)(?!.*V)" ]

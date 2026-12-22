@@ -1,10 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
 #include <limits>
 #include <sstream>
+#include <type_traits>
 #include "../Types.h"
 #include "./ScaledNumber.h"
 
@@ -48,6 +50,9 @@ namespace ggg {
     static N coordinateEpsilon() { return N( 0 ); }
     static N abs( N value ) { return std::fabs( value ); }
     static N epsilon() { return std::numeric_limits<N>::epsilon(); }
+    // Rounding noise to forgive in a footprint before it costs another tap: as
+    // in TS, or what a float needs.
+    static N footprintEpsilon() { return std::max( N( 1e-6 ), 64 * epsilon() ); }
 
     // Parse the longest valid numeric PREFIX of `begin`, setting `*end` to the
     // first character not consumed -- strtod's contract. `*end == begin` means
@@ -68,6 +73,30 @@ namespace ggg {
       return oss.str();
     }
   };
+
+  // A number as an integer. A plain cast of a float that doesn't fit (NaN, an
+  // infinity, 1e30) is undefined and differs between CPUs; here NaN is 0 and
+  // the rest stop at the type's ends. Other number types convert themselves.
+  template <typename I, typename N>
+  inline typename std::enable_if<std::is_floating_point<N>::value, I>::type toInteger( N value ) {
+    if ( !( value == value ) ) return 0;
+    if ( value >= (N) std::numeric_limits<I>::max() ) return std::numeric_limits<I>::max();
+    if ( value <= (N) std::numeric_limits<I>::lowest() ) return std::numeric_limits<I>::lowest();
+    return (I) value;
+  }
+  template <typename I, typename N>
+  inline typename std::enable_if<!std::is_floating_point<N>::value, I>::type toInteger( N value ) {
+    return static_cast<I>( value );
+  }
+
+  // An index, offset or size given in an argument. Held to 30 bits, past any
+  // real buffer, so that adding two of them can't overflow.
+  template <typename N>
+  inline Index argIndex( N value ) {
+    const Index most = 0x3fffffff;
+    const Index i = toInteger<Index>( value );
+    return i > most ? most : i < -most ? -most : i;
+  }
 
   //
   // Integer-only implementation for every ScaledNumber format. Parsing and
@@ -124,6 +153,7 @@ namespace ggg {
 
     static N abs( N value ) { return value < 0 ? -value : value; }
     static N epsilon() { return N::fromRaw( 1 ); }
+    static N footprintEpsilon() { return coordinateEpsilon(); }
 
     static N parse( const char *begin, char **end ) {
       const char *p = begin;

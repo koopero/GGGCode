@@ -48,10 +48,6 @@ entry no longer shows its bug.
 `avoid` covers only `diverge`. Known crashes, hangs and UB still show up in a
 search until they are fixed.
 
-Two bugs are not in the list because both engines agree on them, so a replay
-can't tell them from correct behaviour:
-
-- `P13` prints control characters as they are. `P13 A"x",10,79,75` ends the
-  comment and puts a forged `OK` line in the reply.
-- Renaming a buffer or procedure to a name already in use leaves two with that
-  name, and only the first can be reached by it.
+One bug is not in the list because both engines agree on it, so a replay can't
+tell it from correct behaviour: renaming a buffer or procedure to a name already
+in use leaves two with that name, and only the first can be reached by it.

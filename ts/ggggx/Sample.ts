@@ -82,7 +82,7 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
   const pos = toVector( position ).slice()
 
   let channels = 1
-  for ( let d = 0; d < dimension; d++ ) channels *= dim[d]
+  for ( let d = 0; d < dimension; d++ ) channels *= dim[d] ?? 1
   if ( channels < 1 ) channels = 1
 
   function read():number[] {
@@ -109,7 +109,7 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
     const op = pick( filter, a, Filter.Linear )
     const edge = pick( edges, a, Edge.Repeat )
     const fp = footprint ? ( footprint[a] || 0 ) : 0
-    const size = max( 1, dim[dimIndex] )
+    const size = max( 1, dim[dimIndex] ?? 1 )
     const center = pos[dimIndex] || 0
 
     const inner = ():number[] => dimIndex > dimension ? combineAxis( dimIndex - 1 ) : read()

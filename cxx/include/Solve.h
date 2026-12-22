@@ -150,7 +150,7 @@ namespace ggg {
       if ( trailing == Range ) {
         axis.open = true;
         axis.inclusive = true;
-      } else if ( trailing == Uninclusive ) {
+      } else if ( trailing == Uninclusive || trailing == '<' ) {
         axis.open = true;
         axis.inclusive = false;
       }
@@ -217,7 +217,15 @@ namespace ggg {
 
     first = start * multiplier;
     delta = step * multiplier;
-    count = c < 0 ? 0 : (long) c;
+    // A fractional count rounds up, as in TS. NaN gives no values, and no count
+    // is let past what a long holds; the machine's limits stop a long one.
+    const long most = 0x3fffffff;
+    if ( !( c > 0 ) ) count = 0;
+    else if ( c >= Number( (int) most ) ) count = most;
+    else {
+      count = toInteger<long>( c );
+      if ( Number( (int) count ) < c ) count++;
+    }
   }
 
   //
@@ -243,6 +251,9 @@ namespace ggg {
     std::vector<long>       count;   // resolved count per axis
     std::vector<long>       idx;     // odometer: current step per axis
     bool done = false;
+    // Steps left to the line being solved (Machine.h), if anyone counts them.
+    // Skipped coordinates count too: they yield nothing but still take time.
+    long *fuel = nullptr;
     // Coordinate mode (dims + strides): first/delta are per-axis COORDINATES,
     // and a combination with any coordinate outside [0, dim) is skipped.
     bool coordinate = false;
@@ -313,10 +324,15 @@ namespace ggg {
 
     bool next( Number &out ) {
       while ( !done ) {
+        if ( fuel ) {
+          *fuel -= *fuel < 0 ? 0 : 1 + (long) ( idx.size() / 8 );
+          if ( *fuel < 0 ) { done = true; return false; }
+        }
         Number value = 0;
         bool inside = true;
         for ( size_t k = 0; k < idx.size(); k++ ) {
-          const Number v = first[k] + (Number) idx[k] * delta[k];
+          // Step 0 is the start itself: a count of 1 leaves the step infinite.
+          const Number v = idx[k] ? first[k] + (Number) idx[k] * delta[k] : first[k];
           if ( coordinate ) {
             if ( !( v >= 0 ) || !( v < dimOf[k] ) ) inside = false;
             value += v * strideOf[k];

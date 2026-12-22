@@ -3,7 +3,7 @@ import { min, max, floor, ceil, toNorm8, toVector } from "../common/math"
 import { EventEmitter } from "../common/events"
 import { Dimensions, VecArg, DimArg } from "./Language"
 import SaveImageData, { ImageData, SaveImageDataOptions, ImageDataArg } from "../ggggx/SaveImageData"
-import { DimFrom, DimIterate, DimOffset, DimPad, DimSize } from "./Dim"
+import { DimAsked, DimFrom, DimIterate, DimOffset, DimPad, DimSize } from "./Dim"
 import { StorageFromDepth, StorageNormValue, StorageValueNorm } from "../ggggx/Storage"
 import { StorageProps, StorageType, StorageTypes } from "../ggggx/Storage"
 import { MatrixEvents } from "../ggggx/GXLanguage"
@@ -101,7 +101,7 @@ export default class Matrix extends EventEmitter {
     const current = this.dim || []
 
     let { dim:dimArg, storage:storageArg } = props as resizeProps
-    const dim = ( dimArg && DimFrom( dimArg )  ) || [ ...current ]
+    const dim = dimArg ? DimAsked( dimArg ) : [ ...current ]
     storageArg = storageArg || ( this.storage && this.storage.index ) || 0
     const storage:StorageType = StorageTypes.get( storageArg as string | number )
 

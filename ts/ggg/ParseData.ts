@@ -12,7 +12,23 @@ const hexNumber = new RegExp( hexNumberPattern, "i" )
 // it a number had to start with a digit, so ".5" matched nothing at all and was
 // dropped -- silently, even mid-list ("V1,.5" yielded just 1).
 const decimalNumber = /^[+-]?(\d+(\.\d+)?|\.\d+)([Ee][+-]?\d+)?/
-const doubleQuotedString = /^((""|".*?[^\\]"))/
+const doubleQuotedString = /^"((?:[^"\\]|\\.)*)"/
+
+const stringEscapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" }
+
+// The JSON escapes of a quoted string. A backslash before anything else stands
+// for itself. Mirrored by unescapeString in cxx/include/Machine.h.
+function unescapeString( text:string ) {
+  return text.replace( /\\(?:u([0-9a-f]{4})|([^]))/gi, ( all, hex, char ) => {
+    if ( hex ) return String.fromCharCode( parseInt( hex, 16 ) )
+    if ( char === "\"" || char === "\\" || char === "/" ) return char
+    return stringEscapes[ char ] ?? all
+  } ).replace( /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "\uFFFD" )
+}
+
+const isSeparator = ( char:string ) =>
+  char == GGG.Range || char == GGG.Uninclusive || char == "<" ||
+  char == GGG.Multiplier || char == GGG.Count || char == GGG.NextAxis
 
 const RegexEscape = ( str:string ) => str.replace( /[-/\\^$*+?.()|[\]{}]/g, "\\$&" )
 const referenceReg = new RegExp( `^${RegexEscape(GGG.Reference)}([a-zA-Z0-9_]*)(${RegexEscape(GGG.At)}?)(${RegexEscape(GGG.Subscript)}?)` )
@@ -92,7 +108,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   // such an axis is OPEN, like one with a trailing range symbol ("1|0:").
   let blankEndSymbol: string | undefined
 
-  const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive
+  const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive || symbol == "<"
 
   function pushAxis() {
     if ( blankEndSymbol && isBlankSlot( axis.end ) ) {
@@ -194,7 +210,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   if ( trailingSymbol == GGG.Range ) {
     axis.open = true
     axis.inclusive = true
-  } else if ( trailingSymbol == GGG.Uninclusive ) {
+  } else if ( isRangeSymbol( trailingSymbol ) ) {
     axis.open = true
     axis.inclusive = false
   }
@@ -370,12 +386,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const value = parseFloat( match[0] )
       pushNumber( value, "", false )
     } else if ( ( match = str.match( doubleQuotedString ) ) ) {
-      try {
-        const string = JSON.parse( match[0] )
-        pushString( string, GGG.Quote )
-      } catch ( err ) {
-        // console.warn("Bad string")
-      }
+      pushString( unescapeString( match[1] ), GGG.Quote )
     }
 
     if ( !match ) {
@@ -399,13 +410,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
       // A subscript just closed: its reference is the number before this
       // separator ($r[$i[0]:2], V$r[0]:5), so no blank goes in.
-      if ( afterSubscript && (
-        tail == GGG.Range ||
-        tail == GGG.Uninclusive ||
-        tail == GGG.Multiplier ||
-        tail == GGG.Count ||
-        tail == GGG.NextAxis
-      )) {
+      if ( afterSubscript && isSeparator( tail ) ) {
         afterSubscript = false
         str = str.substring(1)
         pushSymbol( tail )
@@ -417,13 +422,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       // start counts as 0). The slot used to require a number or symbol
       // already in flight, so a symbol at the very start of a value ended the
       // parse and dropped the rest of the line ("V:2" yielded nothing).
-      if (
-        tail == GGG.Range ||
-        tail == GGG.Uninclusive ||
-        tail == GGG.Multiplier ||
-        tail == GGG.Count ||
-        tail == GGG.NextAxis
-      ) {
+      if ( isSeparator( tail ) ) {
         pushNumber( NaN, "", false )
         str = str.substring(1)
         pushSymbol( tail )
@@ -459,13 +458,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       str = str.substring(1)
       closeSubscript()
       continue
-    } else if ( 
-      tail == GGG.Range ||
-      tail == GGG.Uninclusive ||
-      tail == GGG.Multiplier ||
-      tail == GGG.Count ||
-      tail == GGG.NextAxis
-    ) {
+    } else if ( isSeparator( tail ) ) {
       // Meaningful seperator. A symbol that opens a subscript ("$m[:2]") gets
       // a blank slot first: the value after it is the range's end, not a lone
       // number with the ":" lost ($m[:2] would read the bare index 2). The

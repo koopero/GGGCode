@@ -597,7 +597,7 @@ void test_conformance_fixed() {
   // cases explicitly marked as requiring an IEEE floating backend.
   int skippedForFloat = 0;
   runConformance<ggg::FixedTraits>( false, false, &skippedForFloat );
-  TEST_ASSERT_EQUAL_INT( 2, skippedForFloat );
+  TEST_ASSERT_EQUAL_INT( 4, skippedForFloat );
 }
 
 struct FixedPrintMachine : public ggg::MachineT<ggg::FixedTraits> {

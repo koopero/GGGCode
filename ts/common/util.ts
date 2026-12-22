@@ -20,6 +20,8 @@ export function isRealNumber( token:any ) : token is number {
 }
 
 export function toInt( token:any ) : number {
+  // parseInt reads a number through its text: 1e21 as 1, 1e-7 as 1.
+  if ( typeof token === "number" ) return Math.trunc( token ) || 0
   return parseInt( token )
 }
 

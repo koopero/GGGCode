@@ -20,6 +20,8 @@ export function TargetHookCommand( arg, target ) {
   // invocations, so a write with no values must not reuse a prior buffer.
   state.buffer = null
   state.name = undefined
+  // Without this, one read's E would set the encoding of every later one.
+  state.encoding = undefined
 
   switch( code ) {
     case GGG.Register: {

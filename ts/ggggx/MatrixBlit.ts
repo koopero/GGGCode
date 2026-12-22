@@ -78,7 +78,7 @@ function MatrixBlitHookValue( arg: HookArgs ) {
       state.blitSize.push( toInt( value ) )
       break
     case GGG.Dimension:
-      state.dimension = toInt( value )
+      if ( isNumber( value ) ) state.dimension = toInt( value )
       break
     case GGG.Operator:
       {

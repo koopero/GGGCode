@@ -24,15 +24,25 @@ const isReference = ( v ):v is Reference => !!v && typeof v === "object" && "reg
 export type SolveOptions = {
   MatrixResolve?: ( name:string ) => Matrix
   solveStrings?: boolean
+  // Steps the solver may take, counted down as it goes. Cells a subscript
+  // passes over cost a step too: they yield nothing but still take time.
+  budget?: { steps:number }
 }
+
+// Thrown when the budget is spent.
+export class SolveOverflow extends Error {}
 
 type SolveArgument = Primitive | Primitive[]
 
 export function* Solve( arg:SolveArgument, options:SolveOptions = {
   solveStrings: true
 } ):Generator<number|string> {
-  const { MatrixResolve, solveStrings = true } = options
+  const { MatrixResolve, solveStrings = true, budget } = options
   yield* solve( arg )
+
+  function spend() {
+    if ( budget && --budget.steps < 0 ) throw new SolveOverflow( "too many values" )
+  }
 
   // Resolves one axis against whatever dimension is available. An OPEN axis
   // ("1:", "1>") sweeps to openDim -- the size of the register it was written
@@ -99,6 +109,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     const component = ( axis as any )[ key ]
     if ( isReference( component ) ) {
       for ( const value of solveReference( component ) ) {
+        spend()
         yield* expandAxisReferences( { ...axis, [ key ]: value }, slot + 1 )
       }
     } else {
@@ -114,6 +125,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       if ( !subscript || ( isArray( subscript ) && subscript.length === 0 ) ) {
         const size = reg.getSize()
         for ( let i = 0; i < size; i++ ) {
+          spend()
           const val = reg.readNumber( i )
           if ( isUsable( val ) ) {
             yield val
@@ -221,10 +233,12 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       }
     }
 
-    let val = start
+    // Multiplied, not summed: adding the step up drifts, and 2:4/4 must end on
+    // 4 exactly to name cell 4. Step 0 is the start itself, as a count of 1
+    // leaves the step infinite.
     for ( let i = 0; i < count; i++ ) {
-      yield val * multiplier
-      val += step
+      spend()
+      yield ( i ? start + i * step : start ) * multiplier
     }
   }
 

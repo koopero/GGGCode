@@ -85,6 +85,33 @@
 - TS `G20` wrapped values that ran past the end of its box back round to
   cell 0, so `G20 R0 P2 V7,8,9` on a 3-long buffer gave `8,9,7`. The extra
   values are now dropped, as C++ already did.
+- Bugs found by the new fuzzer (`npm run fuzz`), in both engines unless noted:
+  - **Crashes and hangs.** C++ died on an all-digits name too long for an int and
+    on deeply nested subscripts. Both engines could hang on a `G40`, `G41` or
+    `G42` whose `S` was huge, and TS on `$r[0:∞]`. Regions are now clipped to the
+    buffer, and C++ has a `maxValues` limit as TS does (65536 values per line, then
+    `F9`), which subscripts count against too.
+  - **Memory limits.** `G30` checks the whole resulting size, axes it keeps
+    included, and the C++ size no longer wraps round to a small one. The buffer a
+    `T9`/`T11` iteration makes obeys `maxRegisterSize` and `maxRegisters`.
+  - C++ ran a command twice when a comment followed it: `T11 R"p" ; x`.
+  - TS names such as `constructor` and `__proto__` found JavaScript's own
+    properties, and could change every object in the host. They are plain names now.
+  - Quoted strings read JSON escapes the same way in both engines. A string
+    ending in `\\` was lost in TS, and C++ kept every backslash.
+  - `P13` can no longer forge a reply: a line break in its text prints as a space.
+    A number that is no code point prints as U+FFFD.
+  - C++ backtick strings were dropped. C++ subscripts read constants, hex and
+    exponents. `X0Y1`, `V0-1`, `0XF-1` and `L"k" S:2` no longer lose a value.
+  - C++ gave NaN for a range with a count of 1 and read out-of-range numbers
+    differently per CPU. `G40` pooling took an extra sample when rounding
+    left the footprint just over a whole number.
+  - TS drifted off the end of a stepped range, kept a `G10 E` for later reads,
+    could not shrink a trailing axis to 1, dropped the host's own lines on a queue
+    overflow, and read a source with fewer axes than its destination as NaN.
+  - A command stopped part way through a line put its status on that line
+    (`V1,2OK F9`), where a host can't see it. The status now starts a new line.
+  - `P10.7` no longer runs `P10` in C++, and `<` is an exclusive range in TS.
 
 ## 0.6.0 — 2026-12-16
 
