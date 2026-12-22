@@ -91,8 +91,8 @@ export function inspect( name:string, r:Result ):Finding[] {
       found.push( { kind: "ub", engine: name, signature: `ub ${place}`, detail: `${place} ${ub[3]}` } )
     } else if ( /^throw: / .test( line ) ) {
       found.push( { kind: "throw", engine: name, signature: line.replace( /\d+/g, "N" ), detail: line } )
-    } else if ( /^(split|proto): /.test( line ) ) {
-      found.push( { kind: "self", engine: name, signature: line, detail: line } )
+    } else if ( /^(split|proto|reset|limits): /.test( line ) ) {
+      found.push( { kind: "self", engine: name, signature: `${side} ${line.replace( /\d+/g, "N" )}`, detail: line } )
     }
   }
   return found

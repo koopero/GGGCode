@@ -124,6 +124,7 @@ function MatrixMapHookEnd( arg: HookArgs ) {
     offset: state.mapOffset.length ? state.mapOffset : undefined,
     size: state.mapSize.length ? state.mapSize : undefined,
     operator: state.operator,
+    meter: machine.meter,
   }
 
   if ( state.operatorInvalid || mapProblem( dest, source, table, options ) ) {

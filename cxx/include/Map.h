@@ -133,7 +133,7 @@ namespace ggg {
 
   template <class T>
   inline void MapTable( MatrixBaseT<T> *dest, MatrixBaseT<T> *source,
-      MatrixBaseT<T> *table, const MapOptionsT<T> &o ) {
+      MatrixBaseT<T> *table, const MapOptionsT<T> &o, WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
 
@@ -165,7 +165,7 @@ namespace ggg {
         }
         pos.push_back( x );
       }
-      return Sample( table, pos, tableDimension, filter, edges, {}, true );
+      return Sample( table, pos, tableDimension, filter, edges, {}, true, meter );
     };
 
     // Region: P/S over the destination's spatial axes, clipped to it.
@@ -179,6 +179,7 @@ namespace ggg {
     // Odometer over the dest region; runs once for rank 0 (a single cell).
     bool more = true;
     while ( more ) {
+      if ( !spendWork( meter, S + C ) ) return;
       std::vector<Coordinate> sourcePos( sourceLead, Coordinate( 0 ) );
       std::vector<Coordinate> destPos( (size_t) dimension, Coordinate( 0 ) );
       for ( int a = 0; a < rank; a++ ) {
@@ -199,6 +200,7 @@ namespace ggg {
             result[c] = row[ shape.tableChannels ? c : 0 ];
           }
         }
+        if ( meter && meter->over() ) return;
         for ( Index c = 0; c < C; c++ ) {
           const Number current = dest->readScalarFloat( destBase + c, 0 );
           Number combined;
@@ -232,6 +234,7 @@ namespace ggg {
   public:
     MatrixMapT() {
       name = "G42";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Map each source value through a lookup-table register." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -254,6 +257,7 @@ namespace ggg {
         (Int) EnumGroupIndex::Operator );
     }
 
+    void hookDone() override { opt = MapOptionsT<T>(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; table = nullptr; opt = MapOptionsT<T>(); okay = 1;
     }
@@ -294,7 +298,7 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BlitFailed );
         return;
       }
-      MapTable( dest, source, table, opt );
+      MapTable( dest, source, table, opt, &machine->meter );
       machine->outputOK();
     }
   };

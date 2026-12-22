@@ -163,7 +163,8 @@ namespace ggg {
   // Inverse-mapping driver. Returns false iff an unknown combine operator was hit
   // (so the command can report OZ); the matrix is mutated in place.
   template <class T>
-  inline bool Blit( MatrixBaseT<T> *dest, MatrixBaseT<T> *source, const BlitOptionsT<T> &o ) {
+  inline bool Blit( MatrixBaseT<T> *dest, MatrixBaseT<T> *source, const BlitOptionsT<T> &o,
+      WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
     if ( o.op == OperatorId::Unknown ) return false;
@@ -228,8 +229,9 @@ namespace ggg {
         ? std::vector<Coordinate>( (size_t) rank, Coordinate( 1 ) )
         : blitFootprint( H, cNorm, destSpatial, srcSpatial, rank );
       std::vector<Number> sampled = Sample(
-        source, pos, dimension, o.filter, o.edges, fp, pixelCoordinates
+        source, pos, dimension, o.filter, o.edges, fp, pixelCoordinates, meter
       );
+      if ( !spendWork( meter ) ) return true;
 
       std::vector<Coordinate> destPos( (size_t) dimension, Coordinate( 0 ) );
       destPos.insert( destPos.end(), destCoord.begin(), destCoord.end() );
@@ -272,6 +274,7 @@ namespace ggg {
   public:
     MatrixBlitT() {
       name = "G40";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Blit (transform-copy) between registers." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -291,6 +294,7 @@ namespace ggg {
         ArgumentKind::Enum, (Int) EnumGroupIndex::Edge );
     }
 
+    void hookDone() override { opt = BlitOptionsT<T>(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; opt = BlitOptionsT<T>(); okay = 1;
     }
@@ -327,7 +331,7 @@ namespace ggg {
 
     void hookFinish() override {
       if ( !source || !dest ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
-      bool ok = Blit( dest, source, opt );
+      bool ok = Blit( dest, source, opt, &machine->meter );
       if ( ok ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BlitFailed );
     }

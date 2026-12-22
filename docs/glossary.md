@@ -343,6 +343,7 @@ Important operations:
 - `addCommands(commands)` adds executable handlers and their metadata/domains.
 - `run(source)` resolves after queued source and procedure work drain, returning
   the output `Token[]`.
+- `reset()` drops everything programs made and keeps what the host set up.
 - `poll(now)` lets the host fire due `T12` exports and returns the number fired.
 - `getRegisterList(class)` returns the `NamedList` for a register class.
 - `getRegister(class, id, default?)` and `getMatrix(id)` resolve registers.
@@ -350,7 +351,9 @@ Important operations:
 - `"output"` events carry strings or tokens as they are emitted.
 
 Default limits include `maxQueue: 1024`, `maxAsync: 16` and `maxValues: 4194304`
-(65536 in C++). Limits of zero or
+(65536 in C++), `maxWork: 8388608` (4194304 in C++), and memory limits: `maxMemory`, `maxMatrixMemory`,
+`maxProcedureMemory` and `maxStreamMemory` (see
+[runtime.md](runtime.md#memory-limits-and-reset)). Limits of zero or
 `undefined` disable their corresponding guard.
 
 ### Commands and hooks

@@ -116,7 +116,8 @@ describe( "Machine limits", () => {
 
   test( "the defaults are finite", () => {
     const { limits } = new Machine()
-    for ( const key of [ "maxQueue", "maxAsync", "maxRegisters", "maxRegisterSize", "maxValues", "maxLines", "maxLineLength" ] ) {
+    for ( const key of [ "maxQueue", "maxAsync", "maxRegisters", "maxRegisterSize", "maxValues", "maxLines", "maxLineLength",
+      "maxAxes", "maxWork", "maxMemory", "maxMatrixMemory", "maxProcedureMemory", "maxStreamMemory" ] ) {
       expect( Number.isFinite( ( limits as any )[ key ] ) ).toBe( true )
     }
   } )

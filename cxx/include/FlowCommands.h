@@ -41,13 +41,17 @@ namespace ggg {
   public:
     int depth = 0;
     std::vector<String> body;
+    MemoryCharge charge;             // what the body takes
+    bool dropped = false;            // refused: read to its T0, then forgotten
 
     virtual void onClose( MachineT<T> & ) {}
 
     CommandDecision beforeCommand( MachineT<T> & m, const CommandViewT<T> & view ) override {
       if ( view.command == FlowBlockEnd ) {
         if ( depth == 0 ) {
-          onClose( m );              // read members before popFrame deletes this
+          // Read members before popFrame deletes this. (A body with no room to
+          // run stops the run, and that has deleted it already.)
+          if ( !dropped ) onClose( m );
           m.popFrame();
           return CommandDecision::Skip;
         }
@@ -60,8 +64,18 @@ namespace ggg {
       return CommandDecision::Capture;
     }
 
-    void captureLine( const String & source ) override {
+    bool captureLine( MemoryBudget & memory, const String & source ) override {
+      if ( dropped ) return true;
+      if ( !charge.add( memory, MemoryPool::Procedure, source.size() + MemoryPerLine ) ) return false;
       body.push_back( source );
+      return true;
+    }
+
+    bool drop() override {
+      dropped = true;
+      std::vector<String>().swap( body );
+      charge.clear();
+      return true;
     }
   };
   using CaptureFrame = CaptureFrameT<>;
@@ -70,10 +84,15 @@ namespace ggg {
   template <class T = DefaultTraits>
   class ProcedureCaptureFrameT : public CaptureFrameT<T> {
     using CaptureFrameT<T>::body;
+    using CaptureFrameT<T>::charge;
   public:
     TProcedure * reg;
     ProcedureCaptureFrameT( TProcedure * _reg ) : reg( _reg ) {}
-    void onClose( MachineT<T> & ) override { reg->lines = body; }
+    void onClose( MachineT<T> & ) override {
+      // The body moves into the procedure, and its memory with it.
+      reg->lines.swap( body );
+      reg->bodyCharge.swap( charge );
+    }
   };
   using ProcedureCaptureFrame = ProcedureCaptureFrameT<>;
 
@@ -91,6 +110,7 @@ namespace ggg {
     bool hasSplit = false;
     size_t split = 0;
     std::vector<typename T::Number> values;
+    MemoryCharge valuesCharge;
     bool hasReg = false;
     bool regByName = false;
     String regName;
@@ -112,10 +132,8 @@ namespace ggg {
         return;
       }
       const size_t at = hasSplit ? split : body.size();
-      std::vector<String> lines = cond
-        ? std::vector<String>( body.begin(), body.begin() + at )
-        : std::vector<String>( body.begin() + at, body.end() );
-      if ( !lines.empty() ) m.enqueueLines( lines );
+      body.erase( cond ? body.begin() + at : body.begin(), cond ? body.end() : body.begin() + at );
+      if ( !body.empty() ) m.enqueueLines( body );
     }
   };
   using ConditionalCaptureFrame = ConditionalCaptureFrameT<>;
@@ -138,6 +156,7 @@ namespace ggg {
         ArgumentKind::Reference, (Int) EnumGroupIndex::ProcedureRegister );
       addArg( GGG::Alias, "name to give the procedure", "", ArgumentKind::String );
     }
+    void hookDone() override { freeAll( procRef, procName ); }
     void hookCommand() override { procRef.clear(); procName.clear(); }
     void hookString() override {
       if ( code == GGG::Register ) procRef = string;      // R selects
@@ -151,11 +170,31 @@ namespace ggg {
       // T10 L"p" still redefines "p" in place rather than stacking duplicates.
       TProcedure * reg = machine->resolveProcedure( procRef );
       if ( !reg ) reg = machine->getProcedure( procName, true );
-      reg->lines.clear();            // redefine overwrites silently
+      if ( !reg ) {
+        refuse();
+        return;
+      }
+      std::vector<String>().swap( reg->lines );   // redefine overwrites silently
+      reg->bodyCharge.clear();
       if ( !procName.empty() && reg->name != procName ) {
+        MemoryCharge renamed;
+        if ( !renamed.add( machine->memory, MemoryPool::Procedure, MemoryPerObject + procName.size() ) ) {
+          refuse();
+          return;
+        }
+        reg->charge.swap( renamed );
         machine->procedures->setItemName( reg, procName );
       }
       machine->pushFrame( new ProcedureCaptureFrameT<T>( reg ) );
+    }
+
+  private:
+    // No room for the procedure: fail, and pass over its body.
+    void refuse() {
+      auto * frame = new ProcedureCaptureFrameT<T>( nullptr );
+      frame->drop();
+      machine->pushFrame( frame );
+      machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
     }
   };
   using ProcedureInit = ProcedureInitT<>;
@@ -213,6 +252,7 @@ namespace ggg {
     Index regOffset;
     ConditionalT() {
       name = FlowConditional;
+      this->keeps = 2 * sizeof( Number );
       describe( "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise" );
       addArg( 'A', "run if all values are truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( 'Y', "run if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
@@ -222,6 +262,7 @@ namespace ggg {
         ArgumentKind::Reference, (Int) EnumGroupIndex::MatrixRegister );
       addArg( GGG::Offset, "scalar offset in the iteration register", "", ArgumentKind::Number );
     }
+    void hookDone() override { freeAll( iterValues, regName ); }
     void hookCommand() override {
       hasA = false; hasY = false; hasN = false; allTruthy = true; anyTruthy = false; noneTruthy = true;
       iterValues.clear(); hasReg = false; regByName = false; regName.clear();
@@ -242,8 +283,15 @@ namespace ggg {
     void hookFinish() override {
       auto * frame = new ConditionalCaptureFrameT<T>();
       if ( !iterValues.empty() ) {
+        if ( !frame->valuesCharge.add( machine->memory, MemoryPool::Work,
+            iterValues.capacity() * sizeof( Number ) + regName.size() ) ) {
+          frame->drop();
+          machine->pushFrame( frame );
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+          return;
+        }
         frame->iter = true;
-        frame->values = iterValues;
+        frame->values.swap( iterValues );
         frame->hasReg = hasReg;
         frame->regByName = regByName;
         frame->regName = regName;
@@ -320,6 +368,7 @@ namespace ggg {
       describe( "Label: a place in the running block that T21 can jump to" );
       addArg( GGG::Alias, "label name", "", ArgumentKind::String );
     }
+    void hookDone() override { freeAll( label ); }
     void hookCommand() override { label.clear(); hasLabel = false; }
     void hookString() override { if ( code == GGG::Alias ) { label = string; hasLabel = true; } }
     void hookNumber() override {
@@ -357,6 +406,7 @@ namespace ggg {
       addArg( 'Y', "only if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( 'N', "only if no value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
     }
+    void hookDone() override { freeAll( label ); }
     void hookCommand() override {
       label.clear(); hasLabel = false;
       allTruthy = true; anyTruthy = false; noneTruthy = true; hasY = false;
@@ -426,6 +476,7 @@ namespace ggg {
       addArg( GGG::Size, "interval in milliseconds", "", ArgumentKind::Number );
       addArg( GGG::Repeat, "run count; omit for unbounded, 0 cancels", "", ArgumentKind::Number );
     }
+    void hookDone() override { freeAll( procRef ); }
     void hookCommand() override { procRef.clear(); interval = 0; count = -1; }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
@@ -467,6 +518,7 @@ namespace ggg {
       addArg( GGG::Register, "procedure to run (index or name)", "",
         ArgumentKind::Reference, (Int) EnumGroupIndex::ProcedureRegister );
     }
+    void hookDone() override { freeAll( procRef ); }
     void hookCommand() override { procRef.clear(); }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
@@ -542,6 +594,7 @@ namespace ggg {
       this->addRecord( line );
       #endif
     }
+    void hookDone() override { freeAll( procRef ); }
     void hookCommand() override { procRef.clear(); hasRef = false; }
     void hookString() override { if ( code == GGG::Register ) { procRef = string; hasRef = true; } }
     void hookNumber() override {
@@ -563,7 +616,7 @@ namespace ggg {
       if ( !reg ) { m->outputFail( (Int) GGGFail::ProcedureNotFound ); return; }
       m->output( procedureHeaderLine( reg ) );
       m->output( (Char) End );
-      for ( size_t i = 0; i < reg->lines.size(); i++ ) {
+      for ( size_t i = 0; i < reg->lines.size() && m->work(); i++ ) {
         String line( FlowProcedureLine );
         line += (Char) EndArgument;
         line += (Char) GGG::Offset;

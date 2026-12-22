@@ -113,6 +113,7 @@ function MatrixConvolveHookEnd( arg: HookArgs ) {
     offset: state.convolveOffset.length ? state.convolveOffset : undefined,
     size: state.convolveSize.length ? state.convolveSize : undefined,
     operator: state.operator,
+    meter: machine.meter,
     edges: state.edges.length ? state.edges : undefined,
   }
 

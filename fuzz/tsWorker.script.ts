@@ -7,6 +7,7 @@
 // can only be stopped from outside.
 //
 import KitchenSinkMachine from "../ts/KitchenSinkMachine"
+import Matrix from "../ts/ggg/Matrix"
 import Format from "../ts/ggg/Format"
 import { CxxMachineLimits } from "../ts/cxx/CxxLimits"
 
@@ -21,6 +22,11 @@ const limits = {
   maxRegisters: CxxMachineLimits.maxRegisters,
   maxRegisterSize: CxxMachineLimits.maxRegisterSize,
   maxValues: 0x10000,
+  maxAxes: CxxMachineLimits.maxAxes,
+  maxWork: CxxMachineLimits.maxWork,
+  maxMemory: CxxMachineLimits.maxMemory,
+  maxMatrixMemory: CxxMachineLimits.maxMatrixMemory,
+  maxProcedureMemory: CxxMachineLimits.maxProcedureMemory,
 }
 
 async function runProgram( program:string, polls:number, byLine:boolean ) {
@@ -44,13 +50,75 @@ async function runProgram( program:string, polls:number, byLine:boolean ) {
   return { out, errors }
 }
 
+// The machine's whole state as far as a program can see it (as in harness.cpp).
+const PROBE = `P10 V1
+G1
+T13
+T0
+T1
+T20 L"x"
+G30 L"probe" S3 V1,2,3
+P10 V$probe
+G25 R"probe"
+T10 L"probe"
+P10 V7
+T0
+T11 R"probe"
+T13
+T9 V1,2 R"it"
+P10 V$it
+T0
+G1`
+
+function hostMachine( limits:object ) {
+  const machine = new KitchenSinkMachine( { limits } )
+  machine.getRegisterList( Matrix ).add( new Matrix( { dim: [4], data: [ 1, 2, 3, 4 ] } ), "host" )
+  const run = { machine, out: "", resetAt: 0, asksLeft: 0 }
+  machine.shouldStop = () => {
+    if ( run.asksLeft && !--run.asksLeft ) machine.reset()
+    return false
+  }
+  machine.on( "output", ( token:any ) => {
+    run.out = ( run.out + Format( token ) ).slice( -0x10000 )
+    if ( run.resetAt && !--run.resetAt ) machine.reset()
+  } )
+  return run
+}
+
+// The promises about limits: whatever a program does, it stays inside its
+// memory, and a reset gives back a machine that can't be told from a new one.
+async function checkLimits( program:string, polls:number ) {
+  const log:string[] = []
+  const used = hostMachine( { ...limits, maxMemory: 64 << 10, maxMatrixMemory: 32 << 10, maxProcedureMemory: 16 << 10, maxWork: 50000 } )
+  const fresh = hostMachine( limits )
+  await fresh.machine.run( PROBE )
+  // Once to the end, once with a reset from inside the output, and once with
+  // one from the middle of a command.
+  for ( const [ resetAt, asksLeft ] of [ [ 0, 0 ], [ 1 + program.length % 5, 0 ], [ 0, 1 + program.length % 7 ] ] ) {
+    used.resetAt = resetAt
+    used.asksLeft = asksLeft
+    await used.machine.run( program )
+    for ( let i = 0; i < polls; i++ ) await used.machine.poll( POLL_TIMES[i] )
+    if ( used.machine.memory.used() > 64 << 10 ) log.push( "limits: counted past the budget" )
+    used.resetAt = 0
+    used.asksLeft = 0
+    used.machine.reset()
+    if ( used.machine.memory.used() ) log.push( `reset: ${used.machine.memory.used()} bytes still counted` )
+    used.out = ""
+    await used.machine.run( PROBE )
+    if ( used.out !== fresh.out ) log.push( `reset: not like a new machine: ${JSON.stringify( used.out )} new: ${JSON.stringify( fresh.out )}` )
+    used.machine.reset()
+  }
+  return log
+}
+
 // eslint-disable-next-line @typescript-eslint/ban-types
 const protoKeys = () => Object.getOwnPropertyNames( Object.prototype ).sort().join()
 const cleanProto = protoKeys()
 
 async function handle( program:string, polls:number ) {
   const { out, errors } = await runProgram( program, polls, false )
-  const log = [ ...new Set( errors ) ]
+  const log = [ ...new Set( errors ), ...await checkLimits( program, polls ) ]
 
   // Feeding a program whole or a line at a time is the same program. Flow
   // budgets are per run(), so only programs with no block commands compare.

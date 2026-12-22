@@ -4,6 +4,8 @@ import { GXCode, GXCommandNumbers, GXFails, GXNamespace, GXNamespaceArg } from "
 import { BoxRegions } from "./Regions"
 import { DimOffset, DimSize } from "../ggg/Dim"
 import { Matrix } from "../ggggx"
+import { isArray } from "../common/util"
+import { MemoryPool } from "../ggg/Memory"
 import { ceil, min } from "../common/math"
 
 export type MatrixReadCodeOptions = {
@@ -54,6 +56,24 @@ export function ReplayCoord( dim: number[], pos: number ): number[] {
   }
   while ( coord.length > 1 && coord[ coord.length - 1 ] === 0 ) coord.pop()
   return coord.length ? coord : [ 0 ]
+}
+
+// Reserve and pay for the runs of a P/S box: up to one per row. Reports and
+// returns false when it doesn't fit.
+export function boxFits( machine:any, buffer:Matrix, offset:number[] = [], size:number[] = [] ) : boolean {
+  if ( !offset.length && !size.length ) return true          // one run
+  const rows = Math.ceil( buffer.size / ( buffer.dim[0] || 1 ) )
+  if ( !machine.memory.fits( MemoryPool.Work, rows * 80 ) ) {
+    machine.abortRun( GGGFail.LimitExceeded, "out of memory" )
+    return false
+  }
+  return machine.work( rows )
+}
+
+// How many values a replayable line carries.
+export const lineValues = ( line:Token ) => {
+  const data = line.args?.[ line.args.length - 1 ]?.data
+  return isArray( data ) ? data.length : 1
 }
 
 export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
@@ -164,10 +184,13 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
     // P and S give a box, component-first: P its corner (missing axes 0), S its
     // size per axis (missing axes run to the end). The box goes out as flat runs,
     // each replayed by MatrixReadCode with a coordinate P.
+    if ( !boxFits( machine, buffer, state.offset, state.dim ) ) return
     const regions = BoxRegions( buffer.dim, state.offset, state.dim )
 
     if ( regions.length ) {
       for ( const line of MatrixReadCode( buffer, { header: false, encoding, regions } ) ) {
+        // Stop between lines, never inside one a client may replay.
+        if ( !machine.work( lineValues( line ) ) ) return
         machine.output( { ...line, eol: true } )
       }
     }

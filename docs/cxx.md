@@ -128,6 +128,24 @@ machine.addRegister( strip );
 
 TS matrices have the same `locked` flag.
 
+## Memory and reset
+
+Set the limits before the first line runs, below the memory the device has free:
+
+```cpp
+machine.limits.maxMemory = 48 * 1024;
+machine.limits.maxMatrixMemory = 24 * 1024;
+machine.limits.maxProcedureMemory = 8 * 1024;
+machine.limits.maxWork = 100000;
+```
+
+`machine.reset()` drops everything programs made. Destroying a machine frees it too, but
+not the matrices and commands a host added. See
+[Memory limits and reset](runtime.md#memory-limits-and-reset).
+
+A command that keeps its values until the line ends should set `keeps` (bytes per value) in
+its constructor, so they count, and free them in `hookDone()`.
+
 ## Command metadata and gggdx
 
 C++ command classes own their executable hooks. When `GGGDX_ENABLE=1`, the same

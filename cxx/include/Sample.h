@@ -1,4 +1,5 @@
 #pragma once
+#include "./Work.h"
 #include "./Config.h"
 #if GGGGX_ENABLE
 
@@ -180,7 +181,7 @@ namespace ggg {
       Index dimIndex, Index dimension, Index length,
       const std::vector<String> &filter, const std::vector<String> &edges,
       const std::vector<typename T::Coordinate> &footprint,
-      bool pixelCoordinates );
+      bool pixelCoordinates, WorkMeter *meter );
 
   template <class T>
   inline std::vector<typename T::Number> sampleCombineAxisAt(
@@ -188,7 +189,7 @@ namespace ggg {
       Index dimIndex, Index dimension, Index length,
       const std::vector<String> &filter, const std::vector<String> &edges,
       const std::vector<typename T::Coordinate> &footprint,
-      bool pixelCoordinates ) {
+      bool pixelCoordinates, WorkMeter *meter ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
     static const String dfltFilter = SampleOpt::Linear;
@@ -209,9 +210,10 @@ namespace ggg {
     auto inner = [&]() -> std::vector<Number> {
       if ( dimIndex > dimension )
         return sampleCombineAxis( buffer, pos, dimIndex - 1, dimension, length,
-          filter, edges, footprint, pixelCoordinates );
+          filter, edges, footprint, pixelCoordinates, meter );
       std::vector<Number> out( length, Number( 0 ) );
-      sampleReadChannels( buffer, pos, length, out );
+      // Once the work is up every tap reads as 0; the caller drops the result.
+      if ( spendWork( meter, length ) ) sampleReadChannels( buffer, pos, length, out );
       return out;
     };
 
@@ -229,7 +231,7 @@ namespace ggg {
       Number init = isMin ? NumberOps<Number>::infinity()
                           : isMax ? -NumberOps<Number>::infinity() : Number( 0 );
       std::vector<Number> acc( (size_t) length, init );
-      for ( int t = 0; t < taps; t++ ) {
+      for ( int t = 0; t < taps && !( meter && meter->over() ); t++ ) {
         Coordinate offset = taps > 1
           ? NumberOps<Coordinate>::ratio( 2 * t + 1, 2 * taps )
             - NumberOps<Coordinate>::ratio( 1, 2 )
@@ -283,11 +285,11 @@ namespace ggg {
       Index dimIndex, Index dimension, Index length,
       const std::vector<String> &filter, const std::vector<String> &edges,
       const std::vector<typename T::Coordinate> &footprint,
-      bool pixelCoordinates ) {
+      bool pixelCoordinates, WorkMeter *meter ) {
     const bool has = dimIndex >= 0 && dimIndex < (Index) pos.size();
     const typename T::Coordinate saved = has ? pos[ (size_t) dimIndex ] : typename T::Coordinate( 0 );
     std::vector<typename T::Number> out = sampleCombineAxisAt( buffer, pos, dimIndex, dimension,
-      length, filter, edges, footprint, pixelCoordinates );
+      length, filter, edges, footprint, pixelCoordinates, meter );
     if ( has ) pos[ (size_t) dimIndex ] = saved;
     return out;
   }
@@ -301,7 +303,7 @@ namespace ggg {
       Index dimension = 0, const std::vector<String> &filter = {},
       const std::vector<String> &edges = {},
       const std::vector<typename T::Coordinate> &footprint = {},
-      bool pixelCoordinates = false ) {
+      bool pixelCoordinates = false, WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     Index channels = 1;
     for ( Index d = 0; d < dimension && d < (Index) buffer->dim.size(); d++ )
@@ -310,12 +312,13 @@ namespace ggg {
 
     if ( position.empty() ) {
       std::vector<Number> out( channels, Number( 0 ) );
+      if ( !spendWork( meter, channels ) ) return out;
       sampleReadChannels( buffer, position, channels, out );
       return out;
     }
 
     return sampleCombineAxis( buffer, position, (Index) position.size() - 1,
-        dimension, channels, filter, edges, footprint, pixelCoordinates );
+        dimension, channels, filter, edges, footprint, pixelCoordinates, meter );
   }
 
 }; // namespace ggg

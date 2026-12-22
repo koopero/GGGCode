@@ -177,6 +177,20 @@ export default class Matrix extends EventEmitter {
     return true
   }
 
+  // Go back to an earlier shape and storage exactly, dropping axes added since.
+  restoreShape( dim:Dimensions, storage:number ) {
+    if ( !dim.length ) {
+      this.dim = []
+      this.size = 0
+      this.data = new this.storage.dataClass( 0 )
+      return
+    }
+    // resize() keeps the axes it isn't given, so name them all.
+    const full = [ ...dim ]
+    while ( full.length < this.dim.length ) full.push( 1 )
+    this.resize( { dim: full, storage: StorageTypes.get( storage )?.name } as resizeProps )
+  }
+
   offset( ...args ) {
     const { dim } = this
     return DimOffset( dim, ...args )

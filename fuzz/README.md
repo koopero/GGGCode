@@ -37,6 +37,13 @@ code is 1 when there are any.
 | `--all` | off | also report differences that `known.yaml` explains |
 | `--junk` | off | compare every program, malformed lines and stopped runs too |
 
+## Limits and reset
+
+Every program also runs with small memory and work limits, in both engines. It
+must stay within its memory, and after a `reset()`, whether at the end, from
+inside the output or from the middle of a command, the machine must answer a fixed set of commands
+exactly as a new one does. In C++ the check uses the bytes really allocated.
+
 ## Known bugs
 
 [known.yaml](known.yaml) lists what has been found and not fixed, each with a

@@ -62,6 +62,21 @@ namespace ggg {
       return old;
     }
 
+    // Take out every item `gone` answers true for and hand it to `drop`. The
+    // rest keep their order and are numbered afresh.
+    template <class Gone, class Drop>
+    void removeIf(Gone gone, Drop drop) {
+      std::vector<T*> all;
+      all.swap(items);
+      itemsByName.clear();
+      for (T* item : all) if (gone(item)) drop(item);
+        else items.push_back(item);
+      for (size_t i = 0; i < items.size(); i++) {
+        items[i]->index = (int) i;
+        if (!items[i]->name.empty()) itemsByName[items[i]->name] = items[i];
+      }
+    }
+
     Index count() const { return (Index) items.size(); }
 
     // Get an item by name

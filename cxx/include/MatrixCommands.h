@@ -106,6 +106,7 @@ namespace ggg {
       addArg( Repeat, "repeat values to size; give G before V", "", ArgumentKind::Boolean );
     }
 
+    void hookDone() override { freeAll( offset, coord, tile ); }
     void hookCommand() override {
       reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
       op = OperatorId::Set; okay = 1; repeat = false; early = false; tile.clear();
@@ -128,7 +129,7 @@ namespace ggg {
           if ( !reg ) { early = true; break; }
           // With G (given before V, as in TS) the values are held and tiled
           // over the box at the end.
-          if ( repeat ) { tile.push_back( number ); break; }
+          if ( repeat ) { if ( machine->hold( 2 * sizeof( Number ) ) ) tile.push_back( number ); break; }
           if ( !exhausted ) writeNext( number );
           break;
         }
@@ -150,7 +151,7 @@ namespace ggg {
 
     void hookFinish() override {
       if ( reg && okay && !tile.empty() ) {
-        for ( size_t i = 0; okay && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
+        for ( size_t i = 0; okay && machine->work() && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
       }
       if ( !reg || early ) machine->outputFail( (Int) GGGFail::BufferNotFound );
       else if ( okay ) machine->outputOK();
@@ -206,6 +207,8 @@ namespace ggg {
         Index pos = chunkStart;
         while ( pos < chunkEnd ) {
           const Index pieceEnd = ReplayPieceEnd( reg->dim, pos, chunkEnd );
+          // Stop between lines, never inside one a client may replay.
+          if ( !machine->work( pieceEnd - pos ) ) return;
           machine->output( String( "G20 " ) );
           machine->output( (Char) Register );
           machine->outputInteger( reg->index );
@@ -235,6 +238,15 @@ namespace ggg {
         }
       }
     }
+  }
+
+  // Reserve memory and pay for the runs of a P/S box: up to one per row.
+  template <class T>
+  inline bool holdBox( MachineT<T> *machine, MatrixBaseT<T> *reg,
+                       const std::vector<Index> &offset, const std::vector<Index> &size ) {
+    if ( offset.empty() && size.empty() ) return true;       // one run
+    const Index rows = reg->sizeVec();
+    return machine->hold( 2 * (size_t) rows * sizeof( Region ) ) && machine->work( rows );
   }
 
   // A quoted string argument, escaped as the TS formatter does (JSON).
@@ -335,6 +347,7 @@ namespace ggg {
       this->addResponse( "OK", "Buffer read successfully." );
     }
 
+    void hookDone() override { freeAll( offset, size ); }
     void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); encoding = 0; hasEncoding = false; okay = 1; }
 
     void hookCode() override {
@@ -372,6 +385,7 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BufferNotFound );
         return;
       }
+      if ( !holdBox( machine, reg, offset, size ) ) return;
       outputReplayRegions<T>( machine, reg, BoxRegions( reg->dim, offset, size ),
         hasEncoding ? encoding : storageEncoding( reg ) );
       machine->outputOK();
@@ -412,6 +426,7 @@ namespace ggg {
       this->addResponse( "OK", "Changes reported." );
     }
 
+    void hookDone() override { freeAll( offset, size ); }
     void hookCommand() override { reg = nullptr; offset.clear(); size.clear(); encoding = 0; hasEncoding = false; okay = 1; }
 
     void hookCode() override {
@@ -450,6 +465,16 @@ namespace ggg {
 
       // A new watch or a changed shape restates the header and the whole matrix.
       const String header = matrixHeaderLine<T>( reg );
+      if ( !reg->watched || reg->watchSpec.size() < header.size() ) {
+        MemoryCharge charge;
+        const size_t cells = (size_t) reg->sizeScalar();
+        const size_t regions = cells / 2 + 1 < MaxRegions ? cells / 2 + 1 : MaxRegions;
+        if ( !charge.add( machine->memory, MemoryPool::Matrix, regions * sizeof( Region ) + header.size() ) ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+          return;
+        }
+        reg->watchCharge.swap( charge );
+      }
       const bool restate = !reg->watched || reg->watchSpec != header;
       if ( restate ) {
         reg->watched = true;
@@ -460,8 +485,10 @@ namespace ggg {
         machine->output( (Char) End );
       }
 
+      if ( !holdBox( machine, reg, offset, size ) ) return;
       const Regions windows = BoxRegions( reg->dim, offset, size );
       Regions report;
+      if ( !machine->work( (std::int64_t) windows.size() * ( reg->dirty.size() + 16 ) / 16 ) ) return;
       for ( const Region &window : windows ) RegionsClip( reg->dirty, window, report );
       for ( const Region &window : windows ) reg->dirty = RegionsSubtract( reg->dirty, window );
 
@@ -601,6 +628,7 @@ namespace ggg {
   public:
     MatrixInitT() {
       name = "G30";
+      this->keeps = 2 * sizeof( Number );
       describe( "Create or reshape a buffer." );
       addArg( Register, "register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -612,6 +640,7 @@ namespace ggg {
       addArg( Repeat, "repeat V to fill the buffer", "", ArgumentKind::Boolean );
     }
 
+    void hookDone() override { freeAll( selectName, newName, dims, values ); reserved.clear(); }
     void hookCommand() override {
       byName = false; selectName.clear(); selectIndex = -1;
       newName.clear(); hasNewName = false; dims.clear();
@@ -678,6 +707,10 @@ namespace ggg {
       while ( dim.size() > 1 && dim.back() == 1 ) dim.pop_back();
       const Index size = DimSize( dim );
 
+      if ( limits.maxAxes && (Index) dim.size() > limits.maxAxes ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "too many axes" );
+        return;
+      }
       if ( size == std::numeric_limits<Index>::max()
         || ( limits.maxRegisterSize && size > limits.maxRegisterSize ) ) {
         machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
@@ -694,11 +727,16 @@ namespace ggg {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "too many buffers" );
           return;
         }
-        MatrixBaseT<T> * m = newStoredMatrix<T>( storage ? storage : &StorageDescriptors[0], dim );
+        if ( !machine->work( size ) ) return;
+        const StorageDescriptor * kind = storage ? storage : &StorageDescriptors[0];
+        const String & finalName = hasNewName ? newName : selectName;
+        if ( !reserve( size, scalarBytes( kind ), finalName ) ) return;
+        MatrixBaseT<T> * m = newStoredMatrix<T>( kind, dim );
         if ( !m ) {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
           return;
         }
+        m->charge.swap( reserved );
         m->name = byName ? selectName : newName;
         machine->addRegister( m );
         reg = m;
@@ -710,11 +748,22 @@ namespace ggg {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer is locked" );
           return;
         }
+        const bool renames = hasNewName && reg->name != newName;
+        // Old and new are both in memory while the cells move across, so the
+        // whole new size has to fit beside the old one.
+        const bool resizes = !sameStorage || !sameDim;
+        if ( resizes && !machine->work( (std::int64_t) size + reg->sizeScalar() ) ) return;
+        if ( resizes || ( renames && reg->machineCreated ) ) {
+          const size_t scalar = sameStorage ? (size_t) reg->scalarSize : scalarBytes( storage );
+          if ( !reserve( resizes ? size : 0, scalar, hasNewName ? newName : reg->name ) ) return;
+        }
+        if ( resizes || renames ) reg->keepHostState();
         if ( sameStorage && !sameDim ) {
           if ( !reg->reshape( dim ) ) {
             machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot be reshaped" );
             return;
           }
+          reg->charge.swap( reserved );
         } else if ( !sameStorage ) {
           if ( !reg->machineCreated ) {
             machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot change storage" );
@@ -729,6 +778,7 @@ namespace ggg {
             m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
           } );
           m->name = reg->name;
+          m->charge.swap( reserved );
           MatrixBaseT<T> * old = registers->replace( reg->index, m );
           if ( old ) { old->release(); delete old; }
           reg = m;
@@ -742,10 +792,28 @@ namespace ggg {
       if ( hasValues ) {
         const Index cells = reg->sizeScalar();
         const Index count = (Index) values.size();
-        for ( Index i = 0; i < cells && ( repeat || i < count ); i++ )
+        for ( Index i = 0; i < cells && ( repeat || i < count ) && machine->work(); i++ )
           reg->writeScalarFloat( values[ i % count ], i );
       }
       machine->outputOK();
+    }
+
+  private:
+    MemoryCharge reserved;           // for the buffer being made
+
+    static size_t scalarBytes( const StorageDescriptor * d ) {
+      if ( d->index == 0 ) return sizeof( Number );
+      return String( d->cxxStorage ).find( "16" ) != String::npos ? 2 : 1;
+    }
+
+    // Take a buffer's memory from the budget before making it; reports when
+    // there is too little.
+    bool reserve( Index size, size_t scalar, const String &bufferName ) {
+      reserved.clear();
+      if ( reserved.add( machine->memory, MemoryPool::Matrix, matrixBytes( size, scalar, bufferName ) ) )
+        return true;
+      machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+      return false;
     }
   };
   using MatrixInit = MatrixInitT<>;

@@ -1,5 +1,6 @@
 import Matrix from "../ggg/Matrix"
 import Sample from "./Sample"
+import type { WorkMeter } from "../ggg/Work"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
 import { ClipBox } from "./Regions"
@@ -64,6 +65,7 @@ export interface BlitOptions {
   operator?: string | number      // combine sampled value into dest cell (Q)
   filter?: string[]               // per-axis filter (F): linear/nearest/mean/min/max/add
   edges?: string[]               // per-axis edge (E): loop/hold/mirror/zero
+  meter?: WorkMeter               // the machine's work limit; past it the blit stops part way
 }
 
 // Row-major (rank+1) x (rank+1) identity.
@@ -181,7 +183,7 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   const mode = resolveMode( options.mode )
   const M = options.matrix ?? []
   const operator = options.operator ?? "set"
-  const { filter, edges } = options
+  const { filter, edges, meter } = options
 
   const rank = dest.dim.length - dimension
   const destSpatial = dest.dim.slice( dimension )
@@ -215,8 +217,9 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
       ? new Array( rank ).fill( 1 )
       : footprintOf( H, c, destSpatial, srcSpatial, rank )
     const sampled = Sample( source, channelPrefix.concat( src ), {
-      dimension, filter, edges, footprint, pixelCoordinates
+      dimension, filter, edges, footprint, pixelCoordinates, meter
     } )
+    if ( meter && !meter.spend() ) return
 
     const destPos = channelPrefix.concat( destCoord )
     for ( let ch = 0; ch < sampled.length; ch++ ) {

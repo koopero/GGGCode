@@ -162,6 +162,9 @@ export type CommandDescribed = Described & {
 }
 
 export type Command = CommandDescribed & {
+  // Set when the hooks keep the line's values until its end rather than using
+  // each as it comes, so that they count against limits.maxMemory.
+  keepsValues?: boolean
   [Hooks.Stack]?: HookCallback
   [Hooks.Command]?: HookCallback
   [Hooks.Code]?: HookCallback

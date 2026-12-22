@@ -1,3 +1,4 @@
+import type { WorkMeter } from "../ggg/Work"
 import Matrix from "../ggg/Matrix"
 import Sample, { pick } from "./Sample"
 import { OperatorApply } from "./Operators"
@@ -55,6 +56,7 @@ export interface ConvolveOptions {
   size?: number[]             // dest region size (spatial)
   operator?: string | number  // combine the result into the dest cell (Q)
   edges?: string[]            // per-axis edge (E): loop/hold/mirror/zero
+  meter?: WorkMeter   // the machine's work limit; past it the command stops part way
 }
 
 // Why a convolve cannot run, or undefined when it can. Checked before any write
@@ -86,7 +88,7 @@ export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options:
   if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return
   const mode = resolveConvolveMode( options.mode ) ?? "add"
   const operator = options.operator ?? "set"
-  const { edges } = options
+  const { edges, meter } = options
 
   const rank = dest.dim.length - dimension
   // The source may have fewer axes than the destination; a missing one is 1.
@@ -109,6 +111,7 @@ export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options:
 
   // Read the kernel once: the taps with a non-zero weight, and their offsets
   // from the anchor.
+  if ( meter && !meter.spend( kernel.size ) ) return
   const taps: { w: number, shift: number[] }[] = []
   for ( const tap of DimIterate( kdim ) ) {
     const w = kernel.read( tap.slice( 0, kernelRank ), 0 ) as number
@@ -117,12 +120,14 @@ export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options:
   }
 
   for ( const cell of DimIterate( size ) ) {
+    if ( meter && !meter.spend( channels ) ) return
     const destCoord = cell.map( ( v, a ) => v + ( offset[a] || 0 ) )
     const acc = new Array( channels ).fill( init )
     let weight = 0
     let took = false
 
     for ( const { w, shift } of taps ) {
+      if ( meter && !meter.spend( channels ) ) return
       const src = destCoord.map( ( v, a ) => v + shift[a] )
       let absent = false
       for ( let a = 0; a < rank; a++ ) {

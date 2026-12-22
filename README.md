@@ -344,6 +344,14 @@ See [docs/runtime.md](docs/runtime.md) for the full hook lifecycle and execution
   fails with
   `OK F9; too many values`. A subscript that names a great many cells
   (`$r[0:∞]`) counts too, even if none of them exist.
+- **Work**: one line, with everything it sets running, may do a bounded amount
+  of work (`maxWork`), then fails with `OK F9; too much work`. A host can also
+  stop a program at any moment. See
+  [docs/runtime.md](docs/runtime.md#the-work-limit).
+- **Memory**: a host sets how many bytes a program may hold (`maxMemory`,
+  `maxMatrixMemory`, `maxProcedureMemory`), and can put a machine back to its
+  starting state with `reset()`. Going over fails with `OK F9; out of memory`.
+  See [docs/runtime.md](docs/runtime.md#memory-limits-and-reset).
 - **Errors**: a command that fails answers with a failure status, such as
   `OK F1; Command not found` or `OK F5; Buffer not found.` Malformed values are
   dropped without an error: an unterminated string, for example, reads as

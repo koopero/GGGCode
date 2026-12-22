@@ -2,6 +2,7 @@ import { isArray, isNumber, isObject, isUndefined, isString } from "../common/ut
 import { RangeAxis, RangeAxes, Reference, ValueWithEncoding, Primitive } from "./Language"
 import { floor } from "../common/math"
 import ParseData from "./ParseData"
+import type { WorkMeter } from "./Work"
 import { Matrix } from "../ggggx"
 
 const isUsable = ( v ) => isNumber( v ) && !isNaN( v )
@@ -26,7 +27,8 @@ export type SolveOptions = {
   solveStrings?: boolean
   // Steps the solver may take, counted down as it goes. Cells a subscript
   // passes over cost a step too: they yield nothing but still take time.
-  budget?: { steps:number }
+  // The machine's own allowance is spent too, when it is given.
+  budget?: { steps:number, meter?:WorkMeter }
 }
 
 // Thrown when the budget is spent.
@@ -42,6 +44,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
 
   function spend() {
     if ( budget && --budget.steps < 0 ) throw new SolveOverflow( "too many values" )
+    if ( budget?.meter && !budget.meter.spend() ) throw new SolveOverflow( budget.meter.reason || "stopped" )
   }
 
   // Resolves one axis against whatever dimension is available. An OPEN axis

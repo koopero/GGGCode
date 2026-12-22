@@ -6,6 +6,7 @@
 #include "./Dim.h"
 #include "./List.h"
 #include "./Regions.h"
+#include "./Memory.h"
 #include "./gen/Storage.h"
 
 namespace ggg {
@@ -49,6 +50,23 @@ namespace ggg {
     // replace one with a matrix of another storage; a host's matrix is only
     // ever reshaped in place.
     bool machineCreated = false;
+
+    // Bytes this matrix has reserved from the machine's memory budget: none for
+    // a host's own matrix until a program resizes it.
+    MemoryCharge charge;
+    MemoryCharge watchCharge;
+
+    // How a host's matrix was before a program first changed its name or shape,
+    // for Machine::reset() to put back.
+    bool changedByProgram = false;
+    String hostName;
+    DimType hostDim;
+    void keepHostState() {
+      if ( machineCreated || changedByProgram ) return;
+      changedByProgram = true;
+      hostName = this->name;
+      hostDim = dim;
+    }
 
     // Set by the host to fix this matrix's shape and storage for good: G30 may
     // still rename it, but any change of size or storage fails, and reshape()

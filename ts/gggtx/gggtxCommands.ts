@@ -4,6 +4,7 @@ import { GGG, GGGFail, Hooks, Command, Commands, CommandDecision, ArgType, HookA
 import { MatrixRegisterDomain } from "../ggggx/Domains"
 import { ProcedureRegisterDomain, TProcedure } from "./Domains"
 import { MachineEvents, BlockEvent, PassEvent } from "../ggg/Machine"
+import { linesMemory, MemoryPerObject, MemoryPool } from "../ggg/Memory"
 
 const gggtxFlowPrefix = "T"
 
@@ -69,7 +70,7 @@ const captureGate = ( args:HookArgs, onClose:( machine:any, frame:any ) => void 
   const { machine, command, frame } = args
   if ( command === gggtxCodes.BlockEnd ) {
     if ( ( frame.depth || 0 ) === 0 ) {
-      onClose( machine, frame )
+      if ( !frame.dropped ) onClose( machine, frame )
       machine.popFrame()
       return CommandDecision.Skip
     }
@@ -106,11 +107,20 @@ const ProcedureInitCommand : Command = {
     // T10 L"p" still redefines "p" in place rather than stacking duplicates.
     let reg = findProcedure( machine, state.procRef )
     if ( !reg && name != null ) reg = list.named[name]
+    // The name counts once, and the body when it closes.
+    const bytes = MemoryPerObject + ( name ?? reg?.name ?? "" ).length
+    const made = reg || { lines: [] } as ProcedureRegister
+    if ( reg ) reg.lines = []                 // redefine overwrites silently
+    if ( !machine.memory.charge( made, MemoryPool.Procedure, bytes ) ) {
+      // No room for the procedure: fail, and pass over its body.
+      machine.pushFrame( { command: ProcedureInitCommand, state: {}, capture: [], depth: 0, dropped: true } )
+      machine.outputFail( GGGFail.LimitExceeded, "out of memory" )
+      return
+    }
     if ( !reg ) {
-      reg = { lines: [] } as ProcedureRegister
+      reg = made
       list.add( reg, name != null ? { name } : undefined )
     } else {
-      reg.lines = []                          // redefine overwrites silently
       if ( name != null && reg.name !== name ) list.setItemName( reg, name )   // rename
     }
     machine.pushFrame( {
@@ -121,8 +131,13 @@ const ProcedureInitCommand : Command = {
     } )
   },
   // Command gate: capture the body, commit it to the register at the close.
-  [Hooks.Stack]: ( args ) => captureGate( args, ( _machine, frame ) => {
-    frame.state.reg.lines = frame.capture.slice()
+  [Hooks.Stack]: ( args ) => captureGate( args, ( machine, frame ) => {
+    const { reg } = frame.state
+    const lines = frame.capture
+    // The body moves into the procedure, and its memory with it.
+    machine.memory.release( frame )
+    machine.memory.add( reg, MemoryPool.Procedure, linesMemory( lines ) - MemoryPerObject )
+    reg.lines = lines
   } ),
 }
 
@@ -163,6 +178,7 @@ const conditionHolds = ( state:any ) =>
   ( state.condA ?? true ) && ( state.condY ?? true ) && ( state.condN ?? true )
 
 const ConditionalCommand : Command = {
+  keepsValues: true,
   description: "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise",
   args: {
     "A": { description: "run if all values are truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
@@ -204,6 +220,12 @@ const ConditionalCommand : Command = {
         capture: [],
         depth: 0,
       } )
+      const frame = machine.stack[machine.stack.length-1]
+      if ( !machine.memory.charge( frame.state, MemoryPool.Work, state.iterValues.length * 16 ) ) {
+        machine.dropFrame( frame )
+        machine.outputFail( GGGFail.LimitExceeded, "out of memory" )
+      }
+      state.iterValues = []
       return
     }
     // Conditional mode.
@@ -453,9 +475,10 @@ const ProcedureReadCommand : Command = {
       return
     }
     machine.output( procedureHeader( reg ) + GGG.End )
-    reg.lines.forEach( ( line, at ) => {
+    for ( const [ at, line ] of reg.lines.entries() ) {
+      if ( !machine.work() ) return
       machine.output( `${gggtxCodes.ProcedureLine} ${GGG.Offset}${at} ${GGG.Value}${GGG.StringToEOL}${line}${GGG.End}` )
-    } )
+    }
     machine.outputOk()
   },
 }

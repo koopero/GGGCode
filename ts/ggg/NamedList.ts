@@ -70,6 +70,17 @@ export default class NamedList<T extends NamedListItem> {
     return item
   }
 
+  // Take out every item `gone` answers true for. The rest keep their order and
+  // move up into the free indexes.
+  removeIf( gone:( item:T ) => boolean ) {
+    const { named, list } = this
+    for ( const key in named ) if ( gone( named[key] ) ) delete named[key]
+    for ( let index = list.length - 1; index >= 0; index-- ) {
+      if ( list[index] && gone( list[index] ) ) list.splice( index, 1 )
+    }
+    list.forEach( ( item, index ) => { item.index = index } )
+  }
+
   setItemName( item:T, name:string ) {
     const { named, list } = this
     for ( const key in named ) {

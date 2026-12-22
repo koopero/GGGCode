@@ -129,6 +129,7 @@ function MatrixBlitHookEnd( arg: HookArgs ) {
     offset: state.blitOffset.length ? state.blitOffset : undefined,
     size: state.blitSize.length ? state.blitSize : undefined,
     operator: state.operator,
+    meter: machine.meter,
     filter: state.filter.length ? state.filter : undefined,
     edges: state.edges.length ? state.edges : undefined,
   }

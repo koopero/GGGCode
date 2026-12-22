@@ -7,6 +7,10 @@
 #include "./Command.h"
 #include "./Matrix.h"
 #include "./Solve.h"
+#include "./Memory.h"
+#include "./Work.h"
+#include <deque>
+#include <algorithm>
 #if GGGTX_ENABLE
 #include "./Flow.h"
 #endif
@@ -57,7 +61,6 @@ namespace ggg {
     #if GGGTX_ENABLE
     String line;
     #endif
-    String comment;
     String argBuffer;
 
     std::vector<Number> numbers;
@@ -115,6 +118,10 @@ namespace ggg {
     Index values = 0;
     long fuel = 0;
     int solveDepth = 0;       // references being read inside one another
+
+    Index length = 0;         // characters taken in, for limits.maxLineLength
+    // Why the line was stopped, or nullptr while it is within its limits.
+    const char *fault = nullptr;
   };
   using MachineState = MachineStateT<>;
 
@@ -125,7 +132,14 @@ namespace ggg {
     using Number = typename T::Number;
 
     MachineLimits limits;
+    // What the program holds of limits.maxMemory. Declared before everything
+    // that reserves from it, so it outlives them all.
+    MemoryBudget memory { limits };
+    // What the program has done of limits.maxWork.
+    WorkMeter meter { limits, []( void *machine ) { return static_cast<MachineT *>( machine )->shouldStop(); }, this };
     MachineStateT<T> state;
+    // What the running line holds; given back when the line ends.
+    MemoryCharge lineCharge;
     CommandTypeT<T> *command = nullptr;
     // Request id (the O<id> arg) echoed on this line's return so it can be
     // correlated; defaults to 1, which renders the terminator as OK.
@@ -147,7 +161,7 @@ namespace ggg {
     // drains after the current line so re-running a body is not re-entrant.
     std::vector<ControlFrameT<T>*> frames;
     List<TProcedure> *procedures = new List<TProcedure>();
-    std::vector<PendingItem> pending;
+    std::deque<PendingItem> pending;
     bool draining = false;
     // The block of the line now running; null for host input.
     BlockRef currentBlock;
@@ -159,6 +173,137 @@ namespace ggg {
 
     MachineT() {
       resetLine();
+    }
+    MachineT( const MachineT & ) = delete;
+    MachineT & operator=( const MachineT & ) = delete;
+
+    // Frees what programs made. The host's matrices and commands stay the host's.
+    virtual ~MachineT() { clearProgram(); }
+
+    // --- Reset ------------------------------------------------------------
+    //
+    // Put the machine back as the host set it up, whatever a program has done:
+    // no half-read line, open block, queued or scheduled work, procedures or
+    // program-made buffers. The host's own matrices stay, under the names and
+    // shapes they had, with whatever values the program left in them; commands
+    // and limits stay too. Everything a program made is deleted, so a host must
+    // not keep a pointer to it across a reset.
+    //
+    // Safe at any time, from inside write() or a command too. While a line is
+    // running the reset breaks into it at the next unit of work, and the rest
+    // of the text being run is dropped. Nothing is printed, except the end
+    // of an unfinished output line.
+    void reset() {
+      resetRequested = true;
+      meter.interrupt();
+      if ( !busy ) finishReset();
+    }
+
+    // For an extension that keeps memory of its own (streams): free it here and
+    // release what it reserved.
+    virtual void onReset() {}
+
+    // Asked about every WorkMeter::AskEvery units of work. Return true to stop
+    // the running line, and what it queued, with LimitExceeded: when a deadline
+    // has passed, say. It may call reset() instead.
+    virtual bool shouldStop() { return false; }
+
+    // Pay for work about to be done, in a command that loops. False when the
+    // command should return at once: the machine reports why.
+    bool work( std::int64_t units = 1 ) { return meter.spend( units ); }
+
+    // True once the running line should stop: it is over limits.maxWork, the
+    // host said so, or a reset is waiting.
+    bool stopping() const { return meter.over(); }
+
+    // Report that the work ran out, once, and stop the run.
+    void stopWork() {
+      const char *why = meter.reason();
+      if ( !why || workReported ) return;
+      workReported = true;
+      abortRun( (Int) GGGFail::LimitExceeded, why );
+    }
+
+  private:
+    volatile bool resetRequested = false;
+    int busy = 0;                    // calls to parse() or poll() under way
+    uint32_t resets = 0;
+    bool workReported = false;
+
+    // A line of the host's, or a poll, starts with its whole allowance.
+    void renewWork() {
+      meter.renew();
+      workReported = false;
+    }
+
+    void finishReset() {
+      resetRequested = false;
+      meter.clearInterrupt();
+      renewWork();
+      resets++;
+      clearProgram();
+      onReset();
+      state = MachineStateT<T>();
+      endCommand();
+      if ( midLine ) output( GGG::End );
+      resetLine();
+    }
+
+    void clearProgram() {
+      #if GGGTX_ENABLE
+      clearFrames();
+      freeAll( pending, frames, schedule );
+      currentBlock = nullptr;
+      draining = false;
+      procedures->removeIf( []( TProcedure * ) { return true; }, []( TProcedure * p ) { delete p; } );
+      #endif
+      queueCharge.clear();
+      // Program-made buffers go first, so there is room to give the host's
+      // matrices their shapes back.
+      registers->removeIf( []( MatrixBaseT<T> * m ) { return m->machineCreated; },
+        []( MatrixBaseT<T> * m ) { m->release(); delete m; } );
+      bool renamed = false;
+      for ( Index i = 0; i < registers->count(); i++ ) {
+        MatrixBaseT<T> * m = registers->getByIndex( i );
+        m->watched = false;
+        Regions().swap( m->dirty );
+        m->watchSpec.clear();
+        m->watchCharge.clear();
+        if ( !m->changedByProgram ) continue;
+        m->changedByProgram = false;
+        m->name = m->hostName;
+        renamed = true;
+        // If the memory isn't there the matrix keeps the shape it has.
+        if ( m->dim != m->hostDim ) m->reshape( m->hostDim );
+        m->charge.clear();
+      }
+      if ( renamed ) registers->removeIf( []( MatrixBaseT<T> * ) { return false; }, []( MatrixBaseT<T> * ) {} );
+      lineCharge.clear();
+    }
+
+    // Marks parse() and poll() as running, and does a reset asked for meanwhile
+    // once the outermost of them is done.
+    struct Busy {
+      MachineT &machine;
+      explicit Busy( MachineT &m ) : machine( m ) { machine.busy++; }
+      ~Busy() { if ( --machine.busy == 0 && machine.resetRequested ) machine.finishReset(); }
+    };
+
+  public:
+    MemoryCharge queueCharge;        // the pending queue
+
+    // Reserve memory for something the running line keeps until it ends. When
+    // there is none the line stops, and fails when it finishes.
+    bool hold( size_t bytes ) {
+      if ( state.fault ) return false;
+      if ( lineCharge.add( memory, MemoryPool::Work, bytes ) ) return true;
+      stopLine( "out of memory" );
+      return false;
+    }
+
+    void stopLine( const char *why ) {
+      if ( !state.fault ) state.fault = why;
+      stopSolving();
     }
 
     virtual void setup() {}
@@ -173,6 +318,22 @@ namespace ggg {
       state.tokenEnded = false;
       command = nullptr;
       requestId = 1;
+      state.length = 0;
+      state.fault = nullptr;
+      lineCharge.clear();
+      // A very long line must not leave its buffers behind.
+      shrink( state.argBuffer );
+      shrink( state.refSub );
+      #if GGGTX_ENABLE
+      shrink( state.line );
+      #endif
+      state.numbers.clear();
+      state.symbols.clear();
+      state.blanks.clear();
+      state.refs.clear();
+      shrink( state.numbers );
+      shrink( state.symbols );
+      shrink( state.refs );
       startSolving();
       state.lineMode = GGG::Command;
       state.expressionMode = GGG::Code;
@@ -195,24 +356,33 @@ namespace ggg {
       state.afterQuote = false;
     }
 
+    // Give back a buffer that grew large. Its contents are done with.
+    template <class C>
+    static void shrink( C &buffer ) {
+      if ( buffer.capacity() > 256 ) C().swap( buffer );
+    }
+
     // How deep references and axes may nest. Reading one recurses, and the line
     // that writes them can be any length.
     static constexpr int maxNesting = 64;
 
     void startSolving() {
+      if ( state.fault ) return;
       state.values = 0;
       state.solveDepth = 0;
       // Room for a few steps per value: a subscript's steps and its reads.
       state.fuel = limits.maxValues ? 4L * limits.maxValues : std::numeric_limits<long>::max();
     }
-    bool overLimit() const { return state.fuel < 0; }
+    bool overLimit() const { return state.fuel < 0 || meter.over(); }
     void stopSolving() { state.fuel = -1; }
     // Pay for one step. False once the line is over its limit.
-    bool spend() { return state.fuel >= 0 && --state.fuel >= 0; }
+    bool spend() { return !overLimit() && --state.fuel >= 0 && meter.spend(); }
 
     void run( String _code ) {
+      const uint32_t before = resets;
       for ( Char _char : _code ) {
         parse( _char );
+        if ( resets != before || resetRequested ) return;
       }
     }
 
@@ -225,9 +395,22 @@ namespace ggg {
     }
 
     void parse( Char _char ) {
+      Busy running( *this );
       if ( _char == End ) {
         finishLine();
         return;
+      }
+
+      // A line past its limits: read on to its end, keeping nothing.
+      if ( state.fault ) return;
+      if ( takesText() ) {
+        // The text is held up to three times over (the line, the token, a
+        // subscript), and a token's characters can each become a number.
+        if ( limits.maxLineLength && ++state.length > limits.maxLineLength ) {
+          stopLine( "line too long" );
+          return;
+        }
+        if ( !hold( 4 ) ) return;
       }
 
       #if GGGTX_ENABLE
@@ -239,7 +422,9 @@ namespace ggg {
         else if ( !state.recToEOL && _char == GGG::Quote ) state.recQuoted = !state.recQuoted;
         else if ( !state.recQuoted && _char == GGG::StringToEOL ) state.recToEOL = true;
         else if ( !state.recQuoted && !state.recToEOL && _char == GGG::Comment ) state.recording = false;
-        if ( state.recording ) state.line += _char;
+        // Only a line to be captured is wanted again. Until its command is known
+        // that could be any line under an open block.
+        if ( state.recording && !frames.empty() ) state.line += _char;
       }
       #endif
 
@@ -266,7 +451,6 @@ namespace ggg {
 
       if ( state.lineMode == GGG::Comment ) {
         // Comment
-        state.comment += _char;
         return;
       }
 
@@ -820,6 +1004,7 @@ namespace ggg {
       if ( !state.numbers.empty() && state.symbols.size() < state.numbers.size() ) {
         emitCompound();
       }
+      if ( !hold( sizeof( typename MachineStateT<T>::PendingReference ) ) ) return;
       state.refs.push_back( typename MachineStateT<T>::PendingReference{
         state.numbers.size(), state.argBuffer, state.refHasSub, state.refOffset, state.refSub } );
       state.numbers.push_back( Number( 0 ) );
@@ -901,7 +1086,7 @@ namespace ggg {
     void expandAxisFields( RangeAxisT<T> axis, int field, const int *source,
                            const std::vector<std::vector<Number>> & slots, AxisAlternatives & out ) {
       if ( field == AxisFieldCount ) {
-        out.push_back( axis );
+        if ( hold( sizeof( axis ) ) ) out.push_back( axis );
         return;
       }
       if ( source[field] < 0 ) {
@@ -1034,7 +1219,8 @@ namespace ggg {
             }
           }
           std::vector<Number> values;
-          forEachReferenceValue( name, hasSub, offset, inner, [&]( Number v ) { values.push_back( v ); } );
+          forEachReferenceValue( name, hasSub, offset, inner,
+            [&]( Number v ) { if ( hold( 2 * sizeof( Number ) ) ) values.push_back( v ); } );
           slots.push_back( values );
           blanks.push_back( false );
           seen = true;
@@ -1319,7 +1505,7 @@ namespace ggg {
         std::vector<Number> & values = slots[ ref.at ];
         values.clear();
         forEachReferenceValue( ref.name, ref.hasSub, ref.offset, ref.sub,
-                               [&]( Number v ) { values.push_back( v ); } );
+                               [&]( Number v ) { if ( hold( 2 * sizeof( Number ) ) ) values.push_back( v ); } );
       }
       // Split at '|' exactly where buildAxes would: numbers[i] opens a new axis
       // when the symbol before it (symbols[i-1]) is NextAxis. An axis over
@@ -1413,12 +1599,54 @@ namespace ggg {
     // Only once: after a comment there is nothing left for the line's end to do.
     void finishCommand() {
       finishArg();
+      if ( resetRequested ) {
+        // The machine is about to be cleared: don't start anything new.
+      } else if ( state.fault ) {
+        failLine();
+      } else if ( command ) {
+        if ( meter.over() ) stopWork();
+        else if ( overLimit() ) abortRun( (Int) GGGFail::LimitExceeded, "too many values" );
+        else {
+          command->hookFinish();
+          // The command itself ran out part way.
+          if ( state.fault && !resetRequested ) failLine();
+          else if ( meter.over() ) stopWork();
+        }
+      }
+      endCommand();
+      state.lineMode = GGG::Skip;
+    }
+
+    // Let the running command go, and what it kept of the line with it.
+    void endCommand() {
       if ( command ) {
-        if ( overLimit() ) abortRun( (Int) GGGFail::LimitExceeded, "too many values" );
-        else command->hookFinish();
+        command->hookDone();
+        freeAll( command->string );
       }
       command = nullptr;
-      state.lineMode = GGG::Skip;
+    }
+
+    // Report the line's fault, once.
+    void failLine() {
+      const char *why = state.fault;
+      state.fault = nullptr;
+      #if GGGTX_ENABLE
+      state.captureLine = false;
+      // Part of a body: the block is refused, not run without its end.
+      if ( !frames.empty() && frames.back()->drop() ) {
+        outputFail( (Int) GGGFail::LimitExceeded, why );
+        return;
+      }
+      #endif
+      abortRun( (Int) GGGFail::LimitExceeded, why );
+    }
+
+    // Whether the character about to be read is kept in some buffer.
+    bool takesText() const {
+      #if GGGTX_ENABLE
+      if ( state.recording && !frames.empty() ) return true;
+      #endif
+      return state.lineMode != GGG::Skip && state.lineMode != GGG::Comment;
     }
 
     // Stop the run: drop the queued work, close any open block, and report why.
@@ -1426,6 +1654,7 @@ namespace ggg {
     void abortRun( Int code, const char *comment = nullptr ) {
       #if GGGTX_ENABLE
       pending.clear();
+      chargeQueue();
       clearFrames();
       #endif
       outputFail( code, comment );
@@ -1441,15 +1670,25 @@ namespace ggg {
 
     void finishLine() {
       if ( state.lineMode != GGG::Skip || command ) finishCommand();
+      else if ( state.fault ) failLine();
       #if GGGTX_ENABLE
       // Commit a captured body line to the top frame (gate decided Capture).
       if ( state.captureLine && !frames.empty() ) {
-        frames.back()->captureLine( trimSource( state.line ) );
+        if ( !frames.back()->captureLine( memory, trimSource( state.line ) ) ) {
+          frames.back()->drop();
+          outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+        }
       }
       #endif
       resetLine();
       #if GGGTX_ENABLE
-      drainPending();
+      if ( !resetRequested ) drainPending();
+      if ( !draining ) {
+        stopWork();                  // if nothing after it has said so
+        renewWork();
+      }
+      #else
+      renewWork();
       #endif
     }
 
@@ -1528,6 +1767,15 @@ namespace ggg {
         return;
       }
 
+      // Some commands keep their values until the line ends.
+      // P and S are lists of any length that every buffer command keeps.
+      const size_t kept = command->keeps ? command->keeps
+        : state.code == GGG::Offset || state.code == GGG::Size ? 2 * sizeof( Number ) : 0;
+      if ( kept && !hold( kept ) ) {
+        state.skipData = true;
+        return;
+      }
+
       {
         command->code = state.code;
         command->number = value;
@@ -1540,7 +1788,7 @@ namespace ggg {
         return;
       }
 
-      if ( command ) {
+      if ( command && hold( 2 * ( value.size() + sizeof( String ) ) ) ) {
         command->code = state.code;
         command->string = value;
         command->hookString();
@@ -1673,6 +1921,11 @@ namespace ggg {
       TProcedure * reg = procedures->getByName( name );
       if ( !reg && create ) {
         reg = new TProcedure();
+        // Null when there is no memory for one more.
+        if ( !reg->charge.add( memory, MemoryPool::Procedure, MemoryPerObject + name.size() ) ) {
+          delete reg;
+          return nullptr;
+        }
         reg->name = name;
         procedures->append( reg );
       }
@@ -1696,12 +1949,17 @@ namespace ggg {
         outputFail( (Int) GGGFail::QueueOverflow );
         return false;
       }
+      if ( !memory.fits( MemoryPool::Work, sizeof( AsyncProcedure ) + name.size() ) ) {
+        outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+        return false;
+      }
       AsyncProcedure entry;
       entry.name = name;
       entry.body = body;
       entry.interval = interval;
       entry.remaining = count;
       schedule.push_back( entry );
+      chargeQueue();
       return true;
     }
 
@@ -1710,6 +1968,17 @@ namespace ggg {
         if ( schedule[i].name == name ) schedule.erase( schedule.begin() + i );
         else i++;
       }
+      chargeQueue();
+    }
+
+    // Bring the queue's charge in line with what is queued and scheduled.
+    // Whatever adds to either checks first that it fits.
+    void chargeQueue() {
+      size_t bytes = pending.size() * MemoryPerQueued;
+      for ( const auto & entry : schedule ) bytes += sizeof( AsyncProcedure ) + entry.name.size();
+      if ( bytes == queueCharge.size() ) return;
+      queueCharge.clear();
+      queueCharge.add( memory, MemoryPool::Work, bytes );
     }
 
     // Fire every procedure whose interval has elapsed and drain their bodies.
@@ -1717,12 +1986,15 @@ namespace ggg {
     // rebased on `now` rather than catching up, so a late host cannot trigger a
     // burst of queued bodies. Returns how many fired.
     Index poll( unsigned long now ) {
+      Busy running( *this );
+      renewWork();
       Index fired = 0;
       // Iterate over a copy of the names: a body may reschedule or cancel.
       std::vector<String> names;
       for ( const auto & entry : schedule ) names.push_back( entry.name );
 
       for ( const auto & name : names ) {
+        if ( meter.over() ) break;
         AsyncProcedure * entry = nullptr;
         for ( auto & candidate : schedule ) {
           if ( candidate.name == name ) { entry = &candidate; break; }
@@ -1742,10 +2014,9 @@ namespace ggg {
 
         entry->nextDue = now + entry->interval;
         const bool done = ( entry->remaining > 0 && --entry->remaining <= 0 );
-        std::vector<String> lines = body->lines;
         if ( done ) cancelProcedure( name );
 
-        enqueueLines( lines );
+        enqueueLines( body->lines );
         drainPending();
         fired++;
       }
@@ -1757,20 +2028,64 @@ namespace ggg {
     // right order, mirroring the TS splice-after-current. Bounded by maxQueue.
     // The lines run as one block (see Block).
     bool enqueueLines( const std::vector<String> & lines ) {
+      if ( limits.maxQueue && pending.size() + lines.size() > (size_t) limits.maxQueue ) {
+        outputFail( (Int) GGGFail::QueueOverflow );
+        return false;
+      }
+      std::shared_ptr<BlockBody> body = newBody( lines, 0, lines.size() );
+      if ( !body ) return false;
       BlockRef block = std::make_shared<Block>();
-      block->lines = lines;
+      block->body = body;
       return enqueueBlock( block );
     }
 
+    // A copy of lines [from, to) to run. The copy lets the run go on, or start
+    // over, if the procedure is redefined meanwhile. Fails the line and returns
+    // null when there is no memory for it.
+    std::shared_ptr<BlockBody> newBody( const std::vector<String> & lines, size_t from, size_t to ) {
+      size_t bytes = MemoryPerObject;
+      for ( size_t i = from; i < to; i++ ) bytes += lines[i].size() + MemoryPerLine;
+      std::shared_ptr<BlockBody> body;
+      if ( memory.fits( MemoryPool::Procedure, bytes ) ) {
+        body = std::make_shared<BlockBody>();
+        body->charge.add( memory, MemoryPool::Procedure, bytes );
+        body->lines.assign( lines.begin() + from, lines.begin() + to );
+      } else {
+        abortRun( (Int) GGGFail::LimitExceeded, "out of memory" );
+      }
+      return body;
+    }
+
+    // Whether `count` more items fit the queue's memory; reports when not.
+    bool queueFits( size_t count ) {
+      // Items are gathered in one vector before they join the queue.
+      if ( memory.fits( MemoryPool::Work, 2 * count * MemoryPerQueued ) ) return true;
+      abortRun( (Int) GGGFail::LimitExceeded, "out of memory" );
+      return false;
+    }
+
+    // Pay for running these lines `times` over. Even a line a jump passes over
+    // has to be read.
+    bool payForLines( const std::vector<String> & lines, size_t times ) {
+      size_t length = 0;
+      for ( const String & line : lines ) length += line.size() + 8;
+      if ( meter.spendText( length * times ) ) return true;
+      stopWork();
+      return false;
+    }
+
     bool enqueueBlock( const BlockRef & block ) {
-      const size_t count = block->lines.size();
+      const size_t count = block->lines().size();
       if ( limits.maxQueue && (Int)( pending.size() + count ) > limits.maxQueue ) {
         outputFail( (Int) GGGFail::QueueOverflow );
         return false;
       }
+      if ( !queueFits( count ) || !payForLines( block->lines(), 1 ) ) return false;
       std::vector<PendingItem> items;
+      items.reserve( count );
       for ( size_t i = 0; i < count; i++ ) items.push_back( { false, block, i, {} } );
       pending.insert( pending.begin(), items.begin(), items.end() );
+      chargeQueue();
       return true;
     }
 
@@ -1782,17 +2097,16 @@ namespace ggg {
     bool restartBlock( std::function<void()> after ) {
       BlockRef block = currentBlock;
       if ( !block ) return false;
-      for ( size_t i = 0; i < pending.size(); ) {
-        if ( pending[i].block == block ) pending.erase( pending.begin() + i );
-        else i++;
-      }
+      pending.erase( std::remove_if( pending.begin(), pending.end(),
+        [&]( const PendingItem & item ) { return item.block == block; } ), pending.end() );
       if ( !enqueueBlock( block ) ) return false;
       if ( after ) {
         PendingItem check;
         check.isCallback = true;
         check.block = block;
         check.callback = after;
-        pending.insert( pending.begin() + block->lines.size(), check );
+        pending.insert( pending.begin() + block->lines().size(), check );
+        chargeQueue();
       }
       return true;
     }
@@ -1804,24 +2118,39 @@ namespace ggg {
     void enqueueLoop( const std::vector<Number> & values, const std::vector<String> & body,
                       bool hasReg, bool regByName, const String & regName, Index regIndex,
                       Index regOffset = 0 ) {
+      // Counted before anything is built: a long list of values times a long
+      // body is far more than the queue would take.
+      const size_t each = body.size() + ( hasReg ? 1 : 0 );
+      const size_t total = pending.size() + values.size() * each;
+      if ( limits.maxQueue && total > (size_t) limits.maxQueue ) {
+        outputFail( (Int) GGGFail::LoopOverflow );
+        return;
+      }
+      std::shared_ptr<BlockBody> shared = newBody( body, 0, body.size() );
+      if ( !shared ) return;
+      if ( !shared->charge.add( memory, MemoryPool::Procedure, regName.size() ) ) {
+        abortRun( (Int) GGGFail::LimitExceeded, "out of memory" );
+        return;
+      }
+      shared->iterRegister = regName;
+      if ( !queueFits( values.size() * ( each + 1 ) ) ) return;
+      if ( !payForLines( shared->lines, values.size() ) ) return;
       std::vector<PendingItem> items;
+      items.reserve( values.size() * each );
       for ( Number v : values ) {
         if ( hasReg ) {
-          items.push_back( { true, nullptr, 0, [this, v, regByName, regName, regIndex, regOffset]() {
-            this->setIterRegister( regByName, regName, regIndex, v, regOffset );
+          items.push_back( { true, nullptr, 0, [this, v, regByName, shared, regIndex, regOffset]() {
+            this->setIterRegister( regByName, shared->iterRegister, regIndex, v, regOffset );
           } } );
         }
         // Each pass is its own block, so a jump restarts only the pass it is
         // in and the pass keeps its value.
         BlockRef block = std::make_shared<Block>();
-        block->lines = body;
+        block->body = shared;
         for ( size_t i = 0; i < body.size(); i++ ) items.push_back( { false, block, i, {} } );
       }
-      if ( limits.maxQueue && (Int)( pending.size() + items.size() ) > limits.maxQueue ) {
-        outputFail( (Int) GGGFail::LoopOverflow );
-        return;
-      }
       pending.insert( pending.begin(), items.begin(), items.end() );
+      chargeQueue();
     }
 
     // Write a scalar at a flat offset in the iteration register, addressable by
@@ -1845,8 +2174,23 @@ namespace ggg {
           abortRun( (Int) GGGFail::LimitExceeded, "too many buffers" );
           return;
         }
+        if ( !work( size ) ) {
+          stopWork();
+          return;
+        }
+        MemoryCharge charge;
+        if ( !charge.add( memory, MemoryPool::Matrix, matrixBytes( size, sizeof( Number ), name ) ) ) {
+          abortRun( (Int) GGGFail::LimitExceeded, "out of memory" );
+          return;
+        }
         auto * m = new Matrix<Number, false, T>( { size } );
-        m->allocate();
+        if ( !m->allocate() ) {
+          delete m;
+          abortRun( (Int) GGGFail::LimitExceeded, "out of memory" );
+          return;
+        }
+        m->machineCreated = true;
+        m->charge.swap( charge );
         if ( byName ) m->name = name;
         addRegister( m );
         reg = m;
@@ -1868,7 +2212,7 @@ namespace ggg {
       // Only lines count, as in TS (callbacks do no work of their own), and not
       // lines a seek frame is passing over.
       Index processed = 0;
-      while ( !pending.empty() ) {
+      while ( !pending.empty() && !resetRequested ) {
         const bool free = pending.front().isCallback
           || ( !frames.empty() && frames.back()->free() );
         if ( !free && limits.maxQueue && ++processed > limits.maxQueue ) {
@@ -1877,7 +2221,8 @@ namespace ggg {
           break;
         }
         PendingItem item = pending.front();
-        pending.erase( pending.begin() );
+        pending.pop_front();
+        chargeQueue();
         if ( item.isCallback ) {
           if ( item.callback ) item.callback();
         } else {
@@ -1907,6 +2252,7 @@ namespace ggg {
 
     void output( String str ) {
       if ( !str.empty() ) midLine = str.back() != GGG::End;
+      meter.spendText( str.size() );
       write( str );
     }
 
@@ -1936,6 +2282,8 @@ namespace ggg {
 
     // Success return: the O<id> terminator (default id 1 -> OK).
     void outputOK() {
+      // A command that was stopped part way has not succeeded.
+      if ( meter.over() ) return;
       output( GGG::Okay );
       outputOkayValue( requestId );
       output( GGG::End );

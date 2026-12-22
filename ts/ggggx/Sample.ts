@@ -3,6 +3,7 @@ type IntT = number
 
 import { floor, ceil, mod, max, min, fract, toVector } from "../common/math"
 import Matrix from "../ggg/Matrix"
+import type { WorkMeter } from "../ggg/Work"
 import { VecArg } from "../ggg/Language"
 import { Filter, Edge } from "./GXLanguage"
 import NamedList from "../ggg/NamedList"
@@ -57,6 +58,7 @@ export interface SampleOptions {
   edges?: string[]      // per spatial axis (continue-last); default loop (=repeat)
   footprint?: number[]  // per spatial axis, source-texel extent; default 0 (point)
   pixelCoordinates?: boolean // internal: spatial positions are pixels, not normalized
+  meter?: WorkMeter     // the machine's work limit, when one is running this
 }
 
 // Continue-last pick from a per-axis list (a single value broadcasts to all axes).
@@ -78,7 +80,7 @@ export function pick( list: string[] | undefined, a: IntT, dflt: string ): strin
 //
 export default function Sample( buffer:Matrix, position:VecArg = 0, options:SampleOptions = {} ):number[] {
   const { dim } = buffer
-  const { dimension = 0, filter, edges, footprint, pixelCoordinates = false } = options
+  const { dimension = 0, filter, edges, footprint, pixelCoordinates = false, meter } = options
   const pos = toVector( position ).slice()
 
   let channels = 1
@@ -86,6 +88,8 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
   if ( channels < 1 ) channels = 1
 
   function read():number[] {
+    // Once the work is up every tap reads as 0; the caller drops the result.
+    if ( meter && !meter.spend( channels ) ) return new Array( channels ).fill( 0 )
     // Edge.Zero resolves an out-of-range spatial axis to -1. Matrix's flat
     // offset intentionally permits axis-0 offsets for contiguous access, so
     // consume the sampler sentinel here before it can alias the previous row.
@@ -120,7 +124,7 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
       const fpStep = pixelCoordinates ? fp : fp / size
       const init = op === "min" ? Infinity : op === "max" ? -Infinity : 0
       const acc = new Array( channels ).fill( init )
-      for ( let t = 0; t < taps; t++ ) {
+      for ( let t = 0; t < taps && !meter?.over; t++ ) {
         const offset = taps > 1 ? ( t + 0.5 ) / taps - 0.5 : 0
         pos[dimIndex] = resolveAxis(
           center + fpStep * offset, size, Filter.Nearest, edge, pixelCoordinates

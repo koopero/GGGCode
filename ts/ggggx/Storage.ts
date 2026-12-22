@@ -108,3 +108,7 @@ export function StorageNormValue( storage:StorageProps, norm:number ) {
   const value = norm / norm1
   return value
 }
+
+// Bytes one stored value takes: a number is 8 in a plain array.
+export const StorageBytes = ( storage:StorageType ) : number =>
+  ( storage.dataClass as { BYTES_PER_ELEMENT?:number } ).BYTES_PER_ELEMENT || 8

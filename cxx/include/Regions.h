@@ -16,6 +16,9 @@ namespace ggg {
 
   // Insert `add` into a sorted list of disjoint regions, merging every region
   // it overlaps or touches.
+  // The most regions kept for one buffer. As in ts/ggggx/Regions.ts.
+  constexpr size_t MaxRegions = 1024;
+
   inline void RegionsAdd( Regions &list, Region add ) {
     if ( add.start >= add.end ) return;
     // Fast path: a run of writes extending the last region.
@@ -38,6 +41,10 @@ namespace ggg {
       }
     }
     if ( !placed ) out.push_back( add );
+    // Scattered writes could make one region per two cells. Past the limit the
+    // whole span counts as changed: a watch may report more than it needs to,
+    // never less.
+    if ( out.size() > MaxRegions ) out = Regions{ Region{ out.front().start, out.back().end } };
     list.swap( out );
   }
 

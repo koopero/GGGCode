@@ -3,8 +3,10 @@ import Matrix from "../ggg/Matrix"
 import { DimSize } from "../ggg/Dim"
 import { GXFails, MatrixEvents } from "./GXLanguage"
 import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
-import { MatrixReadCode } from "./MatrixRead"
-import { Region, RegionsAdd, BoxRegions, RegionsClipAll, RegionsSubtractAll } from "./Regions"
+import { boxFits, lineValues, MatrixReadCode } from "./MatrixRead"
+import { MachineEvents } from "../ggg/Machine"
+import { MemoryPerObject, MemoryPool } from "../ggg/Memory"
+import { MaxRegions, Region, RegionsAdd, BoxRegions, RegionsClipAll, RegionsSubtractAll } from "./Regions"
 
 //
 // G25 MatrixWatch: report what changed in a buffer since the last G25 on it.
@@ -31,17 +33,28 @@ function specOf( buffer: Matrix ): string {
   return JSON.stringify( [ index, name, dim, storage && storage.name ] )
 }
 
-function watcherFor( state: any, buffer: Matrix ): Watcher {
+// Undefined when there is no memory for a new one.
+function watcherFor( machine: any, state: any, buffer: Matrix ): Watcher | undefined {
   const watchers: Map<Matrix, Watcher> = state.watchers = state.watchers || new Map()
   let watcher = watchers.get( buffer )
   if ( !watcher ) {
     const created: Watcher = {
       regions: [],
       listener: ( region: Region ) => {
+        // Each write goes through the whole list.
+        machine.meter.spend( created.regions.length >> 5 )
         created.regions = RegionsAdd( [ region[0], region[1] ], created.regions )
       },
     }
+    const bytes = Math.min( Math.floor( DimSize( buffer.dim ) / 2 ) + 1, MaxRegions ) * 16 + MemoryPerObject
+    if ( !machine.memory.charge( created, MemoryPool.Matrix, bytes ) ) return
     buffer.on( MatrixEvents.RegionChange, created.listener )
+    // The buffer may be the host's, and outlive the program watching it.
+    const stop = () => {
+      buffer.off( MatrixEvents.RegionChange, created.listener )
+      machine.off( MachineEvents.Reset, stop )
+    }
+    machine.on( MachineEvents.Reset, stop )
     watchers.set( buffer, created )
     watcher = created
   }
@@ -65,7 +78,8 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
   if ( !buffer )
     return machine.outputFail( GGGFail.BufferNotFound, GXFails.BufferNotFound )
 
-  const watcher = watcherFor( state, buffer )
+  const watcher = watcherFor( machine, state, buffer )
+  if ( !watcher ) return machine.outputFail( GGGFail.LimitExceeded, "out of memory" )
   const total = DimSize( buffer.dim )
 
   // A new watch or a changed shape restates the header and the whole buffer.
@@ -77,7 +91,9 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
   }
 
   // Window, as G10: the box P/S give (by default the whole buffer).
+  if ( !boxFits( machine, buffer, state.offset, state.dim ) ) return
   const windows = BoxRegions( buffer.dim, state.offset, state.dim )
+  if ( !machine.work( Math.ceil( windows.length * ( watcher.regions.length + 16 ) / 16 ) ) ) return
   const regions = RegionsClipAll( watcher.regions, windows )
   watcher.regions = RegionsSubtractAll( watcher.regions, windows )
 
@@ -89,8 +105,10 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
   }
 
   if ( regions.length ) {
-    for ( const line of MatrixReadCode( buffer, { header: false, encoding, regions } ) )
+    for ( const line of MatrixReadCode( buffer, { header: false, encoding, regions } ) ) {
+      if ( !machine.work( lineValues( line ) ) ) return
       machine.output( { ...line, eol: true } )
+    }
   }
 
   machine.outputOk()

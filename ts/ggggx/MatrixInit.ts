@@ -1,7 +1,7 @@
 import { GGG, GGGFail, Hooks, HookArgs } from "../ggg/Language"
 import { isNumber, isString } from "../common/util"
 import { GXFails } from "./GXLanguage"
-import { StorageTypes } from "./Storage"
+import { StorageBytes, StorageTypes } from "./Storage"
 import Matrix from "../ggg/Matrix"
 import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
 import { DimAsked, DimSize } from "../ggg/Dim"
@@ -71,8 +71,16 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   }
 
   // The whole resulting shape counts: axes S leaves out keep their extent.
-  const target = buffer ? buffer.resizeTarget( { dim, storage } ).dim : DimAsked( dim )
-  if ( !machine.checkRegister( DimSize( target ), !buffer ) ) return
+  const target = buffer
+    ? buffer.resizeTarget( { dim, storage } )
+    : { dim: DimAsked( dim ), storage: StorageTypes.get( storage || 0 ), same: false }
+  const finalName = isString( newName ) ? newName : buffer ? buffer.name : isString( key ) ? key : ""
+  const renames = !!buffer && buffer.name !== finalName
+  if ( !target.same || renames ) {
+    const bytes = target.same ? 0 : StorageBytes( target.storage )
+    if ( !machine.checkMatrix( buffer, target.dim, bytes, finalName ) ) return
+    if ( !target.same && !machine.work( DimSize( target.dim ) + ( buffer ? buffer.size : 0 ) ) ) return
+  }
 
   if ( !buffer ) {
     // Registers are dense: a new buffer by index takes the next one.
@@ -82,6 +90,7 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
     }
     buffer = new Matrix( { name: isString( key ) ? key : "" } )
     registers.add( buffer )
+    machine.madeMatrix( buffer )
   }
 
   if ( buffer.locked && !buffer.resizeTarget( { dim, storage } ).same ) {
@@ -89,16 +98,19 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
     return
   }
 
+  const changes = !target.same || renames
+  if ( changes ) machine.keepHostState( buffer )
   buffer.clear( { dim, storage } )
 
   // The same write as `G20 R<buffer> V...` (G1 to tile), after the reshape.
   if ( values ) {
-    MatrixWrite( buffer, { data: values, fill: repeat } )
+    MatrixWrite( buffer, { data: values, fill: repeat, meter: machine.meter } )
   }
 
   if ( isString( newName ) && buffer.name !== newName ) {
     registers.setItemName( buffer, newName )
   }
+  if ( changes ) machine.chargeMatrix( buffer )
 
   machine.outputOk()
 }

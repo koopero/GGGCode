@@ -27,8 +27,14 @@ export function *RegionsAddGen( add: Region, list: Region[] = [] ): Generator<Re
   if ( !placed ) yield [ addStart, addEnd ]
 }
 
-export function RegionsAdd( add: Region, list: Region[] = [] ) {
-  return [ ...RegionsAddGen( add, list ) ]
+// The most regions kept for one buffer. Scattered writes could make one per two
+// cells; past this the whole span counts as changed, so a watch may report more
+// than it needs to, never less. As in cxx/include/Regions.h.
+export const MaxRegions = 1024
+
+export function RegionsAdd( add: Region, list: Region[] = [] ): Region[] {
+  const out = [ ...RegionsAddGen( add, list ) ]
+  return out.length > MaxRegions ? [ [ out[0][0], out[out.length - 1][1] ] ] : out
 }
 
 // The parts of `list` inside `window` ([start, end), end exclusive).

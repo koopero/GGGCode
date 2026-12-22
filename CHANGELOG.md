@@ -4,6 +4,21 @@
 
 ### Added
 
+- Memory limits, in both engines: `maxMemory` for everything a program holds,
+  and `maxMatrixMemory`, `maxProcedureMemory` and `maxStreamMemory` within it.
+  A command that would go over fails with `OK F9; out of memory`. A procedure
+  or block body that doesn't fit is refused whole. No stream feature exists
+  yet; its limit is there for extensions to reserve from.
+- `machine.reset()`, in both engines, puts a machine back as the host set it
+  up, whatever a program has done to it, even in the middle of a long command.
+- `maxWork`, in both engines, bounds the work one host line or `poll()` can set
+  running: a large kernel, a fold over many axes, or a loop that prints. Past it
+  the line fails with `OK F9; too much work`.
+- `shouldStop()`, in both engines, lets a host stop a running program, for
+  example at a deadline. A custom command that loops calls `machine.work()`.
+- `maxAxes` (8) is enforced, in both engines, and C++ has `maxLineLength`
+  (65536 characters).
+- Destroying a C++ machine frees what its programs made.
 - `T13` reads a procedure back, in both engines. `T13 R"p"` answers with a
   `T-10` header (index, name, line count), then one `T-13` record per stored
   body line, the line as data in a backtick string: `T-13 P0 V\`P10 V1`. Unlike
@@ -54,6 +69,8 @@
 
 ### Fixed
 
+- `G20 G1` and `G30 G1` in TypeScript fill a buffer of more than a million
+  cells; they used to stop there and still answer `OK`.
 - C++ no longer treats a `;` inside a quoted string as a comment. `P10 V"a;b"`
   printed nothing, and a procedure body holding one was stored cut short at the
   `;`. TS was already right.

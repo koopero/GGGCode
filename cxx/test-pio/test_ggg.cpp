@@ -679,6 +679,117 @@ void test_matrix_locked() {
   TEST_ASSERT_FALSE( strip->reshape( bigger ) );
 }
 
+// limits.maxMemory and the per-pool limits, and reset().
+void test_memory_and_reset() {
+  MatrixCmdMachine m;
+  ggg::addConfiguredCommands<ggg::FloatTraits>( &m );
+  auto ran = [&]( const char *program ) { m.out.clear(); m.run( program ); return m.out; };
+
+  float cells[4] = { 1, 2, 3, 4 };
+  auto *host = new ggg::Matrix<float,false,ggg::FloatTraits>( {4}, cells );
+  host->name = "host";
+  m.addRegister( host );
+  auto *sized = new ggg::Matrix<float,false,ggg::FloatTraits>( {4} );
+  sized->allocate();
+  sized->name = "sized";
+  m.addRegister( sized );
+
+  m.limits.maxMatrixMemory = 2000;
+  m.limits.maxProcedureMemory = 1200;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 L\"a\" S200\n" ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\n", ran( "G30 L\"b\" S400\n" ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\n", ran( "G30 R\"a\" S400\n" ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 200, (int) m.getRegister( 2 )->size );
+
+  // A body that doesn't fit is refused whole: none of its lines run.
+  ggg::String body = "T10 L\"p\"\n";
+  for ( int i = 0; i < 50; i++ ) body += "P10 V1\n";
+  body += "T0\nP10 V2\n";
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\nV2\nOK\n", ran( body.c_str() ).c_str() );
+
+  // The stream pool is for extensions: the core reserves nothing from it.
+  m.limits.maxStreamMemory = 100;
+  TEST_ASSERT_TRUE( m.memory.reserve( ggg::MemoryPool::Stream, 100 ) );
+  TEST_ASSERT_FALSE( m.memory.reserve( ggg::MemoryPool::Stream, 1 ) );
+  m.memory.release( ggg::MemoryPool::Stream, 100 );
+
+  // A line past its length limit fails on its own; the next one runs.
+  m.limits.maxLineLength = 40;
+  ggg::String wide = "P10 V";
+  for ( int i = 0; i < 50; i++ ) wide += "1,";
+  // Values print as they arrive, so the start of the line is out by then.
+  TEST_ASSERT_NOT_NULL( strstr( ran( ( wide + "\nP10 V3\n" ).c_str() ).c_str(), "\nOK F9; line too long\nV3\nOK\n" ) );
+
+  // A program that renames, reshapes, defines, schedules, leaves a block open
+  // and stops half way through a line.
+  m.run( "G30 R\"host\" L\"gone\"\nG30 R\"sized\" S2,3\nT10 L\"q\"\nP10 V1\nT0\nT12 R\"q\" S0\nT10 L\"r\"\nP10 V\"" );
+  m.reset();
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_INT( 2, (int) m.registers->count() );
+  TEST_ASSERT_EQUAL_STRING( "host", host->name.c_str() );
+  TEST_ASSERT_EQUAL_INT( 4, (int) sized->size );
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.poll( 0 ) );
+  TEST_ASSERT_EQUAL_STRING( "V5\nOK\nOK\n", ran( "P10 V5\nT13\n" ).c_str() );
+
+  // From inside write(), in the middle of an endless run.
+  struct Stops : public ggg::RuntimeT<ggg::FloatTraits> {
+    int writes = 0;
+    void write( const ggg::String & ) override { if ( ++writes == 5 ) reset(); }
+  } s;
+  s.run( "T10 L\"p\"\nP10 V1\nT11 R\"p\"\nT0\nT11 R\"p\"\n" );
+  TEST_ASSERT_EQUAL_INT( 0, (int) s.memory.used() );
+  TEST_ASSERT_EQUAL_INT( 0, (int) s.procedures->count() );
+  TEST_ASSERT_TRUE( s.writes < 12 );
+}
+
+// limits.maxWork, shouldStop(), and a reset from the middle of a command.
+void test_work() {
+  struct Host : public ggg::RuntimeT<ggg::FloatTraits> {
+    std::string out;
+    int asked = 0, resetAt = 0;
+    bool stop = false;
+    void write( const ggg::String &s ) override { out += s; }
+    bool shouldStop() override {
+      if ( ++asked == resetAt ) reset();
+      return stop;
+    }
+    std::string ran( const char *program ) { out.clear(); run( program ); return out; }
+  } m;
+  const char *big = "G30 L\"k\" S20,20 V1 G1\nG30 L\"a\" S30,30 V1 G1\nG30 L\"d\" S30,30\n";
+  const char *convolve = "G41 R\"a\" W\"d\" M\"k\"\n";
+  const char *costly[] = {
+    convolve,
+    "G30 L\"s\" S2,2,2,2,2\nG30 L\"e\" S1,1,1,1,2\nG40 R\"s\" W\"e\" M0,9,0,9,0,9,0,9,0,9 F\"mean\"\n",
+    "G20 R\"a\" P-2000000000 G1 V1\n",
+    "T9 V1:100\nG10 R\"a\"\nT0\n",
+    "T10 L\"q\"\nP10 V0:900\nT11 R\"q\"\nT0\nT11 R\"q\"\n",
+  };
+  m.limits.maxWork = 20000;
+  for ( const char *program : costly ) {
+    m.reset();
+    m.run( big );
+    const std::string out = m.ran( program );
+    const size_t at = out.find( "OK F9; too much work\n" );
+    TEST_ASSERT_TRUE( at != std::string::npos );
+    TEST_ASSERT_EQUAL_INT( (int) out.size(), (int) at + 21 );    // last, and once
+    TEST_ASSERT_EQUAL_STRING( "V1\nOK\n", m.ran( "P10 V1\n" ).c_str() );
+  }
+
+  m.reset();
+  m.limits.maxWork = 0;
+  m.run( big );
+  m.stop = true;
+  TEST_ASSERT_EQUAL_STRING( "OK F9; stopped by the host\n", m.ran( convolve ).c_str() );
+  m.stop = false;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", m.ran( convolve ).c_str() );
+  m.asked = 0;
+  m.resetAt = 3;
+  TEST_ASSERT_EQUAL_STRING( "", m.ran( convolve ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 3, m.asked );
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.registers->count() );
+  TEST_ASSERT_EQUAL_STRING( "V2\nOK\n", m.ran( "P10 V2\n" ).c_str() );
+}
+
 void test_matrix_commands() {
   MatrixCmdMachine m;
   m.addCommand( new ggg::MatrixWriteT<ggg::FloatTraits>() );
@@ -1417,6 +1528,8 @@ int main() {
   RUN_TEST(test_fixed_sinlut);
   RUN_TEST(test_matrix_commands);
   RUN_TEST(test_matrix_locked);
+  RUN_TEST(test_memory_and_reset);
+  RUN_TEST(test_work);
   RUN_TEST(test_doc_commands);
   RUN_TEST(test_string_arg);
   RUN_TEST(test_references);

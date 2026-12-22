@@ -1,3 +1,4 @@
+import type { WorkMeter } from "../ggg/Work"
 import { isArray, isNumber, isString, isUndefined } from "../common/util"
 import { GGG, GGGFail, Hooks, HookArgs, VecArg } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
@@ -109,7 +110,7 @@ function MatrixWriteHookEndArg( arg:HookArgs ) {
     case GGG.Value:
       if ( repeat && state.buffer && !state.operatorInvalid ) {
         const { data, operator, buffer, offset, dim } = state
-        MatrixWrite( buffer, { data, operator, offset, size: dim, fill: true } )
+        MatrixWrite( buffer, { data, operator, offset, size: dim, fill: true, meter: machine.meter } )
       }
       break
   }
@@ -145,6 +146,9 @@ export type MatrixWriteOptions = {
   operator?: number | string,
   data?: number | number[],
   fill?: boolean
+  // The machine's work limit; past it the write stops part way. Without one, a
+  // million cells is the most a write covers.
+  meter?: WorkMeter
 }
 
 export type MatrixWriteArg = number | number[] | MatrixWriteOptions
@@ -169,7 +173,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
     options = { data: options as number | number[] }
   }
 
-  const { operator = Ops.set, fill = false } = options
+  const { operator = Ops.set, fill = false, meter } = options
   let { offset = 0, size, data } = options
 
   if ( isUndefined( data ) ) {
@@ -200,6 +204,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
 
   let count = 1000000
   while ( coord ) {
+    if ( meter && !meter.spend() ) break
     const value = data[dataIndex]
     const matrixIndex = DimOffset( matrix.dim, coord )
 
@@ -220,7 +225,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
 
     coord = DimNext( coord, size as number[], offset )
 
-    if ( count -- <= 0 ) {
+    if ( !meter && count -- <= 0 ) {
       console.warn( "MatrixWrite: Too many iterations, breaking loop to prevent infinite loop", { coord, size, offset } )
       break
     }

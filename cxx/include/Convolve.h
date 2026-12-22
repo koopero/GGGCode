@@ -119,7 +119,7 @@ namespace ggg {
 
   template <class T>
   inline void Convolve( MatrixBaseT<T> *dest, MatrixBaseT<T> *source,
-      MatrixBaseT<T> *kernel, const ConvolveOptions &o ) {
+      MatrixBaseT<T> *kernel, const ConvolveOptions &o, WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
     using Accumulator = ConvolveAccumulator<Number>;
@@ -155,6 +155,7 @@ namespace ggg {
     for ( int a = 0; a < rank; a++ )
       anchor[a] = a < (int) o.anchor.size() ? o.anchor[a] : kdim[a] / 2;
 
+    if ( !spendWork( meter, kernel->sizeScalar() ) ) return;
     struct Tap { Number w; std::vector<Index> shift; };
     std::vector<Tap> taps;
     {
@@ -186,6 +187,7 @@ namespace ggg {
     // Odometer over the dest region; runs once for rank 0 (a single cell).
     bool more = true;
     while ( more ) {
+      if ( !spendWork( meter, channels ) ) return;
       std::vector<Index> destCoord( (size_t) rank );
       for ( int a = 0; a < rank; a++ )
         destCoord[a] = cell[a] + offset[a];
@@ -193,6 +195,7 @@ namespace ggg {
       bool took = false;
       Acc weight = Acc( 0 );
       for ( const Tap &tap : taps ) {
+        if ( !spendWork( meter, channels ) ) return;
         std::vector<Coordinate> pos( (size_t) dimension, Coordinate( 0 ) );
         bool absent = false;
         for ( int a = 0; a < rank; a++ ) {
@@ -251,6 +254,7 @@ namespace ggg {
     using Base::string;  using Base::okay;  using Base::name;
     using Base::describe; using Base::addArg;
 
+    using Number = typename T::Number;
     MatrixBaseT<T> *source = nullptr;
     MatrixBaseT<T> *dest = nullptr;
     MatrixBaseT<T> *kernel = nullptr;
@@ -258,6 +262,7 @@ namespace ggg {
   public:
     MatrixConvolveT() {
       name = "G41";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Convolve (correlate) a register with a kernel register." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -278,6 +283,7 @@ namespace ggg {
         "comma-list:enum;continue-last", ArgumentKind::Enum, (Int) EnumGroupIndex::Edge );
     }
 
+    void hookDone() override { opt = ConvolveOptions(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; kernel = nullptr; opt = ConvolveOptions(); okay = 1;
     }
@@ -316,7 +322,11 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BlitFailed );
         return;
       }
-      Convolve( dest, source, kernel, opt );
+      // The kernel is unpacked into a list of taps, each with a shift per axis.
+      const size_t tap = 2 * ( sizeof( std::vector<Index> ) + sizeof( Number ) ) + 16
+        + dest->dim.size() * sizeof( Index );
+      if ( !machine->hold( (size_t) kernel->sizeScalar() * tap ) ) return;
+      Convolve( dest, source, kernel, opt, &machine->meter );
       machine->outputOK();
     }
   };

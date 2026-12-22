@@ -1,3 +1,4 @@
+import type { WorkMeter } from "../ggg/Work"
 import Matrix from "../ggg/Matrix"
 import Sample from "./Sample"
 import { OperatorApply } from "./Operators"
@@ -44,6 +45,7 @@ export interface MapOptions {
   offset?: number[]           // dest region offset (spatial)
   size?: number[]             // dest region size (spatial)
   operator?: string | number  // combine the looked-up value into the dest cell (Q)
+  meter?: WorkMeter   // the machine's work limit; past it the command stops part way
 }
 
 interface MapShape {
@@ -119,7 +121,9 @@ export function MapTable( dest: Matrix, source: Matrix, table: Matrix, options: 
     filter: options.filter && options.filter.length ? options.filter : [ Filter.Linear ],
     edges: options.edges && options.edges.length ? options.edges : [ Edge.Hold ],
     pixelCoordinates: true,
+    meter: options.meter,
   }
+  const { meter } = options
 
   const domain = options.domain && options.domain.length >= 2 ? options.domain : undefined
   const pairs = domain ? domain.length / 2 : 0
@@ -146,6 +150,7 @@ export function MapTable( dest: Matrix, source: Matrix, table: Matrix, options: 
   const sourcePrefix = new Array( source.dim.length - spatial.length ).fill( 0 )
 
   for ( const cell of DimIterate( size ) ) {
+    if ( meter && !meter.spend( sourceChannels + channels ) ) return
     const coord = cell.map( ( v, a ) => v + offset[a] )
     const inputs = source.read( sourcePrefix.concat( coord ), new Array( sourceChannels ).fill( 0 ) ) as number[]
 
@@ -160,6 +165,7 @@ export function MapTable( dest: Matrix, source: Matrix, table: Matrix, options: 
       }
     }
 
+    if ( meter?.over ) return
     const destPos = destPrefix.concat( coord )
     const current = dest.read( destPos, new Array( channels ).fill( 0 ) ) as number[]
     for ( let c = 0; c < channels; c++ ) result[c] = OperatorApply( operator, current[c], result[c] )
