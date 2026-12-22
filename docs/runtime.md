@@ -44,10 +44,9 @@ ParseLines  -> split source into lines               (ParseLines.ts)
 unitary constants, strings, ranges (`:`, `>`, `/`, `*`), multi-axis (`|`), lists (`,`), and
 references (`$name`, subscripts, `@` offsets) into a flat `Primitive[]`.
 
-There are two front ends over the same grammar: batch `ParseLines`, and a character-by-
-character `StreamParser`
-([StreamParser.ts](https://github.com/koopero/GGGCode/blob/main/ts/ggg/StreamParser.ts))
-for incremental or REPL input. Both produce the same `Token` shape.
+`StreamParser`
+([StreamParser.ts](https://github.com/koopero/GGGCode/blob/main/ts/ggg/StreamParser.ts)),
+a character-by-character front end, is deprecated. Nothing uses it and it no longer compiles.
 
 ## Value expansion: `Solve`
 
