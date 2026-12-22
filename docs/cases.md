@@ -8,14 +8,14 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-386 cases across 50 tags.
+399 cases across 51 tags.
 
 ## Tags
 
 - [async](#async) (6)
 - [blit](#blit) (33)
 - [channels](#channels) (6)
-- [conditionals](#conditionals) (15)
+- [conditionals](#conditionals) (16)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (19)
@@ -24,8 +24,8 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [enum](#enum) (4)
 - [failure](#failure) (33)
 - [flip](#flip) (3)
-- [flow](#flow) (51)
-- [hex](#hex) (28)
+- [flow](#flow) (52)
+- [hex](#hex) (29)
 - [init](#init) (16)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
@@ -33,19 +33,19 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [list](#list) (3)
 - [lists](#lists) (27)
 - [map](#map) (46)
-- [matrix](#matrix) (69)
+- [matrix](#matrix) (73)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
-- [operator](#operator) (19)
-- [print](#print) (2)
+- [operator](#operator) (20)
+- [print](#print) (10)
 - [procedures](#procedures) (17)
 - [protocol](#protocol) (6)
 - [ranges](#ranges) (49)
 - [read](#read) (3)
 - [readback](#readback) (7)
-- [reference](#reference) (2)
+- [reference](#reference) (3)
 - [references](#references) (57)
 - [region](#region) (8)
 - [registers](#registers) (1)
@@ -55,6 +55,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (7)
+- [string](#string) (1)
 - [strings](#strings) (8)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
@@ -691,6 +692,20 @@ G42 R"bs" W"cd" M"r" D1
 - needs: `ggggx`
 
 ## conditionals
+
+### cond_all_string
+
+A string is not truthy.
+
+```
+T9 A5,"a"
+P10 V1
+T0
+P10 V2
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
 
 ### cond_all_true
 
@@ -2214,6 +2229,20 @@ T11 R"inner"
 - values: `[7]`
 - needs: `gggpx`, `gggtx`
 
+### cond_all_string
+
+A string is not truthy.
+
+```
+T9 A5,"a"
+P10 V1
+T0
+P10 V2
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
+
 ### cond_all_true
 
 T9 A runs the block when all values are truthy.
@@ -3146,6 +3175,19 @@ P10 V"a"	:2
 ![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
 
 - values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
+### print_symbol_after_hex_list
+
+A hex list is complete by itself, so a range symbol right after it only separates.
+
+```
+P10 V0G0A:5,0I2*3,7
+```
+
+![print_symbol_after_hex_list: 10, 5, 2, 3, 7](img/print_symbol_after_hex_list.svg)
+
+- values: `[10,5,2,3,7]`
 - needs: `gggpx`
 
 ### range_hex_start
@@ -5523,6 +5565,59 @@ P10 V$w
 - values: `[0.496063,0.0393701]`
 - needs: `ggggx`, `gggpx`
 
+### matrix_write_two_values
+
+Each V of a G20 starts from the P in force, so a second one can write elsewhere.
+
+```
+G30 L"starts" S3
+G20 R"starts" P0 V1 P2 V5
+P10 V$starts
+G20 R"starts" P0 V7 V8
+P10 V$starts
+```
+
+- values: `[1,0,5,8,0,5]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_no_size_is_empty
+
+A buffer made with no size has no cells.
+
+```
+G30 L"w"
+P10 V$w,3
+```
+
+- values: `[3]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_round_half_up
+
+Q"round" rounds a half up, so -1.5 is -1 and 1.5 is 2.
+
+```
+G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+G20 R"halves" Q"round" G1 V0
+P10 V$halves
+```
+
+- values: `[-2,-1,0,1,2,2]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_last_operator_counts
+
+G20 goes by the last Q it is given.
+
+```
+G30 L"lastq" S2 V1,2
+G20 R"lastq" Q99,"add" V10,20
+P10 V$lastq
+```
+
+- values: `[11,22]`
+- needs: `gggpx`, `ggggx`
+
 ### watch_first
 
 The first G25 on a buffer sends its header and all of its values.
@@ -6580,6 +6675,19 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+### matrix_round_half_up
+
+Q"round" rounds a half up, so -1.5 is -1 and 1.5 is 2.
+
+```
+G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+G20 R"halves" Q"round" G1 V0
+P10 V$halves
+```
+
+- values: `[-2,-1,0,1,2,2]`
+- needs: `ggggx`, `gggpx`
+
 ## print
 
 ### print_stray_text
@@ -6603,6 +6711,97 @@ P10 V7 π V2
 
 - values: `[7,2]`
 - needs: `gggpx`
+
+### print_meaningless_characters
+
+A character that means nothing in a value list only separates values.
+
+```
+P10 V1#2,(3),4=5,_6
+```
+
+- values: `[1,2,3,4,5,6]`
+- needs: `gggpx`
+
+### print_trailing_point
+
+A point with nothing after it belongs to its number.
+
+```
+P10 V2.,3.:5
+```
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### print_lone_point
+
+A point with no digits separates values, like any character that means nothing.
+
+```
+P10 VK.|3
+```
+
+- values: `[1,3]`
+- needs: `gggpx`
+
+### print_range_after_string
+
+A comma after a string starts a new value, so a range can start blank there.
+
+```
+P10 V"a",:3
+```
+
+- values: `[97,0,1,2,3]`
+- needs: `gggpx`
+
+### print_exponent_no_digits
+
+An e with no digits after it is no exponent. It starts the next argument.
+
+```
+P10 V1eV2
+```
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### print_string_after_number
+
+A string right after a number is the next value of the list.
+
+```
+P10 V5"a"
+```
+
+- values: `[5,97]`
+- needs: `gggpx`
+
+### print_symbol_after_hex_list
+
+A hex list is complete by itself, so a range symbol right after it only separates.
+
+```
+P10 V0G0A:5,0I2*3,7
+```
+
+![print_symbol_after_hex_list: 10, 5, 2, 3, 7](img/print_symbol_after_hex_list.svg)
+
+- values: `[10,5,2,3,7]`
+- needs: `gggpx`
+
+### print_subscript_spaces
+
+Inside a subscript, spaces and letters only separate.
+
+```
+G30 L"r" V10,20,30
+P10 V$r[0, 2],$r[1 x 0]
+```
+
+- values: `[10,30,20,10]`
+- needs: `ggggx`, `gggpx`
 
 ## procedures
 
@@ -7749,6 +7948,18 @@ G20 L"r" V1
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### print_subscript_spaces
+
+Inside a subscript, spaces and letters only separate.
+
+```
+G30 L"r" V10,20,30
+P10 V$r[0, 2],$r[1 x 0]
+```
+
+- values: `[10,30,20,10]`
+- needs: `ggggx`, `gggpx`
+
 ## references
 
 ### range_count_ends_on_end
@@ -8862,6 +9073,19 @@ P10 V$w
 
 - values: `[0.496063,0.0393701]`
 - needs: `ggggx`, `gggpx`
+
+## string
+
+### print_string_after_number
+
+A string right after a number is the next value of the list.
+
+```
+P10 V5"a"
+```
+
+- values: `[5,97]`
+- needs: `gggpx`
 
 ## strings
 

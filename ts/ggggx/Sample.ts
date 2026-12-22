@@ -164,6 +164,8 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
 }
 
 
+const FAR = 2 ** 30
+
 // Resolve a normalized (default) or pixel-space axis position to texel index(es).
 // `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps out-of-range.
 function resolveAxis(
@@ -174,6 +176,8 @@ function resolveAxis(
 
   size = max( 1, size )
   if ( !pixelCoordinates ) val *= size
+  // Infinity is a place far off the edge, and NaN the start, as in C++.
+  val = max( -FAR, min( FAR, val || 0 ) )
   axis.index0 = floor( val )
 
   switch ( edge ) {

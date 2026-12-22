@@ -180,6 +180,8 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   // fails the command; a direct caller gets nothing rather than a negative
   // rank and negative-length arrays.
   if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return
+  // A buffer made with no size has no cells to copy.
+  if ( !source.getSize() || !dest.getSize() ) return
   const mode = resolveMode( options.mode )
   const M = options.matrix ?? []
   const operator = options.operator ?? "set"

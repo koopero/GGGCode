@@ -1,5 +1,5 @@
 import { GGG, GGGFail, HookArgs, Hooks, Token } from "../ggg/Language"
-import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
+import { TargetHookCode, TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { GXCode, GXCommandNumbers, GXFails, GXNamespace, GXNamespaceArg } from "./GXLanguage"
 import { BoxRegions } from "./Regions"
 import { DimOffset, DimPad, DimSize } from "../ggg/Dim"
@@ -202,6 +202,7 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
 
   const MatrixReadHooks = {
     [Hooks.Command]: MatrixReadHookCommand,
+    [Hooks.Code]: TargetHookCode,
     [Hooks.Value]: MatrixReadHookValue,
     [Hooks.End]: MatrixReadHookEnd,
   }

@@ -2,7 +2,7 @@ import { GGGFail, HookArgs, Hooks } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
 import { DimSize } from "../ggg/Dim"
 import { GXFails, MatrixEvents } from "./GXLanguage"
-import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
+import { TargetHookCode, TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { boxFits, lineValues, MatrixReadCode } from "./MatrixRead"
 import { MachineEvents } from "../ggg/Machine"
 import { MemoryPerObject, MemoryPool } from "../ggg/Memory"
@@ -119,6 +119,7 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
 
 export const MatrixWatchHooks = {
   [Hooks.Command]: MatrixWatchHookCommand,
+  [Hooks.Code]: TargetHookCode,
   [Hooks.Value]: MatrixWatchHookValue,
   [Hooks.End]: MatrixWatchHookEnd,
 }

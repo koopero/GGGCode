@@ -12,6 +12,8 @@ reports anything the docs promise can't happen:
 | `self` | feeding the program line by line gave another answer, or it changed JavaScript's `Object.prototype` |
 | `diverge` | the engines answered with different values |
 
+[NOTES.md](NOTES.md) says where the work stands and what is left.
+
 It needs `clang++` or another compiler with ASan and UBSan. The C++ side is
 built to `dist/fuzz/` when a header changes.
 

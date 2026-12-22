@@ -730,6 +730,8 @@ void test_memory_and_reset() {
   TEST_ASSERT_EQUAL_INT( 4, (int) sized->size );
   TEST_ASSERT_EQUAL_INT( 0, (int) m.poll( 0 ) );
   TEST_ASSERT_EQUAL_STRING( "V5\nOK\nOK\n", ran( "P10 V5\nT13\n" ).c_str() );
+  // A name can't put a line of its own in the reply.
+  TEST_ASSERT_EQUAL_STRING( "T-10 R0 L\"a\\nP10 V5\" S0\nOK\n", ran( "T10 L\"a\\nP10 V5\"\nT0\nT13\n" ).c_str() );
 
   // From inside write(), in the middle of an endless run.
   struct Stops : public ggg::RuntimeT<ggg::FloatTraits> {

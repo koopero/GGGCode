@@ -101,8 +101,9 @@ export function inspect( name:string, r:Result ):Finding[] {
 }
 
 // Programs whose output the engines don't promise to match: the D commands
-// describe each engine's own metadata.
-export const comparable = ( program:string ) => !/(^|\n)\s*D/i.test( program )
+// describe each engine's own metadata, Q30 and rand write random
+// numbers, and G13 shows a buffer on a display only TS has.
+export const comparable = ( program:string ) => !/(^|\n)\s*(D|G13\b)|Q\S*30|rand/i.test( program )
 
 // Every line starts with a command word. The engines also differ on lines that are no command at all; that is one known
 // finding, and left in it swamps the rest (see --junk).
@@ -121,11 +122,11 @@ export class Judge {
     readonly explained:( lines:string[] ) => boolean = () => false ) {}
 
   // Leaves out what would bury new findings: malformed lines, programs a known
-  // bug explains, and runs that hit a limit, a full queue, or
-  // an iteration buffer that can't be made: TS ends the whole program there,
-  // and C++, which reads a stream, goes on with the host's next line.
+  // bug explains, runs that hit a limit or a full queue (TS ends the whole
+  // program there, and C++, which reads a stream, goes on with the host's next
+  // line), and output the harness cut at 8 MB.
   private fair( program:string, out:string ) {
-    return tidy( program ) && !/ F[29]\b| F5; Buffer not found\./.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
+    return tidy( program ) && !/ F[29]\b/.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
   }
 
   // One engine on its own: enough to look for a finding that names it.
@@ -141,7 +142,7 @@ export class Judge {
     // Only the double build is held to the reference's numbers.
     const at = this.cxx.findIndex( e => e.name === "double" )
     const b = others[at]
-    if ( b && a.state === "ok" && b.state === "ok" && comparable( program ) && ( this.junk || this.fair( program, a.out + b.out ) ) ) {
+    if ( b && a.state === "ok" && b.state === "ok" && comparable( program ) && Math.max( a.out.length, b.out.length ) < 8 << 20 && ( this.junk || this.fair( program, a.out + b.out ) ) ) {
       const detail = difference( a.out, b.out )
       if ( detail ) found.push( { kind: "diverge", engine: "ts/double", signature: "diverge", detail } )
     }

@@ -213,8 +213,8 @@ namespace ggg {
           Number v = i < (Index) sampled.size() ? sampled[i] : Number( 0 );
           Acc p = Accumulator::product( tap.w, v );
           if ( !took ) acc[i] = p;
-          else if ( isMin ) acc[i] = p < acc[i] ? p : acc[i];
-          else if ( isMax ) acc[i] = p > acc[i] ? p : acc[i];
+          else if ( isMin ) acc[i] = p < acc[i] || p != p ? p : acc[i];
+          else if ( isMax ) acc[i] = p > acc[i] || p != p ? p : acc[i];
           else acc[i] += p;
         }
         took = true;
@@ -290,16 +290,16 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( argIndex( number ) ); break;
-        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
-        case Transform: kernel = machine->getRegister( argIndex( number ) ); break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
+        case Transform: kernel = machine->getRegister( refIndex( number ) ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::ConvolveMode, number ); break;
         case Value:     opt.anchor.push_back( argIndex( number ) ); break;
         case Offset:    opt.offset.push_back( argIndex( number ) ); break;
         case Size:      opt.size.push_back( argIndex( number ) ); break;
         case Dimension: opt.dimension = argIndex( number ); break;
-        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;
       }
     }

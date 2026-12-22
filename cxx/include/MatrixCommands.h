@@ -36,7 +36,8 @@ namespace ggg {
     bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
     bool repeat = false;             // G: tile V over the box (V after G only)
-    bool early = false;              // a V came before the R it writes to
+    bool written = false;            // there was a V
+    bool early = false;              // the last V came before the R it writes to
     std::vector<Number> tile;        // V values held for G
 
     // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
@@ -93,6 +94,17 @@ namespace ggg {
       }
       return true;
     }
+
+    // Tile the values held for G over the box.
+    void writeTile() {
+      if ( reg && !tile.empty() ) {
+        const auto before = okay;    // an earlier V's failure doesn't stop this one
+        okay = 1;
+        for ( size_t i = 0; okay && machine->work() && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
+        okay = okay && before;
+      }
+      tile.clear();
+    }
   public:
     MatrixWriteT() {
       name = "G20";
@@ -109,24 +121,30 @@ namespace ggg {
     void hookDone() override { freeAll( offset, coord, tile ); }
     void hookCommand() override {
       reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
-      op = OperatorId::Set; okay = 1; repeat = false; early = false; tile.clear();
+      op = OperatorId::Set; okay = 1; repeat = false; written = early = false; tile.clear();
     }
 
     void hookCode() override {
+      writeTile();                   // a V before this one is complete
       if ( code == Offset ) offset.clear();
+      // Each V starts again from P, in the buffer R names by then, as in TS.
+      if ( code == Value ) {
+        started = exhausted = false;
+        written = true;
+        early = !reg;
+      }
     }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Register: reg = machine->getRegister( refIndex( number ) ); break;
         case Offset:   offset.push_back( argIndex( number ) ); break;
         case Operator:
-          op = operatorIdByIndex( toInteger<Int>( number ) );
-          if ( op == OperatorId::Unknown ) okay = 0;
+          op = operatorIdByIndex( (Int) refIndex( number ) );   // the last Q counts
           break;
         case Repeat: repeat = number != Number( 0 ); break;
         case Value: {                // 'V' -- the values slot
-          if ( !reg ) { early = true; break; }
+          if ( !reg ) break;
           // With G (given before V, as in TS) the values are held and tiled
           // over the box at the end.
           if ( repeat ) { if ( machine->hold( 2 * sizeof( Number ) ) ) tile.push_back( number ); break; }
@@ -145,16 +163,13 @@ namespace ggg {
         reg = machine->resolveRegisterByName( string );
       else if ( code == Operator ) {
         op = operatorIdByName( string );
-        if ( op == OperatorId::Unknown ) okay = 0;
       }
     }
 
     void hookFinish() override {
-      if ( reg && okay && !tile.empty() ) {
-        for ( size_t i = 0; okay && machine->work() && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
-      }
-      if ( !reg || early ) machine->outputFail( (Int) GGGFail::BufferNotFound );
-      else if ( okay ) machine->outputOK();
+      writeTile();
+      if ( written ? early : !reg ) machine->outputFail( (Int) GGGFail::BufferNotFound );
+      else if ( okay && op != OperatorId::Unknown ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BadOperator );
     }
   };
@@ -264,27 +279,6 @@ namespace ggg {
     return machine->hold( 2 * (size_t) rows * sizeof( Region ) ) && machine->work( rows );
   }
 
-  // A quoted string argument, escaped as the TS formatter does (JSON).
-  inline String quotedArgument( const String &value ) {
-    String out( "\"" );
-    for ( char c : value ) {
-      static const char digits[] = "0123456789abcdef";
-      if ( c == '"' || c == '\\' ) { out += '\\'; out += c; }
-      else if ( c == '\n' ) out += "\\n";
-      else if ( c == '\r' ) out += "\\r";
-      else if ( c == '\t' ) out += "\\t";
-      else if ( c == '\b' ) out += "\\b";
-      else if ( c == '\f' ) out += "\\f";
-      else if ( (unsigned char) c < 0x20 ) {
-        out += "\\u00";
-        out += digits[ c >> 4 ];
-        out += digits[ c & 15 ];
-      } else out += c;
-    }
-    out += '"';
-    return out;
-  }
-
   // The replayable G30 header for a matrix: index, name (when it has one),
   // size and storage (mirrors the header in MatrixReadCode). A G30
   // leaves an axis S doesn't mention alone, so a copy with `rank` axes has to be
@@ -297,7 +291,7 @@ namespace ggg {
     if ( !reg->name.empty() ) {
       line += (Char) EndArgument;
       line += (Char) Alias;
-      line += quotedArgument( reg->name );
+      line += FormatString( reg->name );
     }
     line += (Char) EndArgument;
     line += (Char) Size;
@@ -309,7 +303,7 @@ namespace ggg {
     if ( const char *storage = reg->storageName() ) {
       line += (Char) EndArgument;
       line += (Char) Storage;
-      line += quotedArgument( storage );
+      line += FormatString( storage );
     }
     return line;
   }
@@ -375,7 +369,7 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Register: reg = machine->getRegister( refIndex( number ) ); break;
         case Offset:   offset.push_back( argIndex( number ) ); break;
         case Size:     size.push_back( argIndex( number ) ); break;
         case Encoding:
@@ -454,7 +448,7 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: reg = machine->getRegister( argIndex( number ) ); break;
+        case Register: reg = machine->getRegister( refIndex( number ) ); break;
         case Offset:   offset.push_back( argIndex( number ) ); break;
         case Size:     size.push_back( argIndex( number ) ); break;
         case Encoding:
@@ -677,7 +671,7 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: byName = false; selectIndex = argIndex( number ); break;
+        case Register: byName = false; selectIndex = refIndex( number ); break;
         case Size: {
           // Whole numbers of at least 1, as in TS.
           const Index d = argIndex( number );
@@ -685,7 +679,7 @@ namespace ggg {
           break;
         }
         case Storage:
-          storage = storageByIndex( argIndex( number ) );
+          storage = storageByIndex( refIndex( number ) );
           badStorage = !storage;
           break;
         // V is held until the end, so its place on the line doesn't matter.

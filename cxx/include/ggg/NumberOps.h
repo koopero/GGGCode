@@ -98,6 +98,12 @@ namespace ggg {
     return i > most ? most : i < -most ? -most : i;
   }
 
+  // The index a buffer is named by. NaN names none, as in TS.
+  template <typename N>
+  inline Index refIndex( N value ) {
+    return value == value ? argIndex( value ) : (Index) -1;
+  }
+
   //
   // Integer-only implementation for every ScaledNumber format. Parsing and
   // rendering operate directly on decimal digits; no strtod, stream insertion,

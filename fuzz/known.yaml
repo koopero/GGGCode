@@ -17,58 +17,15 @@
     P10 E"0H" V0,1
   expect: diverge
   cause: PrintNumbersT has no encoding support. The command reference lists no arguments for P10.
-  avoid: [ "P10.*E" ]
+  avoid: [ "P10[^\\n]*E" ]
 
-- id: long-axis-list-throws
-  severity: low
-  side: ts
-  title: Thousands of axes in one value overflow the stack
-  program: "P10 V{0| x 15000}1"
-  expect: throw
-  cause: solveRangeAxes recurses once per axis. The line fails with F11 and the machine goes on.
-
-- id: repeated-argument
+- id: request-id-reads-target
   severity: low
   side: both
-  title: G20 with V twice restarts in TS and carries on in C++
+  title: O with a reference to the buffer the line writes gives another id
   program: |-
-    G30 L"k" S3
-    G20 R"k" V1 V5
-    G10 R"k"
+    G30 L"i" V2
+    G20 R"i" V5 O$i
   expect: diverge
-  cause: TS writes each V from the first cell, C++ keeps its position. The docs don't say which is right.
-  avoid: [ "\\s([A-Z])\\S*\\s(?:.*\\s)?\\1" ]
-
-- id: malformed-values
-  severity: low
-  side: both
-  title: The engines read some malformed values differently
-  program: "P10 V1e:2"
-  expect: diverge
-  cause: >-
-    An exponent or hex prefix with no digits, a lone sign or point, an empty
-    argument, an unpaired bracket, or a range symbol with nothing usable next to
-    it. ParseData works by regular expressions and Machine.h by character, so
-    each recovers in its own way. Neither engine crashes or hangs on them.
-  avoid:
-    - "[0-9.]e(?![-+]?[0-9])"
-    - "0[XGHIJ](?![0-9a-f])"
-    - "[-+](?![0-9.])"
-    - "\\.(?![0-9])"
-    - "[\\]\\[](?=\\s|$|[A-Z\\d.])"
-    - "_"
-    - "[0-9)]\""
-    - "\"-?[0-9\"]"
-    - "^[^\"]*\"([^\"]*\"[^\"]*\")*[^\"]*$"
-    - "[|]\\*"
-
-- id: unsized-buffer
-  severity: low
-  side: both
-  title: A buffer made with no size has no cells in TS and one in C++
-  program: |-
-    G30 L"w"
-    P10 V$w
-  expect: diverge
-  cause: DimSize of an empty shape is 0 in TS and 1 in C++. The docs don't say which is right.
-  avoid: [ "^\\s*G30(?!.*S\\d)(?!.*V)" ]
+  cause: TS works out the id before the command starts, for its Line event. C++ reads the line as it comes, so the write is done by then.
+  avoid: [ "O[^\\s\"]*\\$" ]

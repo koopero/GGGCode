@@ -32,7 +32,8 @@ export function buildHarness():string {
   if ( existsSync( binary ) && statSync( binary ).mtimeMs > Math.max( newest( include ), statSync( source ).mtimeMs ) ) return binary
   console.log( "Building the C++ harness with sanitizers..." )
   const result = spawnSync( process.env.CXX || "c++", [
-    "-std=c++17", "-O1", "-g", "-fno-omit-frame-pointer",
+    "-std=c++17", "-O1", "-ffp-contract=off",   // round each step, as JavaScript does
+    "-g", "-fno-omit-frame-pointer",
     "-fsanitize=address,undefined,float-cast-overflow",
     // Memory errors are fatal. UB is logged and the program goes on, so one
     // common cast doesn't hide what comes after it.

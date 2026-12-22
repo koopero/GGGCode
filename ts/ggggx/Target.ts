@@ -11,7 +11,7 @@ export function TargetHookCommand( arg, target ) {
 
   state.create = false
   state.index = -1
-  state.storage = 0
+  state.storage = undefined
   state.dim = []
   state.dimIndex = 0
   state.offset = []
@@ -54,7 +54,7 @@ export function TargetHookValue( arg ) {
   const { dim, offset } = state
   switch( code ) {
     case GGG.Size:
-      dim[state.dimIndex++] = toInt( value )
+      if ( isNumber( value ) ) dim[state.dimIndex++] = toInt( value )
       break
 
     case GGG.Storage:
@@ -62,15 +62,18 @@ export function TargetHookValue( arg ) {
       break
 
     case GGG.Register:
+      // The last one counts, as for every other command. NaN names nothing.
       if ( isString( value ) ) {
         state.name = value
+        state.index = -1
       } else if ( isNumber( value ) ) {
-        state.index = toInt( value )
+        state.name = undefined
+        state.index = Number.isNaN( value ) ? -1 : toInt( value )
       }
       break
 
     case GGG.Offset:
-      offset[state.offsetIndex++] = toInt( value )
+      if ( isNumber( value ) ) offset[state.offsetIndex++] = toInt( value )
       break
 
     case GGG.Encoding:

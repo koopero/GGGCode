@@ -1491,6 +1491,26 @@
     "expected": "V7\nOK"
   },
   {
+    "name": "cond_all_string",
+    "description": "A string is not truthy.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A5,\"a\"\nP10 V1\nT0\nP10 V2",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
+  },
+  {
     "name": "cond_all_true",
     "description": "T9 A runs the block when all values are truthy.",
     "needs": [
@@ -4833,6 +4853,94 @@
     "expected": "OK\nV0.49606299212598426,0.03937007874015748\nOK"
   },
   {
+    "name": "matrix_write_two_values",
+    "description": "Each V of a G20 starts from the P in force, so a second one can write elsewhere.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"starts\" S3\nG20 R\"starts\" P0 V1 P2 V5\nP10 V$starts\nG20 R\"starts\" P0 V7 V8\nP10 V$starts",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      5,
+      8,
+      0,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV1,0,5\nOK\nOK\nV8,0,5\nOK"
+  },
+  {
+    "name": "matrix_no_size_is_empty",
+    "description": "A buffer made with no size has no cells.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"w\"\nP10 V$w,3",
+    "status": "OK",
+    "values": [
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV3\nOK"
+  },
+  {
+    "name": "matrix_round_half_up",
+    "description": "Q\"round\" rounds a half up, so -1.5 is -1 and 1.5 is 2.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "operator"
+    ],
+    "program": "G30 L\"halves\" V-2.5,-1.5,-0.5,0.5,1.5,2.4\nG20 R\"halves\" Q\"round\" G1 V0\nP10 V$halves",
+    "status": "OK",
+    "values": [
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV-2,-1,0,1,2,2\nOK"
+  },
+  {
+    "name": "matrix_last_operator_counts",
+    "description": "G20 goes by the last Q it is given.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"lastq\" S2 V1,2\nG20 R\"lastq\" Q99,\"add\" V10,20\nP10 V$lastq",
+    "status": "OK",
+    "values": [
+      11,
+      22
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV11,22\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [
@@ -5501,6 +5609,176 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V7 V2\nOK"
+  },
+  {
+    "name": "print_meaningless_characters",
+    "description": "A character that means nothing in a value list only separates values.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1#2,(3),4=5,_6",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,4,5,6\nOK"
+  },
+  {
+    "name": "print_trailing_point",
+    "description": "A point with nothing after it belongs to its number.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V2.,3.:5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5\nOK"
+  },
+  {
+    "name": "print_lone_point",
+    "description": "A point with no digits separates values, like any character that means nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 VK.|3",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,3\nOK"
+  },
+  {
+    "name": "print_range_after_string",
+    "description": "A comma after a string starts a new value, so a range can start blank there.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V\"a\",:3",
+    "status": "OK",
+    "values": [
+      97,
+      0,
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,0,1,2,3\nOK"
+  },
+  {
+    "name": "print_exponent_no_digits",
+    "description": "An e with no digits after it is no exponent. It starts the next argument.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1eV2",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1 V2\nOK"
+  },
+  {
+    "name": "print_string_after_number",
+    "description": "A string right after a number is the next value of the list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "string"
+    ],
+    "program": "P10 V5\"a\"",
+    "status": "OK",
+    "values": [
+      5,
+      97
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V5,97\nOK"
+  },
+  {
+    "name": "print_symbol_after_hex_list",
+    "description": "A hex list is complete by itself, so a range symbol right after it only separates.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "hex"
+    ],
+    "program": "P10 V0G0A:5,0I2*3,7",
+    "status": "OK",
+    "values": [
+      10,
+      5,
+      2,
+      3,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,5,2,3,7\nOK"
+  },
+  {
+    "name": "print_subscript_spaces",
+    "description": "Inside a subscript, spaces and letters only separate.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "reference"
+    ],
+    "program": "G30 L\"r\" V10,20,30\nP10 V$r[0, 2],$r[1 x 0]",
+    "status": "OK",
+    "values": [
+      10,
+      30,
+      20,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV10,30,20,10\nOK"
   },
   {
     "name": "d1_self_description",

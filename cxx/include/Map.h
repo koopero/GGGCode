@@ -264,17 +264,17 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( argIndex( number ) ); break;
-        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
-        case Transform: table = machine->getRegister( argIndex( number ) ); break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
+        case Transform: table = machine->getRegister( refIndex( number ) ); break;
         case Storage:   opt.lookupRank = argIndex( number ); break;
         case Value:     opt.domain.push_back( number ); break;
-        case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Failure:   opt.filter.push_back( samplingOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         case Offset:    opt.offset.push_back( argIndex( number ) ); break;
         case Size:      opt.size.push_back( argIndex( number ) ); break;
         case Dimension: opt.dimension = argIndex( number ); break;
-        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
         default: break;
       }
     }

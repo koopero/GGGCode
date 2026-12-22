@@ -40,6 +40,14 @@ namespace ggg {
     return value ? value : "";
   }
 
+  // The same for a filter or an edge, where an index that names nothing is the
+  // first choice, as in TS.
+  template <typename N>
+  inline String samplingOptionByIndex( EnumGroupIndex group, N n ) {
+    const String value = blitOptionByIndex( group, n );
+    return value.empty() ? blitOptionByIndex( group, 0 ) : value;
+  }
+
   // Row-major flat (rank+1)x(rank+1) homogeneous transform from mode + M coeffs.
   // `srcDims` (source spatial dims) is used by `box` to normalize the pixel
   // rectangle and default omitted bounds to the full source extent.
@@ -85,7 +93,7 @@ namespace ggg {
       H[ (size_t) rank * n + rank ] = 1;
       int triples = (int) M.size() / 3;
       for ( int i = 0; i < rank; i++ ) {
-        int a = ( i < triples ) ? toInteger<int>( NumberOps<N>::floor( M[ 3 * i ] ) ) : -1;
+        int a = ( i < triples ) ? (int) refIndex( NumberOps<N>::floor( M[ 3 * i ] ) ) : -1;   // NaN is no axis
         if ( a >= 0 && a < rank ) {
           N dim = ( a < (int) srcDims.size() && srcDims[a] > 0 ) ? N( srcDims[a] ) : N( 1 );
           N lo = M[ 3 * i + 1 ];
@@ -175,6 +183,8 @@ namespace ggg {
     // (size_t) length (std::length_error -> abort), and past the end there are
     // no spatial axes left to transform. Fail instead (OZ).
     if ( dimension < 0 || dimension > (int) dest->dim.size() ) return false;
+    // A buffer made with no size has no cells to copy, as in TS.
+    if ( !source->sizeScalar() || !dest->sizeScalar() ) return true;
     int rank = (int) dest->dim.size() - dimension;
 
     std::vector<Index> destSpatial;
@@ -301,8 +311,8 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( argIndex( number ) ); break;
-        case Target:    dest = machine->getRegister( argIndex( number ) ); break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
         case Transform: opt.matrix.push_back( number ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::Transform, number );
                         if ( opt.mode.empty() ) opt.mode = "box";
@@ -310,9 +320,9 @@ namespace ggg {
         case Offset:    opt.offset.push_back( argIndex( number ) ); break;
         case Size:      opt.size.push_back( argIndex( number ) ); break;
         case Dimension: opt.dimension = argIndex( number ); break;
-        case Operator:  opt.op = operatorIdByIndex( toInteger<Int>( number ) ); break;
-        case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
+        case Failure:   opt.filter.push_back( samplingOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;
       }
     }

@@ -73,6 +73,72 @@
 
 ### Fixed
 
+- **Malformed values read the same in both engines.** A character that means
+  nothing only separates values (`V1#2` is `1,2`). TypeScript dropped the rest of
+  the argument and C++ folded it into the number. `2.` is a number, the `e` of
+  `1e` with no digits is the next argument's letter, and a range symbol right
+  after a hex list only separates, inside a subscript too.
+- C++: each `V` of a `G20` starts again from `P`, as in TypeScript, so
+  `G20 P0 V1 P2 V5` writes cells 0 and 2.
+- C++: a buffer made with no size has no cells. It read as one 0, and copying it
+  with `G40` cleared the destination.
+- C++: an unknown `F` or `E` number in `G40` to `G42` is the first choice of the
+  list, as in TypeScript. C++ sampled the nearest cell.
+- TypeScript: `T9` with an `R` that names no buffer dropped the host's later
+  lines. They run now, as in C++.
+- TypeScript: `G20` with `G` and an empty `V` cleared the buffer.
+- TypeScript: a line that writes to a buffer it reads inside a range or subscript
+  (`G20 R"i" VK*$i`) reads it first, as in C++.
+- C++: a command with only a tab after it (`P10\t`) inside a block made the next
+  line do nothing.
+- A `G40` or `G42` position that is infinite is far off the edge, and one that is
+  NaN is the start, in both engines. Each had its own answer.
+- TypeScript: `$i[1|1:/6]`, a coordinate that falls between cells past the last
+  one, read as -1.
+- C++: a `|` with nothing after it adds no axis: `$m[1|]` is `$m[1]`.
+- C++: a range times infinity (`V1:3*∞`, `V:2*∞`) gave NaN for every value after
+  a zero start.
+- C++: `V"a",:3` is 97 then 0 to 3, a lone `.` separates values (`VK.|3` is 1,3),
+  a string in `A`, `Y` or `N` counts as not truthy, and a block no longer keeps
+  `OK` lines.
+- C++: `G40 T"map"` with NaN for an axis leaves that axis as it is.
+- `G20` goes by its last `Q`, as `G40` to `G42` do; C++ failed if any was unknown.
+  Values given while `Q` was unknown are not written, and both engines now say so.
+- C++: a tab after a unitary or a character ends the value (`VK\t:3`).
+- TypeScript: a stray quote where an argument is due (`P10 "V1;2`) hid the comment.
+- C++: a subscript with no value in it (`$r[,]`) is the whole buffer, a lone sign
+  in one (`$r[1-]`) adds nothing, and `V-,K` is 1.
+- TypeScript: a second `P` or `S` in `G10` or `G25` replaces the first, as it does
+  everywhere else and in C++. They were joined.
+- C++: `T12` with an infinite count overflowed; it now runs until cancelled.
+- TypeScript: `G40` from a buffer with no size leaves the target alone.
+- C++: the sign of `-Z` went to the next value (`V-ZK` was 0,-1).
+- TypeScript: a tab after a subscript (`$r[]\t:2`) ends the value, as any tab does.
+- `poll()` runs each due procedure to its end before firing the next, in both
+  engines, so one that cancels or reschedules another (`T12`) is heeded in the same
+  poll. A rescheduled procedure starts from the next poll. TypeScript fired what
+  had been cancelled, and C++ could start the replacement a poll early.
+- C++: `T13` and the `D` commands escape control characters in names and text. A
+  procedure named `"a\nP10 V5"` put a second line, `P10 V5`, in the reply.
+- `T9` drops the fraction of its `R`, as other commands do (TypeScript didn't), and NaN there
+  names no buffer (C++ took buffer 0).
+- C++: `Q` with NaN is an unknown operator, not the first one, and an axis with NaN
+  in it is one NaN even when a later slot replaces it (`V2*∅*1`).
+- TypeScript: `G20` fills the box from `P` on axes past the buffer's own too
+  (`P0,-1` on a list), and `G41` takes an infinite anchor.
+- TypeScript: thousands of axes in one value no longer overflow the stack.
+- C++: `Q"round"` rounds a half up, as in TypeScript. `-1.5` gave -2.
+- `xor` with infinity gives the same answer in both engines. In C++ NaN counts as
+  false, and `min`, `max`, `sign` and `pow` keep it, as in TypeScript.
+- TypeScript: how many passes a `T9` may make no longer depends on the lines the
+  host sends after it, or on whether the host listens for passes.
+- The last `R` of a `G10`, `G20`, `G25` or `G30` counts, in both engines, and
+  `R∅` names no buffer. TypeScript preferred an index to a name.
+- TypeScript: `G30` with `T0` makes an existing buffer an `Array`. It was ignored.
+- C++: a `0X` number can have any length. It kept the first 7 digits.
+- C++: a string after a number or a range (`Vπ"a"`) no longer moves that number
+  into the next argument.
+- C++: `T12` with an interval past the end of the clock never fires early.
 - **`G10` and `G25` gave wrong values for most byte storages**, in both engines.
   `Uint8`, `Int8`, `Norm8`, `UNorm4` and `Norm4` read out as `0H`, which only
   holds 0 to 1, so a `Uint8` 5 was sent as 255 and a negative as 0. `Uint8` now

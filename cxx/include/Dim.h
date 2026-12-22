@@ -39,6 +39,7 @@ namespace ggg {
   inline Index DimSize( const DimType &dim ) {
     // A size too big for an Index stops at its largest value, which no limit
     // lets through, rather than wrapping round to a small one.
+    if ( dim.empty() ) return 0;     // no shape, no cells, as in TS
     const std::int64_t most = std::numeric_limits<Index>::max();
     std::int64_t size = 1;
     for ( Index extent : dim ) {

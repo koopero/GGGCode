@@ -31,6 +31,8 @@ type QueueItem = {
   // both engines: C++ feeds host input straight to parse(), so its counter
   // never sees it either.
   work?: boolean
+  // Only tells the host something: no part of the program's queue.
+  event?: boolean
   // The block this line is part of (machine-enqueued lines only). A callback
   // tagged with a block is dropped when that block restarts.
   block?: Block
@@ -573,10 +575,13 @@ export default class Machine extends EventEmitter  {
     return true
   }
 
-  // Stop the run: drop every line queued after the current one, close any open
-  // block, and report why. For a limit gone past mid-line.
+  // Stop the run: drop what is queued after the current line, close any open
+  // block, and report why. Going past a limit drops the host's later lines too;
+  // any other failure only what the program queued, as in C++.
   abortRun( code:number, comment?:string ) {
-    this.dropQueued( item => !!item.line, this.queuePointer + 1 )
+    const limit = code === GGGFail.LimitExceeded
+    this.dropQueued( ( { line, work, callback, always } ) =>
+      !!work || !!( callback && !always ) || ( limit && !!line ), this.queuePointer + 1 )
     this.clearFrames()
     this.outputFail( code, comment )
   }
@@ -670,9 +675,16 @@ export default class Machine extends EventEmitter  {
   ) {
     const { queue, queuePointer, limits } = this
     // Counted before anything is built: a long list of values times a long body
-    // is far more than the queue would take.
-    const each = body.length + ( onPass ? 1 : 0 ) + ( id !== undefined ? 1 : 0 )
-    if ( limits.maxQueue && ( queue.length - queuePointer ) + values.length * each > limits.maxQueue ) {
+    // is far more than the queue would take. The host's own lines and events
+    // don't count, so the limit is the same whatever follows the loop.
+    const each = body.length + ( id !== undefined ? 1 : 0 )
+    let queued = 0
+    for ( let i = queuePointer + 1; i < queue.length; i++ ) {
+      const { line, work, always, event } = queue[i]
+      if ( always || ( line && !work ) ) break
+      if ( !event ) queued++
+    }
+    if ( limits.maxQueue && queued + values.length * each > limits.maxQueue ) {
       this.outputFail( GGGFail.LoopOverflow )
       return
     }
@@ -686,7 +698,7 @@ export default class Machine extends EventEmitter  {
       // Each pass is its own block, so a jump restarts only the pass it is in
       // and the pass keeps its value.
       const block:Block = { lines: body, body: shared.body }
-      if ( onPass ) items.push( { callback: () => onPass( pass, value ) } )
+      if ( onPass ) items.push( { callback: () => onPass( pass, value ), event: true } )
       if ( id !== undefined ) {
         const regId = id
         const regOffset = offset
@@ -732,8 +744,8 @@ export default class Machine extends EventEmitter  {
     this.schedule = this.schedule.filter( entry => entry.name !== name )
   }
 
-  // Fire every procedure whose interval has elapsed, and resolve once their
-  // bodies have drained. Each due procedure fires AT MOST ONCE per poll: after a
+  // Fire every procedure whose interval has elapsed, each body drained before the
+  // next fires, so a body that cancels or reschedules another is heeded. Each due procedure fires AT MOST ONCE per poll: after a
   // long gap the next deadline is rebased on `now` rather than catching up, so a
   // late host cannot trigger a burst of queued bodies.
   async poll( now:number ) : Promise<number> {
@@ -742,6 +754,8 @@ export default class Machine extends EventEmitter  {
     let fired = 0
 
     for ( const entry of this.schedule.slice() ) {
+      if ( this.meter.over ) break
+      if ( !this.schedule.includes( entry ) ) continue   // cancelled or replaced since
       if ( entry.nextDue === undefined ) {
         // First sight of this entry: the schedule starts from the host's clock.
         entry.nextDue = now + entry.interval
@@ -763,9 +777,8 @@ export default class Machine extends EventEmitter  {
 
       this.enqueueLines( lines )
       fired++
+      await this.drain()
     }
-
-    if ( fired ) await this.drain()
     return fired
   }
 

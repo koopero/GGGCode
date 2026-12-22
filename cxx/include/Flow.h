@@ -98,6 +98,7 @@ namespace ggg {
   // the first poll: at export time the machine has no clock. remaining < 0 means
   // unbounded -- the host, not the language, decides when to stop granting ticks.
   struct AsyncProcedure {
+    unsigned long id = 0;          // its own, even when it replaces one of the same name
     String name;
     TProcedure * body = nullptr;
     unsigned long interval = 0;

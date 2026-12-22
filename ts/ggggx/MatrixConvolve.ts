@@ -44,6 +44,9 @@ function reset( state: { [key: string]: any } ) {
   state.edges = []
 }
 
+// Where an infinite anchor is held, as in C++.
+const FarAnchor = 0x3fffffff
+
 function edgeName( value: number | string, list: NamedList<any> ): string {
   return isNumber( value )
     ? ( list.get( value )?.name ?? list.get( 0 )?.name ?? "" )
@@ -70,7 +73,7 @@ function MatrixConvolveHookValue( arg: HookArgs ) {
       state.mode = value
       break
     case GGG.Value:       // V -- kernel anchor
-      if ( isNumber( value ) ) state.anchor.push( toInt( value ) )
+      if ( isNumber( value ) ) state.anchor.push( Math.max( -FarAnchor, Math.min( FarAnchor, toInt( value ) ) ) )
       break
     case GGG.Offset:
       state.convolveOffset.push( toInt( value ) )

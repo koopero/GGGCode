@@ -173,6 +173,14 @@ The letter `e` is reserved for decimal exponents and is not Euler's number.
 Every other non-ASCII character is its Unicode code point, so `V☃` is `9731`
 and `V😀` is `128512`.
 
+A number may end in its point (`2.` is 2). An `e` needs digits after it: without
+them it is the next argument's letter. A hex list is complete by itself, so a
+range symbol right after one only separates (`0G0A:5` is 10 then 5).
+
+A character that means nothing in a value list only separates values: `V1#2` is
+`1,2`. A space or a letter ends the argument, except inside a subscript, where
+they separate too. A string that never closes takes the rest of its line.
+
 ### String
 
 A double-quoted string preserves spaces, commas, and semicolons. `\"` embeds a

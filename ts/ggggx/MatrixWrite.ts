@@ -21,6 +21,7 @@ function MatrixWriteHookCommand( arg:HookArgs ) {
   state.data = []
   state.writingData = false
   state.operatorInvalid = false
+  state.dropped = false
 }
 
 function MatrixWriteHookCode( arg:HookArgs ) {
@@ -71,8 +72,10 @@ function MatrixWriteHookValue( arg:HookArgs ) {
       if ( !buffer )
         break
 
-      if ( state.operatorInvalid )
+      if ( state.operatorInvalid ) {
+        state.dropped = true            // a good Q after this V doesn't bring it back
         break
+      }
 
       if ( repeat ) {
         state.data.push( value as number )
@@ -108,7 +111,7 @@ function MatrixWriteHookEndArg( arg:HookArgs ) {
   const { repeat } = state
   switch ( code ) {
     case GGG.Value:
-      if ( repeat && state.buffer && !state.operatorInvalid ) {
+      if ( repeat && state.buffer && !state.operatorInvalid && state.data.length ) {
         const { data, operator, buffer, offset, dim } = state
         MatrixWrite( buffer, { data, operator, offset, size: dim, fill: true, meter: machine.meter } )
       }
@@ -125,7 +128,7 @@ function MatrixWriteHookEnd( arg:HookArgs ) {
 
   if ( !buffer ) {
     machine.outputFail( GGGFail.BufferNotFound )
-  } else if ( state.operatorInvalid ) {
+  } else if ( state.operatorInvalid || state.dropped ) {
     machine.outputFail( GGGFail.BadOperator )
   } else {
     machine.outputOk()
@@ -160,9 +163,10 @@ export type MatrixWriteResult = {
 
 function SizeDefault( size:number[] | null, defaultSize:number[], offset:number[] ) : number[] {
   const sized = []
-  for ( let i = 0; i < defaultSize.length; i ++ ) {
+  // An axis P gives past the buffer's own is 1 long, as in C++.
+  for ( let i = 0; i < Math.max( defaultSize.length, offset.length ); i ++ ) {
     const o = offset[i] || 0
-    const s = size?.[i] || Math.max( 0, defaultSize[i] - o )
+    const s = size?.[i] || Math.max( 0, ( defaultSize[i] ?? 1 ) - o )
     sized[i] = s
   }
   return sized

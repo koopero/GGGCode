@@ -65,7 +65,8 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
     dim = [ values.length ]
   }
 
-  if ( storage && !StorageTypes.get( storage ) ) {
+  // T0 is a storage too: Array.
+  if ( storage !== undefined && ( storage === "" || Number.isNaN( storage ) || !StorageTypes.get( storage ) ) ) {
     machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
     return
   }

@@ -49,6 +49,17 @@
   values: [ 7 ]
 
 # --- T9 one-shot conditionals (A = all truthy, Y = any truthy) ---
+- name: cond_all_string
+  description: "A string is not truthy."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |-
+    T9 A5,"a"
+    P10 V1
+    T0
+    P10 V2
+  values: [2]
+
 - name: cond_all_true
   description: "T9 A runs the block when all values are truthy."
   needs: [ gggpx, gggtx ]

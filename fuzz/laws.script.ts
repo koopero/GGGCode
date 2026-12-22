@@ -58,8 +58,8 @@ const at = ( out:string[] ) => {
 }
 // What came out after the marker, without OK lines.
 const after = ( out:string[] ) => out.slice( at( out ) + 1 )
-const data = ( out:string[] ) => out.filter( l => l && !/^OK/.test( l ) )
-const failed = ( out:string[] ) => out.some( l => /^OK F/.test( l ) )
+const data = ( out:string[] ) => out.filter( l => l && !/^O\S/.test( l ) )
+const failed = ( out:string[] ) => out.some( l => /^O\S+ F/.test( l ) )
 const compare = ( a:string[], b:string[], what:string ) => {
   const d = difference( a.join( "\n" ), b.join( "\n" ) )
   return d && d.replace( /^line \d+: ts/, `${what}: first` ).replace( "| c++", "| second" )
@@ -110,7 +110,7 @@ const LAWS:Record<string, Law> = {
     engines: [ "ts", "double" ],
     shrink: true,
     make: rnd => Array.from( { length: rnd.int( 1, 4 ) }, () => [
-      ...statements( rnd, 3, /^(G(20|30 R|40|41|42|25) ?|T10|T0|T11)/ ), `G25 R${rnd.int( 0, 9 )}`,
+      ...statements( rnd, 3, /^(G(20|30 R|40|41|42|25) ?|T10|T0|T11)/ ), `G25 R${rnd.int( 0, 7 )}`,   // a new buffer is watched at the end, in index order
     ] ).flat().map( l => /^G25/.test( l ) ? l.replace( / E\S*/g, "" ) : l ),
     check: async ( lines, engine ) => {
       const out = await run( engine, [ ...PROLOGUE, ...INDEXES.map( i => `G25 R${i}` ), ...lines, "T0", "T0", ...INDEXES.map( i => `G25 R${i}` ), MARK, ...READ ] )
@@ -127,6 +127,10 @@ const LAWS:Record<string, Law> = {
     engines: [ "ts", "double", "float", "fixed" ],
     make: rnd => [ generator( rnd ).list() ],
     check: async ( [ list ], engine ) => {
+      // An open subscript or string takes in whatever is written after it.
+      // A space ends the list, and what follows can be another argument.
+      if ( / /.test( list ) ) return
+      if ( list.split( "[" ).length !== list.split( "]" ).length || list.split( "\"" ).length % 2 === 0 ) return
       const direct = await run( engine, [ ...PROLOGUE, MARK, `P10 V${list}` ] )
       if ( failed( direct ) ) return
       const want = data( after( direct ) ).flatMap( numbers )
@@ -164,7 +168,8 @@ const LAWS:Record<string, Law> = {
     shrink: true,
     make: rnd => statements( rnd, 4, /^[GPT]/ ),
     check: async ( lines, engine ) => {
-      if ( lines.some( l => /[`;]/.test( l ) || ( l.match( /"/g ) ?? [] ).length % 2 ) ) return
+      // Q30 writes random numbers.
+      if ( lines.some( l => /[`;]|Q30|rand/.test( l ) || ( l.match( /"/g ) ?? [] ).length % 2 ) ) return
       const a = await run( engine, [ ...PROLOGUE, MARK, ...lines, "T0", "T0", ...READ ] )
       const b = await run( engine, [ ...PROLOGUE, MARK, ...lines.flatMap( l => [ "", `  ${l}  ; a "comment" V9`, "; G20 R0 V9", "   " ] ), "T0", "T0", ...READ ] )
       return compare( data( after( a ) ), data( after( b ) ), `${engine.name} with noise` )
@@ -233,7 +238,7 @@ const LAWS:Record<string, Law> = {
   precision: {
     engines: [ "float", "fixed" ],
     shrink: true,
-    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d))/i ),
+    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d|M\S*\/))/i ),   // M1:2/4 lands on the edge between two cells
     check: async ( lines, engine, all ) => {
       const program = [ ...PROLOGUE, MARK, ...lines, "T0", "T0", ...READ ]
       const a = await run( all.double, program ), b = await run( engine, program )
@@ -271,6 +276,7 @@ async function main() {
       const rnd = new Random( Number( values.seed ) * 1000003 + n )
       const name = names[ n % names.length ], law = LAWS[name]
       const lines = law.make( rnd )
+      if ( /Q\S*30|rand/i.test( lines.join( "\n" ) ) ) continue   // random numbers
       const engine = all[ rnd.pick( law.engines ) ]
       const check = async ( l:string[] ) => {
         const fair = law.shrink ? tidy( l.join( "\n" ) ) && l.every( x => /^\s*([GPT]|$)/.test( x ) ) && !explained( l ) : !( l.length === 1 && explained( [ `P10 V${l[0]}` ] ) )

@@ -1,5 +1,5 @@
 
-import { isNumber, isString } from "../common/util"
+import { isNumber, isString, toInt } from "../common/util"
 import { GGG, GGGFail, Hooks, Command, Commands, CommandDecision, ArgType, HookArgs } from "../ggg/Language"
 import { MatrixRegisterDomain } from "../ggggx/Domains"
 import { ProcedureRegisterDomain, TProcedure } from "./Domains"
@@ -199,7 +199,9 @@ const ConditionalCommand : Command = {
     const { state, code, value } = args
     if ( conditionValue( state, code, value ) ) return
     if ( code === GGG.Value && typeof value === "number" ) state.iterValues.push( value )
-    else if ( code === GGG.Register ) state.iterReg = value
+    else if ( code === GGG.Register )
+      // A whole number, as R is everywhere. NaN names nothing.
+      state.iterReg = isNumber( value ) ? ( Number.isNaN( value ) ? -1 : toInt( value ) ) : value
     else if ( code === GGG.Offset && typeof value === "number" ) state.iterOffset = Math.trunc( value )
   },
   [Hooks.End]: ( args ) => {

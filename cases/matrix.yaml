@@ -590,3 +590,44 @@
     G30 L"w" S2 T"Norm8" V0.496063,0.0393701
     P10 V$w
   values: [ 0.496063, 0.0393701 ]
+
+- name: matrix_write_two_values
+  description: "Each V of a G20 starts from the P in force, so a second one can write elsewhere."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix ]
+  program: |
+    G30 L"starts" S3
+    G20 R"starts" P0 V1 P2 V5
+    P10 V$starts
+    G20 R"starts" P0 V7 V8
+    P10 V$starts
+  values: [1, 0, 5, 8, 0, 5]
+
+- name: matrix_no_size_is_empty
+  description: "A buffer made with no size has no cells."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix ]
+  program: |
+    G30 L"w"
+    P10 V$w,3
+  values: [3]
+
+- name: matrix_round_half_up
+  description: "Q\"round\" rounds a half up, so -1.5 is -1 and 1.5 is 2."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, operator ]
+  program: |
+    G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+    G20 R"halves" Q"round" G1 V0
+    P10 V$halves
+  values: [ -2, -1, 0, 1, 2, 2 ]
+
+- name: matrix_last_operator_counts
+  description: "G20 goes by the last Q it is given."
+  needs: [ gggpx, ggggx ]
+  tags: [ matrix ]
+  program: |-
+    G30 L"lastq" S2 V1,2
+    G20 R"lastq" Q99,"add" V10,20
+    P10 V$lastq
+  values: [11, 22]

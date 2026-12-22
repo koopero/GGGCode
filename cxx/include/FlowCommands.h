@@ -2,6 +2,7 @@
 #include "./Config.h"
 #if GGGTX_ENABLE
 #include "./Machine.h"
+#include "./Format.h"
 
 //
 // Flow control: procedures via the command gate (mirrors ts/gggtx/gggtxCommands.ts).
@@ -163,7 +164,7 @@ namespace ggg {
       else if ( code == GGG::Alias ) procName = string;   // L only names
     }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
+      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
     }
     void hookFinish() override {
       // Select with R if given, else by the name being assigned, so a bare
@@ -274,11 +275,15 @@ namespace ggg {
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
       else if ( code == 'N' ) { hasN = true; noneTruthy = noneTruthy && !truthy; }
       else if ( code == GGG::Value ) { iterValues.push_back( number ); }
-      else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = argIndex( number ); }
+      else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = refIndex( number ); }
       else if ( code == GGG::Offset ) { regOffset = argIndex( number ); }
     }
     void hookString() override {
       if ( code == GGG::Register ) { hasReg = true; regByName = true; regName = string; }
+      // A string is not truthy.
+      else if ( code == 'A' ) { hasA = true; allTruthy = false; }
+      else if ( code == 'Y' ) hasY = true;
+      else if ( code == 'N' ) hasN = true;
     }
     void hookFinish() override {
       auto * frame = new ConditionalCaptureFrameT<T>();
@@ -411,7 +416,11 @@ namespace ggg {
       label.clear(); hasLabel = false;
       allTruthy = true; anyTruthy = false; noneTruthy = true; hasY = false;
     }
-    void hookString() override { if ( code == GGG::Register ) { label = string; hasLabel = true; } }
+    void hookString() override {
+      if ( code == GGG::Register ) { label = string; hasLabel = true; }
+      else if ( code == 'A' ) allTruthy = false;      // a string is not truthy
+      else if ( code == 'Y' ) hasY = true;
+    }
     void hookNumber() override {
       bool truthy = number != 0;
       if ( code == 'A' ) allTruthy = allTruthy && truthy;
@@ -480,12 +489,15 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); interval = 0; count = -1; }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
+      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
       else if ( code == GGG::Size ) interval = number;
       else if ( code == GGG::Repeat ) {
         // Rounded up, as TS counts a fraction down; nothing or less cancels.
-        count = number > Number( 0 ) ? toInteger<long>( number ) : 0;
-        if ( Number( (int) count ) < number ) count++;
+        // More than an index holds, infinity included, never runs out.
+        const Index whole = argIndex( number );
+        if ( !( number > Number( 0 ) ) ) count = 0;
+        else if ( whole == 0x3fffffff ) count = -1;
+        else count = Number( whole ) < number ? whole + 1 : whole;
       }
     }
     void hookFinish() override {
@@ -522,7 +534,7 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); }
     void hookString() override { if ( code == GGG::Register ) procRef = string; }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = std::to_string( toInteger<long>( number ) );
+      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
     }
     void hookFinish() override {
       TProcedure * reg = machine->resolveProcedure( procRef );
@@ -545,12 +557,7 @@ namespace ggg {
     if ( !reg->name.empty() ) {
       line += (Char) EndArgument;
       line += (Char) GGG::Alias;
-      line += '"';
-      for ( char c : reg->name ) {
-        if ( c == '"' || c == '\\' ) line += '\\';
-        line += c;
-      }
-      line += '"';
+      line += FormatString( reg->name );
     }
     line += (Char) EndArgument;
     line += (Char) GGG::Size;
@@ -598,7 +605,7 @@ namespace ggg {
     void hookCommand() override { procRef.clear(); hasRef = false; }
     void hookString() override { if ( code == GGG::Register ) { procRef = string; hasRef = true; } }
     void hookNumber() override {
-      if ( code == GGG::Register ) { procRef = std::to_string( toInteger<long>( number ) ); hasRef = true; }
+      if ( code == GGG::Register ) { procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String(); hasRef = true; }
     }
     void hookFinish() override {
       MachineT<T> * m = machine;

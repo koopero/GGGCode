@@ -94,6 +94,17 @@ namespace ggg {
     return offset < 0 || offset > std::numeric_limits<Index>::max() ? -1 : (Index) offset;
   }
 
+  // A position an index can hold: infinity is far off the edge, NaN the start,
+  // as in TS. Fixed point always fits.
+  template <typename N>
+  inline typename std::enable_if<std::is_floating_point<N>::value, N>::type reachable( N value ) {
+    const N most = (N) 1073741824;
+    if ( !( value == value ) ) return 0;
+    return value > most ? most : value < -most ? -most : value;
+  }
+  template <typename N>
+  inline typename std::enable_if<!std::is_floating_point<N>::value, N>::type reachable( N value ) { return value; }
+
   // Resolve a normalized (default) or pixel-space axis position to texel
   // index(es). `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps.
   template <typename N>
@@ -103,6 +114,7 @@ namespace ggg {
 
     if ( size < 1 ) size = 1;
     if ( !pixelCoordinates ) val *= N( size );
+    val = reachable( val );
     axis.index0 = toInteger<Index>( NumberOps<N>::floorCoordinate( val ) );
 
     if ( edge == SampleOpt::Zero ) {
@@ -242,8 +254,8 @@ namespace ggg {
         ).index0;
         std::vector<Number> s = inner();
         for ( Index i = 0; i < length; i++ ) {
-          if ( isMin ) acc[i] = std::min( acc[i], s[i] );
-          else if ( isMax ) acc[i] = std::max( acc[i], s[i] );
+          if ( isMin ) acc[i] = s[i] < acc[i] || s[i] != s[i] ? s[i] : acc[i];   // NaN wins, as in TS
+          else if ( isMax ) acc[i] = s[i] > acc[i] || s[i] != s[i] ? s[i] : acc[i];
           else acc[i] += s[i];
         }
       }

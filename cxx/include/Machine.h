@@ -90,6 +90,7 @@ namespace ggg {
     std::vector<PendingReference> refs;
 
     unsigned long hexAccum;
+    Number hexNumber = Number( 0 );    // a 0X number, which can have any length
     Index hexDigit;
     Index hexDigitCount;
     bool hexNormalize;
@@ -169,6 +170,7 @@ namespace ggg {
     // Procedures exported as asynchronous (T12), fired by the host via poll().
     // Insertion-ordered: due procedures run in the order they were exported.
     std::vector<AsyncProcedure> schedule;
+    unsigned long scheduled = 0;   // entries made so far, for their ids
     #endif
 
     MachineT() {
@@ -353,6 +355,7 @@ namespace ggg {
       state.refDepth = 0;
       state.refSub.clear();
       state.pendingNegative = false;
+      state.skipData = false;            // a tab after the command left it on
       state.hexNegative = false;
       state.afterQuote = false;
     }
@@ -440,6 +443,8 @@ namespace ggg {
         return;
       }
 
+      if ( !numberCanContinue( _char ) ) splitOpenExponent();
+
       const bool inQuotedString = state.expressionMode == GGG::Data
         && ( state.dataMode == GGG::Quote || state.dataMode == GGG::Escape );
       if ( _char == GGG::Comment && !inQuotedString ) {
@@ -492,7 +497,8 @@ namespace ggg {
           } else if ( byte >= 0xC0 ) {
             if ( state.expressionMode == GGG::Data && ( state.dataMode == GGG::Number
               || state.dataMode == GGG::Zero || state.dataMode == HexNumber ) ) {
-              finishNumber();
+              if ( state.dataMode == HexNumber ) finishCompound();
+              else finishNumber();
               state.expressionMode = GGG::Encoding;
             }
             if ( byte >= 0xF0 ) {
@@ -577,6 +583,29 @@ namespace ggg {
       return false;
     }
 
+    // Whether a number ends in an exponent with no digits yet: "1e" or "1e-".
+    static bool exponentOpen( const String &b ) {
+      if ( b.empty() ) return false;
+      size_t last = b.size() - 1;
+      if ( last && ( b[last] == '-' || b[last] == '+' ) ) last--;
+      return b[last] == 'e' || b[last] == 'E';
+    }
+
+    // The e of "1e" turned out to be no exponent, so it is the code of the next
+    // argument like any other letter, and a sign after it is that argument's.
+    void splitExponent() {
+      const size_t at = state.argBuffer.find_last_of( "eE" );
+      const String tail = state.argBuffer.substr( at );
+      state.argBuffer.resize( at );
+      finishArg();
+      parseCode( tail[0] );
+      if ( tail.size() > 1 ) parseEncoding( tail[1] );
+    }
+    void splitOpenExponent() {
+      if ( state.expressionMode == GGG::Data && state.dataMode == GGG::Number && exponentOpen( state.argBuffer ) )
+        splitExponent();
+    }
+
     // A lone pending sign belongs to the constant that follows it ("-π" is
     // -3.14159). Consumed here because a constant never reaches finishNumber, so
     // the buffered sign would otherwise be dropped and the value come out
@@ -624,7 +653,10 @@ namespace ggg {
       const bool afterQuote = state.afterQuote;
       state.afterQuote = false;
       if ( _char == Comma ) {
-        if ( afterQuote ) resetEncoding();
+        if ( afterQuote ) {
+          state.tokenEnded = false;     // V"a",:3 is 97 then 0..3
+          resetEncoding();
+        }
         return;
       }
 
@@ -670,7 +702,8 @@ namespace ggg {
     void parseEncoding( Char _char ) {
       if ( isInlineSpace( _char ) ) {
         // Between values the tab is a separator, as a comma is ("V0G0A\t:5" is
-        // 10 then the range 0..5, as "V0G0A,:5" is).
+        // 10 then the range 0..5, as "V0G0A,:5" is), and ends a unitary.
+        if ( state.symbols.size() < state.numbers.size() ) emitCompound();
         state.tokenEnded = false;
         return;
       }
@@ -683,6 +716,9 @@ namespace ggg {
         bufferAppend( _char );
         state.dataMode = GGG::Zero;
       } else if ( _char == GGG::Quote ) {
+        // What came before it is a value of its own, and comes first.
+        state.pendingNegative = false;
+        emitCompound();
         startQuotedString();
       } else if ( _char == GGG::Reference ) {
         // Start of a $name reference. A bare $name reads the whole register; a
@@ -696,6 +732,8 @@ namespace ggg {
         state.refOffset = false;
         state.refDepth = 0;
       } else if ( isNumberStart( _char ) ) {
+        // Even if only a sign comes of it, the value before is complete.
+        if ( state.symbols.size() < state.numbers.size() ) emitCompound();
         startNumber();
         bufferAppend( _char );
       } else if ( _char == GGG::StringToEOL ) {
@@ -712,6 +750,7 @@ namespace ggg {
         } else if ( cased == GGG::EncodedOne ) {
           pushCompoundNumber( takePendingSign() );
         } else if ( cased == EncodedZero ) {
+          takePendingSign();                 // the sign is this zero's, not the next value's
           pushCompoundNumber( Number( 0 ) );
         } else if ( cased == EncodedMinusOne ) {
           pushCompoundNumber( Number( -1 ) * takePendingSign() );
@@ -721,6 +760,12 @@ namespace ggg {
           // "Vinf" is the empty argument V, then I carrying the unitary n.
           finishArg();
           parseCode( _char );
+        } else {
+          // Anything else means nothing here and only separates values: V1#2 is
+          // 1,2. A sign before it signs nothing.
+          state.pendingNegative = false;
+          if ( state.symbols.size() < state.numbers.size() ) emitCompound();
+          state.tokenEnded = false;
         }
       }
     }
@@ -859,7 +904,10 @@ namespace ggg {
         // values (the tab ends the current one; a digit after it starts a new
         // one, as the sign branch below does). A space still ends the argument
         // (EndArgument). An unfinished hex group is dropped, as in TS.
-        finishCompound();
+        const bool hex = state.dataMode == HexNumber;
+        finishNumber();
+        if ( hex || state.symbols.size() < state.numbers.size() ) emitCompound();
+        state.pendingNegative = false;
         // Like a comma, the tab separates: a range symbol after it opens a
         // blank-start range even when a hex group or string came before it.
         state.tokenEnded = false;
@@ -896,12 +944,6 @@ namespace ggg {
           // Code mode and fires the completed argument's hook.
           finishArg();
           parseCode( _char );
-        } else if ( _char == '-' || _char == '+' || _char == GGG::Period ) {
-          // A sign, or a second decimal point, begins another value under the
-          // same code (an implicit list): "1.2.3" is 1.2 then .3.
-          finishCompound();
-          resetEncoding();
-          parseEncoding( _char );
         } else if ( _char == GGG::Reference ) {
           // A reference is a value too, after a range symbol or axis (V0:$n,
           // V1|$x) as anywhere: complete any number, then start it in place.
@@ -909,7 +951,14 @@ namespace ggg {
           state.expressionMode = GGG::Encoding;
           parseEncoding( _char );
         } else {
-          bufferAppend( _char );
+          // A sign or a second decimal point begins another value under the same
+          // code: "1.2.3" is 1.2 then .3. A quote or backtick starts a string.
+          // The rest mean nothing.
+          finishNumber();
+          state.pendingNegative = false;
+          if ( state.symbols.size() < state.numbers.size() ) emitCompound();
+          state.expressionMode = GGG::Encoding;
+          parseEncoding( _char );
         }
       } else if ( state.dataMode == HexNumber ) {
         parseHex( _char );
@@ -926,6 +975,7 @@ namespace ggg {
 
         case Comma:
           finishCompound();
+          state.pendingNegative = false;     // V-,K is 1: the sign signed nothing
           state.tokenEnded = false;
           resetEncoding();
           return true;
@@ -945,7 +995,13 @@ namespace ggg {
           // its own expression (a hex list group, a quoted string) leaves the
           // symbol a plain separator instead, so "0G0A:5" keeps its 5
           // standalone.
-          if ( state.symbols.size() >= state.numbers.size() && !state.tokenEnded ) {
+          state.pendingNegative = false;
+          if ( state.symbols.size() >= state.numbers.size() ) {
+            if ( state.tokenEnded ) {
+              state.tokenEnded = false;
+              resetEncoding();
+              return true;
+            }
             state.numbers.push_back( Number( 0 ) );
             state.blanks.push_back( true );
           }
@@ -980,7 +1036,7 @@ namespace ggg {
           finishReference();
           return;
         }
-        if ( _char == GGG::Subscript ) state.refDepth++;
+        if ( _char == GGG::Subscript && opensSubscript( state.refSub, state.refSub.size() ) ) state.refDepth++;
         else if ( _char == GGG::SubscriptEnd ) state.refDepth--;
         state.refSub += _char;
         return;
@@ -988,11 +1044,11 @@ namespace ggg {
       bool isNameChar =
         ( _char >= 'a' && _char <= 'z' ) || ( _char >= 'A' && _char <= 'Z' ) ||
         ( _char >= '0' && _char <= '9' ) || _char == '_';
-      if ( isNameChar ) {
+      if ( isNameChar && !state.refOffset ) {
         state.argBuffer += _char;
         return;
       }
-      if ( _char == GGG::At ) {              // '@' -> offset reference ($x@[...])
+      if ( _char == GGG::At && !state.refOffset ) {  // '@' -> offset reference ($x@[...])
         state.refOffset = true;
         return;
       }
@@ -1056,11 +1112,12 @@ namespace ggg {
     void forEachReferenceValue( const String & name, bool hasSub, bool offset, const String & sub, F fn ) {
       MatrixBaseT<T> * reg = resolveRegisterByName( name );
       if ( !reg ) return;
-      // An empty subscript ("$r[]") names nothing in particular: the whole
-      // register, as in TS.
-      if ( !hasSub || sub.empty() ) {
+      const auto readAll = [&]() {
         Index n = reg->sizeScalar();
         for ( Index i = 0; i < n && spend(); i++ ) fn( reg->readScalarFloat( i, 0 ) );
+      };
+      if ( !hasSub || sub.empty() ) {
+        readAll();
         return;
       }
       if ( state.solveDepth >= maxNesting ) {
@@ -1068,7 +1125,7 @@ namespace ggg {
         return;
       }
       state.solveDepth++;
-      forEachSubscriptCell( reg, sub, [&]( Number at ) {
+      const bool named = forEachSubscriptCell( reg, sub, [&]( Number at ) {
         if ( offset ) {
           fn( at );
           return;
@@ -1081,6 +1138,9 @@ namespace ggg {
         if ( reg->readScalarChecked( (Index) at, val ) ) fn( val );
       } );
       state.solveDepth--;
+      // A subscript with no value in it ("$r[]", "$r[,]") names nothing in
+      // particular: the whole register, as in TS.
+      if ( !named && !overLimit() ) readAll();
     }
 
     // One subscript axis as every plain axis it stands for. Any component of an
@@ -1133,6 +1193,14 @@ namespace ggg {
       return out;
     }
 
+    // Whether the '[' at `at` opens a reference's subscript ("$i[", "$i@[").
+    // Any other '[' means nothing, so no ']' closes it.
+    static bool opensSubscript( const String & text, size_t at ) {
+      if ( at && text[ at - 1 ] == GGG::At ) at--;
+      while ( at && isReferenceNameChar( text[ at - 1 ] ) ) at--;
+      return at && text[ at - 1 ] == GGG::Reference;
+    }
+
     static bool isReferenceNameChar( char c ) {
       return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) ||
              ( c >= '0' && c <= '9' ) || c == '_';
@@ -1155,6 +1223,7 @@ namespace ggg {
       std::vector<bool> blanks;
       String num;
       bool seen = false;               // anything written in this segment yet
+      bool ended = false;              // just after a hex list, complete by itself
       // Same prefix parse as finishNumber, so both numeric entry points agree on
       // what a number is (and both tell "parsed nothing" the same way).
       auto flushNumber = [&]() {
@@ -1177,8 +1246,10 @@ namespace ggg {
       };
       auto flushSegment = [&]() {
         flushNumber();
-        if ( seen ) {
-          flushAxis();
+        // A sign or a point alone ("1,-") is no value, so no segment.
+        if ( seen && !( axes.empty() && slots.empty() && symbols.empty() ) ) {
+          // A '|' with nothing after it adds no axis, as in TS: [1|] is [1].
+          if ( axes.empty() || !slots.empty() || !symbols.empty() ) flushAxis();
           segs.push_back( axes );
         }
         axes.clear();
@@ -1206,6 +1277,17 @@ namespace ggg {
       for ( size_t i = 0; i < n; i++ ) {
         const char c = sub[i];
         const uint8_t byte = (uint8_t) c;
+        const bool afterList = ended;
+        ended = false;
+        // Whatever the list left open ends too, unless a symbol goes on with it.
+        if ( afterList && c != GGG::NextAxis && c != GGG::Range && c != GGG::Uninclusive && c != '<'
+          && c != GGG::Count && c != GGG::Multiplier ) flushSegment();
+        if ( exponentOpen( num ) && !numberContinues( num, c ) ) {
+          // No exponent after all, and a letter means nothing here.
+          const char last = num.back();
+          separate();
+          if ( last == '-' || last == '+' ) num = last;
+        }
         if ( c == GGG::Reference ) {
           separate();
           String name, inner;
@@ -1225,7 +1307,7 @@ namespace ggg {
                 j++;
                 break;
               }
-              if ( sub[j] == GGG::Subscript ) depth++;
+              if ( sub[j] == GGG::Subscript && opensSubscript( sub, j ) ) depth++;
               else if ( sub[j] == GGG::SubscriptEnd ) depth--;
               inner += sub[j];
             }
@@ -1242,22 +1324,28 @@ namespace ggg {
           const bool negative = num[0] == '-';
           const Char prefix = toupper( c );
           const bool norm = prefix == HexNorm1 || prefix == HexNorm2;
-          const int digits = prefix == HexNumber ? 7
+          const int digits = prefix == HexNumber ? 0
             : ( prefix == HexList2 || prefix == HexNorm2 ) ? 2 : 1;
           num.clear();
           long accum = 0;
+          Number whole = Number( 0 );
           int count = 0;
           for ( int d; i + 1 < n && ( d = hexDigitOf( sub[i + 1] ) ) >= 0; i++ ) {
-            // As in parseHex: a 0X number keeps its first 7 digits.
-            if ( count == digits ) continue;
+            if ( prefix == HexNumber ) {
+              whole = whole * Number( 16 ) + Number( d );
+              count = 1;
+              continue;
+            }
             accum = accum * 16 + d;
-            if ( ++count < digits || prefix == HexNumber ) continue;
+            if ( ++count < digits ) continue;
             const Number v = norm ? NumberOps<Number>::ratio( accum, digits == 2 ? 255 : 15 ) : Number( accum );
             pushValue( negative ? -v : v );
+            flushSegment();
             accum = 0;
             count = 0;
           }
-          if ( prefix == HexNumber && count ) pushValue( negative ? -Number( accum ) : Number( accum ) );
+          if ( prefix == HexNumber && count ) pushValue( negative ? -whole : whole );
+          else ended = true;
         } else if ( !num.empty() && num != "-" && num != "+" && numberContinues( num, c ) ) {
           num += c;
         } else if ( isNumberStart( c ) ) {
@@ -1285,6 +1373,9 @@ namespace ggg {
           }
         } else if ( c == GGG::Comma ) {
           flushSegment();
+        } else if ( afterList && ( c == GGG::NextAxis || c == GGG::Range || c == GGG::Uninclusive || c == '<'
+                    || c == GGG::Count || c == GGG::Multiplier ) ) {
+          // The symbol only separates, as after a list outside a subscript.
         } else if ( c == GGG::NextAxis ) {
           flushAxis();
           seen = true;
@@ -1302,7 +1393,10 @@ namespace ggg {
           symbols.push_back( c );
           seen = true;
         }
-        // any other char (whitespace, etc.) is ignored
+        else {
+          // Anything else only separates values.
+          separate();
+        }
       }
       flushSegment();
       return segs;
@@ -1330,15 +1424,17 @@ namespace ggg {
     // one-axis segment is a flat index (an open range runs to the end of the
     // register); a multi-axis segment (a|b) is a coordinate, each axis against
     // the register's own dimension and stride. Anything outside the register
-    // names no cell. Mirrors Solve.subscriptOffsets (ts/ggg/Solve.ts).
+    // names no cell. False if the subscript has no segment at all. Mirrors
+    // Solve.subscriptOffsets (ts/ggg/Solve.ts).
     template <class F>
-    void forEachSubscriptCell( MatrixBaseT<T> * reg, const String & sub, F fn ) {
+    bool forEachSubscriptCell( MatrixBaseT<T> * reg, const String & sub, F fn ) {
       const Number size = (Number) reg->sizeScalar();
-      for ( auto & axes : parseSubscriptSegments( sub ) ) {
-        if ( overLimit() ) return;
+      auto segments = parseSubscriptSegments( sub );
+      for ( auto & axes : segments ) {
+        if ( overLimit() ) return true;
         if ( axes.size() > (size_t) maxNesting ) {
           stopSolving();
-          return;
+          return true;
         }
         if ( axes.size() > 1 ) {
           // Axes beyond the register's rank have dimension 1; axis 0 has stride 1.
@@ -1362,6 +1458,7 @@ namespace ggg {
           }
         }
       }
+      return !segments.empty();
     }
 
 
@@ -1379,7 +1476,10 @@ namespace ggg {
         wasHex = true;
       }
       if ( wasHex ) {
-        if ( state.hexDigit < 7 ) {
+        if ( state.hexDigitCount == 0 ) {
+          state.hexNumber = state.hexNumber * Number( 16 ) + Number( digit );
+          state.hexDigit = 1;
+        } else if ( state.hexDigit < 7 ) {
           state.hexAccum = ( state.hexAccum << 4 ) | digit;
           state.hexDigit++;
         }
@@ -1390,8 +1490,7 @@ namespace ggg {
               state.hexAccum, (1 << ( state.hexDigit * 4 )) - 1
             );
           }
-          state.numbers.push_back( state.hexNegative ? -value : value );
-          state.blanks.push_back( false );
+          pushCompoundNumber( state.hexNegative ? -value : value );
           state.hexDigit = 0;
           state.hexAccum = 0;
           finishCompound();
@@ -1400,7 +1499,7 @@ namespace ggg {
         // Anything else ends the number and is read in its own right, as after
         // a decimal one: 0XF-1 is 15 then -1, 0H80K is .5 then 1.
         const bool list = state.hexDigitCount > 0;
-        finishNumber();
+        finishCompound();
         state.hexDigit = 0;
         state.hexAccum = 0;
         if ( list ) state.tokenEnded = true;
@@ -1411,12 +1510,8 @@ namespace ggg {
 
     void finishNumber() {
       if ( state.dataMode == HexNumber && state.hexDigit > 0 && state.hexDigitCount == 0 ) {
-        Number value = state.hexAccum;
-        if ( state.hexNormalize ) {
-          value = NumberOps<Number>::ratio(
-            state.hexAccum, (1 << ( state.hexDigit * 4 )) - 1
-          );
-        }
+        const Number value = state.hexNumber;
+        state.hexNumber = Number( 0 );
         // Consumed: a later flush (the comma's finishCompound, then the argument's)
         // must not push the same digits again (V0x2,K was 2,1,2).
         state.hexAccum = 0;
@@ -1442,6 +1537,10 @@ namespace ggg {
         const Number parsed = NumberOps<Number>::parse( begin, &end );
         if ( end != begin ) {
           pushCompoundNumber( parsed );
+        } else {
+          // A lone point means nothing and only separates: K.|3 is 1,3.
+          if ( state.symbols.size() < state.numbers.size() ) emitCompound();
+          state.tokenEnded = false;
         }
       }
     }
@@ -1610,6 +1709,7 @@ namespace ggg {
     // Finish the line's command: at its ";" or, with no comment, at its end.
     // Only once: after a comment there is nothing left for the line's end to do.
     void finishCommand() {
+      splitOpenExponent();
       finishArg();
       if ( resetRequested ) {
         // The machine is about to be cleared: don't start anything new.
@@ -1730,6 +1830,7 @@ namespace ggg {
       state.hexNormalize = _normalize;
       state.hexNegative = false;
       state.hexAccum = 0;
+      state.hexNumber = Number( 0 );
       state.hexDigit = 0;
       // The prefix consumed the token even with no digits after it ("0G:5"):
       // a symbol right after it is a separator, not a blank-start range.
@@ -1821,6 +1922,16 @@ namespace ggg {
         commandName += Number( commandNumber ) == number
           ? std::to_string( commandNumber ) : NumberOps<Number>::format( number );
 
+        // An O-prefixed "command" is a return line echoed back as input (OK,
+        // O7, OZ, OK F6 ...). Skip the whole line so its trailing args (e.g.
+        // F6) are not re-parsed as commands, and no block captures it -- mirrors
+        // the TS isBlankCommand suppression.
+        if ( state.code == GGG::Okay ) {
+          command = nullptr;
+          state.lineMode = GGG::Skip;
+          return;
+        }
+
         #if GGGTX_ENABLE
         // Command gate: before dispatching a now-formalized command, let the top
         // control frame decide run/capture/skip/error. On capture/skip the rest
@@ -1848,16 +1959,6 @@ namespace ggg {
           state.lineMode = GGG::Argument;
           return;
         } else {
-          // An O-prefixed "command" is a return line echoed back as input (OK,
-          // O7, OZ, OK F6 ...). Skip the whole line so its trailing args (e.g.
-          // F6) are not re-parsed as commands -- mirrors the TS isBlankCommand
-          // suppression.
-          if ( state.code == GGG::Okay ) {
-            command = nullptr;
-            state.lineMode = GGG::Skip;
-            return;
-          }
-
           output( "; " );
           output( commandName );
           output( " ; command not found\n" );
@@ -1966,6 +2067,7 @@ namespace ggg {
         return false;
       }
       AsyncProcedure entry;
+      entry.id = ++scheduled;
       entry.name = name;
       entry.body = body;
       entry.interval = interval;
@@ -1993,6 +2095,12 @@ namespace ggg {
       queueCharge.add( memory, MemoryPool::Work, bytes );
     }
 
+    // A wait too long for the clock ends at the clock's end, not back near 0.
+    static unsigned long dueAfter( unsigned long now, unsigned long interval ) {
+      const unsigned long end = std::numeric_limits<unsigned long>::max();
+      return interval > end - now ? end : now + interval;
+    }
+
     // Fire every procedure whose interval has elapsed and drain their bodies.
     // Each fires AT MOST ONCE per poll: after a long gap the next deadline is
     // rebased on `now` rather than catching up, so a late host cannot trigger a
@@ -2001,22 +2109,24 @@ namespace ggg {
       Busy running( *this );
       renewWork();
       Index fired = 0;
-      // Iterate over a copy of the names: a body may reschedule or cancel.
-      std::vector<String> names;
-      for ( const auto & entry : schedule ) names.push_back( entry.name );
+      // Iterate over a copy of the ids: a body may reschedule or cancel. An entry
+      // it replaced has another id, and waits for the next poll like any new one.
+      std::vector<unsigned long> ids;
+      for ( const auto & entry : schedule ) ids.push_back( entry.id );
 
-      for ( const auto & name : names ) {
+      for ( const unsigned long id : ids ) {
         if ( meter.over() ) break;
         AsyncProcedure * entry = nullptr;
         for ( auto & candidate : schedule ) {
-          if ( candidate.name == name ) { entry = &candidate; break; }
+          if ( candidate.id == id ) { entry = &candidate; break; }
         }
         if ( !entry ) continue;
+        const String name = entry->name;
 
         if ( !entry->started ) {
           // First sight: the schedule starts from the host's clock.
           entry->started = true;
-          entry->nextDue = now + entry->interval;
+          entry->nextDue = dueAfter( now, entry->interval );
           if ( entry->interval > 0 ) continue;
         }
         if ( now < entry->nextDue ) continue;
@@ -2024,7 +2134,7 @@ namespace ggg {
         TProcedure * body = entry->body;
         if ( !body ) { cancelProcedure( name ); continue; }
 
-        entry->nextDue = now + entry->interval;
+        entry->nextDue = dueAfter( now, entry->interval );
         const bool done = ( entry->remaining > 0 && --entry->remaining <= 0 );
         if ( done ) cancelProcedure( name );
 

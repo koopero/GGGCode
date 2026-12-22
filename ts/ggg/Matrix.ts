@@ -102,7 +102,7 @@ export default class Matrix extends EventEmitter {
 
     let { dim:dimArg, storage:storageArg } = props as resizeProps
     const dim = dimArg ? DimAsked( dimArg ) : [ ...current ]
-    storageArg = storageArg || ( this.storage && this.storage.index ) || 0
+    storageArg = storageArg ?? this.storage?.index ?? 0
     const storage:StorageType = StorageTypes.get( storageArg as string | number )
 
 

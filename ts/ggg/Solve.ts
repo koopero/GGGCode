@@ -47,6 +47,12 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     if ( budget?.meter && !budget.meter.spend() ) throw new SolveOverflow( budget.meter.reason || "stopped" )
   }
 
+  // C++ recurses over axes that hold references or name cells, so it stops at
+  // this many (Machine.h, maxNesting).
+  function limitAxes( axes:RangeAxis[] ) {
+    if ( budget && axes.length > 64 ) throw new SolveOverflow( "too many values" )
+  }
+
   // Resolves one axis against whatever dimension is available. An OPEN axis
   // ("1:", "1>") sweeps to openDim -- the size of the register it was written
   // against. Anything else with a blank end has no extent to sweep, so it pins
@@ -97,11 +103,28 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         const hasDim = openDim !== undefined || !!register
         const dim = openDim !== undefined ? openDim
           : register ? register.getSize() : 1
-        for ( const axis of expandAxisReferences( value as RangeAxis ) ) {
+        for ( const axis of expandAxisReferences( readAxis( value as RangeAxis ) ) ) {
           yield* solveOneAxis( axis, dim, hasDim, !!register, 1 )
         }
       }
     }
+  }
+
+  // Read an axis's references, each once and before the axis yields anything: the
+  // command taking the values may be writing to the buffer they come from.
+  function readAxis( axis:RangeAxis ):RangeAxis {
+    let read = axis as any
+    for ( const key of AXIS_SLOTS ) {
+      if ( isReference( axis[ key ] ) ) read = { ...read, [ key ]: [ ...solveReference( axis[ key ] as any ) ] }
+    }
+    return read
+  }
+
+  // The same for one item of a subscript.
+  function readItem( item:any ) {
+    if ( isReference( item ) ) return [ ...solveReference( item ) ]
+    if ( !isObject( item ) || isArray( item ) || "value" in item ) return item
+    return "axes" in item ? { axes: ( item as RangeAxes ).axes.map( readAxis ) } : readAxis( item as RangeAxis )
   }
 
   // An axis with references in its slots, as one plain axis per combination of
@@ -115,8 +138,8 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     }
     const key = AXIS_SLOTS[ slot ]
     const component = ( axis as any )[ key ]
-    if ( isReference( component ) ) {
-      for ( const value of solveReference( component ) ) {
+    if ( isArray( component ) ) {
+      for ( const value of component as number[] ) {
         spend()
         yield* expandAxisReferences( { ...axis, [ key ]: value, ...( isNaN( value ) ? { notANumber: true } : {} ) }, slot + 1 )
       }
@@ -142,12 +165,13 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         }
         return
       }
+      const size = reg.getSize()
       // $x[...] reads the cells $x@[...] names; @ yields their flat offsets.
       const items = isArray( subscript ) ? subscript : [ subscript ]
       for ( const index of subscriptOffsets( items as any[], reg ) ) {
         if ( offset ) {
           yield index
-        } else {
+        } else if ( index < size ) {   // a fraction of a cell can run past the end
           const val = reg.readNumber( index )
           if ( isNumber( val ) ) {
             yield val
@@ -163,7 +187,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
   // own dimension and stride. Anything outside the buffer names no cell.
   function* subscriptOffsets( subscript:any[], reg:Matrix ):Generator<number> {
     const size = reg.getSize()
-    for ( const item of subscript ) {
+    for ( const item of subscript.map( readItem ) ) {
       if ( item && typeof item === "object" && "axes" in item ) {
         yield* coordinateOffsets( ( item as RangeAxes ).axes, reg )
       } else {
@@ -181,6 +205,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
   // axis's dimension, and a coordinate outside its axis is skipped rather than
   // spilling into the next row.
   function* coordinateOffsets( axes:RangeAxis[], reg:Matrix ):Generator<number> {
+    limitAxes( axes )
     const dims = reg.getDimensions()
     const strides:number[] = []
     let stride = 1
@@ -189,20 +214,29 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       stride *= dims[ i ] || 1
     }
 
-    yield* solveAxis( axes.length - 1, 0 )
-
-    function* solveAxis( index:number, offset:number ):Generator<number> {
+    yield* walkAxes( axes, function* ( index ) {
       const dim = dims[ index ] || 1
       for ( const axis of expandAxisReferences( axes[ index ] ) ) {
         for ( const coord of solveOneAxis( axis, dim, true, false, 1 ) ) {
-          if ( !isUsable( coord ) || coord < 0 || coord >= dim ) continue
-          const at = offset + coord * strides[ index ]
-          if ( index == 0 ) {
-            yield at
-          } else {
-            yield* solveAxis( index - 1, at )
-          }
+          if ( isUsable( coord ) && coord >= 0 && coord < dim ) yield coord * strides[ index ]
         }
+      }
+    } )
+  }
+
+  // Every sum of one value from each axis, axis 0 fastest. A loop, not a
+  // recursion: a line can hold thousands of axes.
+  function* walkAxes( axes:RangeAxis[], valuesOf:( index:number ) => Generator<number> ):Generator<number> {
+    const open = [ { values: valuesOf( axes.length - 1 ), offset: 0 } ]
+    while ( open.length ) {
+      const { values, offset } = open[ open.length - 1 ]
+      const next = values.next()
+      if ( next.done ) {
+        open.pop()
+      } else if ( open.length === axes.length ) {
+        yield next.value + offset
+      } else {
+        open.push( { values: valuesOf( axes.length - 1 - open.length ), offset: next.value + offset } )
       }
     }
   }
@@ -257,7 +291,8 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
   }
 
   function* solveRangeAxes( value:RangeAxes, register?:Matrix, openDim?:number ):Generator<number> {
-    const { axes } = value
+    if ( value.axes.some( axis => AXIS_SLOTS.some( slot => isReference( axis[ slot ] ) ) ) ) limitAxes( value.axes )
+    const axes = value.axes.map( readAxis )
     const dimensions:number[] = register ? register.getDimensions() : []
     const strides:number[] = []
     let stride = 1
@@ -267,22 +302,12 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       stride *= dim
     }
 
-    yield* solveAxis( axes.length - 1 )
-
-    function* solveAxis( index:number, offset = 0 ):Generator<number> {
-      const dim = (dimensions[ index ] as number) || 1
-      const stride = strides[ index ]
-
-      const hasDim = openDim !== undefined || !!register
+    const hasDim = openDim !== undefined || !!register
+    yield* walkAxes( axes, function* ( index ) {
+      const dim = openDim !== undefined ? openDim : (dimensions[ index ] as number) || 1
       for ( const axis of expandAxisReferences( axes[ index ] ) ) {
-        for ( const val of solveOneAxis( axis, openDim !== undefined ? openDim : dim, hasDim, !!register, stride ) ) {
-          if ( index == 0 ) {
-            yield val + offset
-          } else {
-            yield* solveAxis( index - 1, val + offset )
-          }
-        }
+        yield* solveOneAxis( axis, dim, hasDim, !!register, strides[ index ] )
       }
-    }
+    } )
   }
 }
