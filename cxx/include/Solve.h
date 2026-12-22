@@ -173,11 +173,24 @@ namespace ggg {
   // solveRangeAxis yields ( start + i*step ) * multiplier, so we fold the
   // multiplier into the cached first/step values:
   //   first = start * multiplier,  delta = step * multiplier.
+  // `last` is the final value. For a counted range that is the end as written:
+  // (n - 1) * (1 / (n - 1)) is a hair under 1 for some n, and further under in
+  // fixed point, enough to name the cell before.
   template <class T = DefaultTraits>
   inline void resolveAxis( const RangeAxisT<T> &in, typename T::Number dimension, typename T::Number stride,
-                           typename T::Number &first, typename T::Number &delta, long &count ) {
+                           typename T::Number &first, typename T::Number &delta, typename T::Number &last, long &count ) {
     using Number = typename T::Number;
     const bool inclusive = in.inclusive;
+
+    // A slot given as NaN makes the axis one NaN, as in TS.
+    const Number given[] = { in.hasStart ? in.start : Number( 0 ), in.hasEnd ? in.end : Number( 0 ), in.hasStep ? in.step : Number( 0 ),
+                             in.hasCount ? in.count : Number( 0 ), in.hasMultiplier ? in.multiplier : Number( 0 ) };
+    for ( const Number &g : given ) if ( !( g == g ) ) {
+      first = last = g;
+      delta = 0;
+      count = 1;
+      return;
+    }
 
     Number start = in.hasStart ? in.start : 0;              // start = start || 0
 
@@ -193,11 +206,13 @@ namespace ggg {
     Number c = in.count;
     const bool hasCount = in.hasCount;
 
+    bool endsOnEnd = false;
     // Blank OR zero: a written step of 0 is as unusable as an absent one, which
     // is what the reference's falsy !step test meant.
     if ( !hasStep || step == 0 ) {
       if ( hasCount && c != 0 ) {                              // count (truthy)
         step = ( end - start ) / ( c - ( inclusive ? 1 : 0 ) );
+        endsOnEnd = inclusive && c > 1 && c == NumberOps<Number>::floor( c );
       } else {
         step = 1;
       }
@@ -226,6 +241,7 @@ namespace ggg {
       count = toInteger<long>( c );
       if ( Number( (int) count ) < c ) count++;
     }
+    last = endsOnEnd ? end * multiplier : count > 1 ? first + Number( (int) ( count - 1 ) ) * delta : first;
   }
 
   //
@@ -248,6 +264,7 @@ namespace ggg {
 
     std::vector<Number> first;       // resolved start*mult per axis
     std::vector<Number> delta;       // resolved step*mult per axis
+    std::vector<Number> last;        // final value per axis
     std::vector<long>       count;   // resolved count per axis
     std::vector<long>       idx;     // odometer: current step per axis
     bool done = false;
@@ -295,6 +312,7 @@ namespace ggg {
       const size_t n = axes.size();
       first.resize( n );
       delta.resize( n );
+      last.resize( n );
       count.resize( n );
       idx.assign( n, 0 );
       for ( size_t k = 0; k < n; k++ ) {
@@ -314,7 +332,7 @@ namespace ggg {
           axis.hasEnd = axis.hasStart;
           axis.inclusive = true;
         }
-        resolveAxis<T>( axis, useDim, stride, first[k], delta[k], count[k] );
+        resolveAxis<T>( axis, useDim, stride, first[k], delta[k], last[k], count[k] );
         // Product semantics: any empty axis means the whole expansion is empty
         // (mirrors solveAxes looping zero times at that level).
         if ( count[k] == 0 ) done = true;
@@ -332,7 +350,8 @@ namespace ggg {
         bool inside = true;
         for ( size_t k = 0; k < idx.size(); k++ ) {
           // Step 0 is the start itself: a count of 1 leaves the step infinite.
-          const Number v = idx[k] ? first[k] + (Number) idx[k] * delta[k] : first[k];
+          const Number v = !idx[k] ? first[k]
+            : idx[k] == count[k] - 1 ? last[k] : first[k] + (Number) idx[k] * delta[k];
           if ( coordinate ) {
             if ( !( v >= 0 ) || !( v < dimOf[k] ) ) inside = false;
             value += v * strideOf[k];

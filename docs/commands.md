@@ -10,7 +10,7 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +191 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), +195 more
 
 ### P13
 
@@ -186,7 +186,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +111 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +113 more
 
 ### G13
 
@@ -237,7 +237,7 @@ Responses:
 - `G20` — Replayable write, one per changed region.
 - `OK` — Changes reported.
 
-Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_window](cases.md#watch_window), +3 more
+Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_reshape_drops_axis](cases.md#watch_reshape_drops_axis), +4 more
 
 ### G30
 
@@ -254,7 +254,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), +17 more
+Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), +22 more
 
 ### G40
 

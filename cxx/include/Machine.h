@@ -268,6 +268,7 @@ namespace ggg {
         m->watched = false;
         Regions().swap( m->dirty );
         m->watchSpec.clear();
+        m->watchRank = 0;
         m->watchCharge.clear();
         if ( !m->changedByProgram ) continue;
         m->changedByProgram = false;
@@ -467,7 +468,13 @@ namespace ggg {
             if ( (byte & 0xC0) == 0x80 ) {
               state.utf8Accum = ( state.utf8Accum << 6 ) | ( byte & 0x3F );
               state.utf8Remaining--;
-              if ( state.utf8Remaining == 0 ) {
+              // Between arguments it is stray text, as a digit there is: the
+              // space in "V7 π" ended V. Only right after a closing quote does
+              // the value list go on.
+              const bool stray = state.expressionMode == GGG::Code && !state.afterQuote;
+              if ( state.utf8Remaining == 0 && !stray ) {
+                if ( state.afterQuote ) resetEncoding();
+                state.afterQuote = false;
                 state.expressionMode = GGG::Encoding;
                 Number uval;
                 if ( !unitaryValue( state.utf8Accum, uval ) ) {
@@ -592,6 +599,10 @@ namespace ggg {
         case 0x03C4: out = NumberOps<Number>::tau();      return true;  // τ  2π
         case 0x03C6: out = NumberOps<Number>::phi();      return true;  // φ  golden ratio
         case 0x221E: out = NumberOps<Number>::infinity(); return true; // ∞  infinity
+        case 0x2205:                                                   // ∅  not a number
+          // 0 for a number type that has no NaN, such as fixed point.
+          out = NumberOps<Number>::infinity() - NumberOps<Number>::infinity();
+          return true;
         case 0x03B3: out = NumberOps<Number>::gamma();    return true;  // γ  Euler–Mascheroni
         default: return false;
       }
@@ -1086,7 +1097,8 @@ namespace ggg {
     void expandAxisFields( RangeAxisT<T> axis, int field, const int *source,
                            const std::vector<std::vector<Number>> & slots, AxisAlternatives & out ) {
       if ( field == AxisFieldCount ) {
-        if ( hold( sizeof( axis ) ) ) out.push_back( axis );
+        // Twice: a vector holds its old and new storage while it grows.
+        if ( hold( 2 * sizeof( axis ) ) ) out.push_back( axis );
         return;
       }
       if ( source[field] < 0 ) {

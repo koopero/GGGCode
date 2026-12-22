@@ -179,8 +179,10 @@ See the [tour](docs/tour.md) for the full progression, with diagrams.
     comment.
 - **Unitary constants**: named numeric literals (ASCII forms case-insensitive):
   `K`=1, `Z`=0, `N`=−1, `π`=3.14159…, `τ`=2π, `φ`=1.61803… (golden ratio),
-  `γ`=0.57721… (Euler–Mascheroni), `∞`=infinity. A leading sign negates one:
-  `-π` is −3.14159, `-N` is 1.
+  `γ`=0.57721… (Euler–Mascheroni), `∞`=infinity, `∅`=not a number (what 0/0
+  gives). A leading sign negates one: `-π` is −3.14159, `-N` is 1. Infinity and
+  NaN print as `∞` and `∅` too, so output holding them reads back. A range with
+  `∅` in it is a single `∅`, and as an index it names no cell.
 - **Unicode characters**: every *other* non-ASCII character is a numeric literal
   for its Unicode code point, and lists like any other value:
 

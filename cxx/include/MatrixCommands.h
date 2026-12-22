@@ -173,6 +173,21 @@ namespace ggg {
     }
   }
 
+  // floor( value * steps ), but a value that is a step short only by what text
+  // (6 digits) or a fixed-point number loses is that step. Without it k/127
+  // printed and read back is k - 1 for half of all k. Mirrors stepFloor in
+  // ts/common/math.ts.
+  template <typename N>
+  inline long stepFloor( N value, int steps ) {
+    return (long) NumberOps<N>::floor( value * N( steps ) + N( steps ) * NumberOps<N>::ratio( 1, 1048576 ) );
+  }
+  // A fixed-point k/steps is off by up to half a raw unit.
+  template <typename Rep, std::int64_t Scale, typename Wide, bool F>
+  inline long stepFloor( ScaledNumber<Rep, Scale, Wide, F> value, int steps ) {
+    const Wide scaled = (Wide) value.raw() * steps + steps / 2;
+    return (long) ( scaled >= 0 ? scaled / (Wide) Scale : -( ( (Wide) Scale - 1 - scaled ) / (Wide) Scale ) );
+  }
+
   // One hex-list item, mirroring formatHexListItem in ts/ggg/Format.ts:
   // floor( value * div ) clamped to 0..16^digits-1, lowercase, zero-padded.
   // Bounds are tested before multiplying so Q16.16 never overflows; NaN and
@@ -184,8 +199,8 @@ namespace ggg {
     const long max = wide ? 255 : 15;
     long q;
     if ( !( value > N( 0 ) ) ) q = 0;
-    else if ( norm ) q = value >= N( 1 ) ? max : (long) NumberOps<N>::floor( value * N( (int) max ) );
-    else q = value >= N( (int) max ) ? max : (long) NumberOps<N>::floor( value );
+    else if ( norm ) q = value >= N( 1 ) ? max : stepFloor( value, (int) max );
+    else q = value >= N( (int) max ) ? max : stepFloor( value, 1 );
     if ( q < 0 ) q = 0;
     if ( q > max ) q = max;
     static const char digits[] = "0123456789abcdef";
@@ -271,9 +286,11 @@ namespace ggg {
   }
 
   // The replayable G30 header for a matrix: index, name (when it has one),
-  // size and storage (mirrors the header in MatrixReadCode).
+  // size and storage (mirrors the header in MatrixReadCode). A G30
+  // leaves an axis S doesn't mention alone, so a copy with `rank` axes has to be
+  // told which of them are now 1.
   template <class T>
-  inline String matrixHeaderLine( MatrixBaseT<T> *reg ) {
+  inline String matrixHeaderLine( MatrixBaseT<T> *reg, size_t rank = 0 ) {
     String line( "G30 " );
     line += (Char) Register;
     line += std::to_string( (long) reg->index );
@@ -288,6 +305,7 @@ namespace ggg {
       if ( i ) line += (Char) Comma;
       line += std::to_string( (long) reg->dim[i] );
     }
+    for ( size_t i = reg->dim.size(); i < rank; i++ ) line += i ? ",1" : "1";
     if ( const char *storage = reg->storageName() ) {
       line += (Char) EndArgument;
       line += (Char) Storage;
@@ -481,8 +499,9 @@ namespace ggg {
         reg->watchSpec = header;
         reg->dirty.clear();
         if ( reg->sizeScalar() > 0 ) reg->dirty.push_back( Region{ 0, reg->sizeScalar() } );
-        machine->output( header );
+        machine->output( reg->dim.size() < reg->watchRank ? matrixHeaderLine<T>( reg, reg->watchRank ) : header );
         machine->output( (Char) End );
+        reg->watchRank = reg->dim.size();
       }
 
       if ( !holdBox( machine, reg, offset, size ) ) return;
@@ -558,9 +577,13 @@ namespace ggg {
       const long lo = (long) descriptor->rangeMin, hi = (long) descriptor->rangeMax;
       const Number scaled = value * Number( (int) descriptor->norm1 );
       long q;
-      if ( !( scaled > Number( (int) lo ) ) ) q = lo;          // also NaN
+      if ( !( value == value ) ) q = 0;                        // NaN, as in TS
+      else if ( !( scaled > Number( (int) lo ) ) ) q = lo;
       else if ( !( scaled < Number( (int) hi ) ) ) q = hi;
-      else q = (long) NumberOps<Number>::floor( scaled );
+      else {
+        q = stepFloor( value, (int) descriptor->norm1 );
+        if ( q > hi ) q = hi;
+      }
       const S next = (S) q;
       if ( this->watched && !( data[index] == next ) ) this->markDirty( index );
       data[index] = next;
@@ -778,6 +801,7 @@ namespace ggg {
             m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
           } );
           m->name = reg->name;
+          m->watchRank = reg->watchRank;
           m->charge.swap( reserved );
           MatrixBaseT<T> * old = registers->replace( reg->index, m );
           if ( old ) { old->release(); delete old; }

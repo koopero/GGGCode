@@ -84,6 +84,18 @@
   values: [ 10, 20, 30, 10, 20, 30, 0 ]
   exact: true
 
+- name: watch_reshape_drops_axis
+  description: "A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy."
+  needs: [ ggggx ]
+  tags: [ matrix, watch ]
+  program: |
+    G30 L"w" S3,3 V1:9
+    G25 R"w"
+    G30 R"w" S3,1
+    G25 R"w"
+  values: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3 ]
+  exact: true
+
 - name: watch_window
   description: "P/S limit a poll to a window; changes outside it wait for a later poll."
   needs: [ ggggx ]

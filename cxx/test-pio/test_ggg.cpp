@@ -790,6 +790,33 @@ void test_work() {
   TEST_ASSERT_EQUAL_STRING( "V2\nOK\n", m.ran( "P10 V2\n" ).c_str() );
 }
 
+// Fixed point reads a byte back as the byte that was written, and what it (or a
+// float) prints lands on the same step again.
+template <class T>
+void storedBytesSurvive( const char *storage ) {
+  struct Host : public ggg::RuntimeT<T> {
+    std::string out;
+    void write( const ggg::String &s ) override { out += s; }
+    std::string ran( const std::string &p ) { out.clear(); this->run( p ); return out; }
+  } m;
+  m.ran( std::string( "G30 L\"a\" S256 T\"" ) + storage + "\" V0G00:255\nG30 L\"b\" S256 T\"" + storage + "\"\n" );
+  m.ran( "G20 R\"a\" V0:1/256\n" );
+  const std::string first = m.ran( "G10 R\"a\"\n" );
+  std::string copy = first;
+  for ( size_t at = 0; ( at = copy.find( "G20 R0", at ) ) != std::string::npos; at += 6 ) copy[at + 5] = '1';
+  m.ran( copy );
+  const std::string second = m.ran( "G10 R\"b\"\n" );
+  TEST_ASSERT_EQUAL_STRING( copy.c_str(), second.c_str() );
+}
+void test_stored_values_survive() {
+  for ( const char *storage : { "UNorm8", "Norm8", "UNorm4", "Norm4" } ) {
+    storedBytesSurvive<ggg::FixedTraits>( storage );
+    storedBytesSurvive<ggg::FloatTraits>( storage );
+    storedBytesSurvive<ggg::DoubleTraits>( storage );
+  }
+  storedBytesSurvive<ggg::FloatTraits>( "Norm16" );
+}
+
 void test_matrix_commands() {
   MatrixCmdMachine m;
   m.addCommand( new ggg::MatrixWriteT<ggg::FloatTraits>() );
@@ -1492,15 +1519,20 @@ void test_unitary_infinity() {
   RefMachine m; m.setup();
 
   m.run( "P10 V\xE2\x88\x9E\n" );                     // ∞
-  TEST_ASSERT_EQUAL_STRING( "VInfinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x9E\nOK\n", m.out.c_str() );
 
   m.out.clear();
   m.run( "P10 V-\xE2\x88\x9E\n" );                    // -∞
-  TEST_ASSERT_EQUAL_STRING( "V-Infinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V-\xE2\x88\x9E\nOK\n", m.out.c_str() );
 
   m.out.clear();
   m.run( "P10 V1e309\n" );                             // overflow renders alike
-  TEST_ASSERT_EQUAL_STRING( "VInfinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x9E\nOK\n", m.out.c_str() );
+
+  // NaN is ∅, and a range with one in it is one ∅. As an index it names no cell.
+  m.out.clear();
+  m.run( "P10 V\xE2\x88\x85,-\xE2\x88\x85,0:\xE2\x88\x85,\xE2\x88\x85*2,$r[\xE2\x88\x85],7\n" );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x85,\xE2\x88\x85,\xE2\x88\x85,\xE2\x88\x85,7\nOK\n", m.out.c_str() );
 
   // A letter where a value was expected is the CODE of the next argument, so V
   // is empty and Q carries the 5. Not a conformance case: the corpus decoder
@@ -1530,6 +1562,7 @@ int main() {
   RUN_TEST(test_matrix_locked);
   RUN_TEST(test_memory_and_reset);
   RUN_TEST(test_work);
+  RUN_TEST(test_stored_values_survive);
   RUN_TEST(test_doc_commands);
   RUN_TEST(test_string_arg);
   RUN_TEST(test_references);

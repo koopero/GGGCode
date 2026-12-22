@@ -268,3 +268,13 @@
   program: |-
     P10 V0<3
   values: [0, 1, 2]
+
+- name: range_count_ends_on_end
+  # 49 * (1/49) is a hair under 1, which named cell 0.
+  description: "A counted range ends exactly on its end, so as an index it names that cell."
+  needs: [ gggpx, ggggx ]
+  tags: [ ranges, references ]
+  program: |-
+    G30 L"w" V3,4
+    P10 V$w[0:1/50]
+  values: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4]

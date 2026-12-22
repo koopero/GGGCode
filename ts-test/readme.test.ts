@@ -1,3 +1,4 @@
+import KitchenSinkMachine from "../ts/KitchenSinkMachine"
 import { Hooks, Machine, Format, ParseArg } from "../ts/index"
 
 
@@ -23,6 +24,19 @@ describe("README", () => {
 
     // Not a conformance case: JSON has no Infinity literal, so golden.json
     // cannot carry it.
+    test("infinity and NaN print as they are written", async () => {
+      const machine = new KitchenSinkMachine()
+      const out = async ( program:string ) => ( await machine.run( program ) ).map( ( t:any ) => Format( t ) ).join("")
+      expect( await out( "P10 V∅,∞,-∞,0:∅,∅*2" ) ).toBe( "V∅,∞,-∞,∅,∅\nOK\n" )
+      // 0/0 is copied like any other value.
+      await out( 'G30 L"a" S3 V0,1,-1\nG20 R"a" Q"div" V0,0,0' )
+      const read = await out( 'G10 R"a"' )
+      expect( read ).toBe( "G20 R0 P0 V∅,∞,-∞\nOK\n" )
+      await out( 'G30 L"b" S3\n' + read.split( "\n" )[0].replace( "R0", 'R"b"' ) )
+      expect( await out( "P10 V$b,$b[0]*2,$a[$b[0]]" ) ).toBe( "V∅,∞,-∞,∅\nOK\n" )
+      expect( await out( "P10 V1 O∅" ) ).toBe( "V1\nOZ\n" )
+    } )
+
     test("infinity constant, and negation of constants", () => {
       expect( ParseArg("V∞")?.[0]?.data ).toEqual([Infinity])
       expect( ParseArg("V-∞")?.[0]?.data ).toEqual([-Infinity])

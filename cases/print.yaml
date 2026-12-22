@@ -280,3 +280,17 @@
     P10 V0K
     P10 X0V2
   values: [0, -1, 0, 1, 2]
+
+- name: print_stray_text
+  description: "Text that starts no argument is passed over up to the next letter; the arguments after it still count."
+  needs: [ gggpx ]
+  tags: [ print ]
+  program: "P10 V1, 2 V3"
+  values: [ 1, 3 ]
+
+- name: print_stray_symbol
+  description: "A symbol after a space is stray text too, not one more value for the argument before it."
+  needs: [ gggpx ]
+  tags: [ print, unicode ]
+  program: "P10 V7 π V2"
+  values: [ 7, 2 ]

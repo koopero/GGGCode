@@ -4,6 +4,10 @@
 
 ### Added
 
+- `∅` is NaN, in both engines, and infinity and NaN print as `∞` and `∅`. They
+  printed as `Infinity` and `NaN`, which GGG reads as arguments, so a `G10` or
+  `G25` answer holding one couldn't be replayed. A client that looks for the
+  old words has to look for the symbols. `∅` used to be its code point, 8709.
 - Memory limits, in both engines: `maxMemory` for everything a program holds,
   and `maxMatrixMemory`, `maxProcedureMemory` and `maxStreamMemory` within it.
   A command that would go over fails with `OK F9; out of memory`. A procedure
@@ -69,6 +73,27 @@
 
 ### Fixed
 
+- **`G10` and `G25` gave wrong values for most byte storages**, in both engines.
+  `Uint8`, `Int8`, `Norm8`, `UNorm4` and `Norm4` read out as `0H`, which only
+  holds 0 to 1, so a `Uint8` 5 was sent as 255 and a negative as 0. `Uint8` now
+  reads out as `0G` and the others as decimals. `UNorm8` is unchanged.
+- A stored value printed and written back lands on the same step. Writes round
+  down, so C++'s 6 digits lost a step for half of all `UNorm8`, `Norm8` and
+  `Norm16` values, and the fixed-point build lost one reading its own bytes.
+- `G25` says when an axis shrank to 1 (`S3,1`), so a copy shrinks too. So do
+  `RemoteMatrices` `poll`, `pull` and `push`. `pull` of a name two buffers share
+  copies the one `R` means.
+- A counted range ends exactly on its end. `0:1/50` ended a hair under 1, and
+  as an index named the cell before; in fixed point most did.
+- TypeScript: a NaN cell read through a reference gave -1. C++: NaN written to
+  a signed integer storage gave its lowest value, and now gives 0 as in TS.
+- TypeScript: text that starts no argument no longer drops the rest of its line.
+  `T9 V1, 2 R"it"` lost its `R`.
+- C++: a range between two references (`$a:$b`) could hold more than
+  `maxMemory` while its list of combinations grew.
+- C++: a symbol after a space joined the argument before it, so `G30 L"w" S4 π`
+  made a 4x3 buffer. It is stray text, as a digit there is.
+- `Format()` writes a range's blank slots as blank: `0:2` came out as `0:2*NaN`.
 - `G20 G1` and `G30 G1` in TypeScript fill a buffer of more than a million
   cells; they used to stop there and still answer `OK`.
 - C++ no longer treats a `;` inside a quoted string as a comment. `P10 V"a;b"`

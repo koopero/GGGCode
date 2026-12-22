@@ -85,3 +85,8 @@ export function vecMix( a:VecArg, b:VecArg, t:number ) : Vec {
 
   return c
 }
+
+// floor( value * steps ), but a value that is a step short only by what text
+// loses (6 digits, in C++) is that step. Without it k/127 printed and read back
+// is k - 1 for half of all k. Mirrors stepFloor in cxx/include/MatrixCommands.h.
+export const stepFloor = ( value: number, steps: number ) => Math.floor( value * steps + steps / 0x100000 )

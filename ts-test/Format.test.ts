@@ -1,3 +1,4 @@
+import ParseLine from "../ts/ggg/ParseLine"
 import { GGG, RangeAxis, HexEncodings } from "../ts/ggg/Language"
 import Format, { FormatData } from "../ts/ggg/Format"
 
@@ -35,4 +36,9 @@ describe("FormatData", () => {
       expect( FormatData( data ) ).toBe( str )
     })
   })
+
+  test( "a range keeps its blank slots blank", () => {
+    for ( const line of [ "P10 V0:2", "P10 V0>2", "P10 V1:", "P10 V:", "P10 V5*2", "P10 V0:4:2*3", "P10 V0:1/5", "P10 V$r[1|0:],0:$n" ] )
+      expect( Format( ParseLine( line )[0] ) ).toBe( line )
+  } )
 })

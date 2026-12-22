@@ -24,6 +24,7 @@ import { MaxRegions, Region, RegionsAdd, BoxRegions, RegionsClipAll, RegionsSubt
 
 type Watcher = {
   spec?: string        // index/name/dim/storage as last reported
+  rank: number         // axes last reported: a reshape to fewer has to say the rest are 1
   regions: Region[]    // dirty since the last report, sorted and disjoint
   listener: ( region: Region ) => void
 }
@@ -39,6 +40,7 @@ function watcherFor( machine: any, state: any, buffer: Matrix ): Watcher | undef
   let watcher = watchers.get( buffer )
   if ( !watcher ) {
     const created: Watcher = {
+      rank: 0,
       regions: [],
       listener: ( region: Region ) => {
         // Each write goes through the whole list.
@@ -100,8 +102,9 @@ function MatrixWatchHookEnd( arg: HookArgs ) {
   const encoding = state.encoding?.encoding || ( buffer.storage && buffer.storage.encoding )
 
   if ( header ) {
-    for ( const line of MatrixReadCode( buffer, { header: true, data: false } ) )
+    for ( const line of MatrixReadCode( buffer, { header: true, data: false, rank: watcher.rank } ) )
       machine.output( { ...line, eol: true } )
+    watcher.rank = buffer.dim.length
   }
 
   if ( regions.length ) {

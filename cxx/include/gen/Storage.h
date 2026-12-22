@@ -17,12 +17,12 @@ namespace ggg {
   constexpr StorageDescriptor StorageDescriptors[] = {
     { 0, "Array", 1, false, 0, 0, 'V', "float" },
     { 8, "UNorm8", 255, true, 0, 255, 'H', "uint8_t" },
-    { 9, "Norm8", 127, true, -128, 127, 'H', "int8_t" },
-    { 10, "Int8", 1, true, -128, 127, 'H', "int8_t" },
-    { 11, "UNorm4", 16, true, 0, 255, 'H', "uint8_t" },
-    { 12, "Norm4", 8, true, -128, 127, 'H', "int8_t" },
+    { 9, "Norm8", 127, true, -128, 127, 'V', "int8_t" },
+    { 10, "Int8", 1, true, -128, 127, 'V', "int8_t" },
+    { 11, "UNorm4", 16, true, 0, 255, 'V', "uint8_t" },
+    { 12, "Norm4", 8, true, -128, 127, 'V', "int8_t" },
     { 16, "Norm16", 32767, true, -32768, 32767, 'V', "int16_t" },
-    { 255, "Uint8", 1, true, 0, 255, 'H', "uint8_t" }
+    { 255, "Uint8", 1, true, 0, 255, 'G', "uint8_t" }
   };
   constexpr Index StorageDescriptorCount = sizeof( StorageDescriptors ) / sizeof( StorageDescriptors[0] );
 }

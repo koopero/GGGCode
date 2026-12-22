@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-379 cases across 49 tags.
+386 cases across 50 tags.
 
 ## Tags
 
@@ -33,19 +33,20 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [list](#list) (3)
 - [lists](#lists) (27)
 - [map](#map) (46)
-- [matrix](#matrix) (65)
+- [matrix](#matrix) (69)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
 - [operator](#operator) (19)
+- [print](#print) (2)
 - [procedures](#procedures) (17)
 - [protocol](#protocol) (6)
-- [ranges](#ranges) (48)
-- [read](#read) (1)
+- [ranges](#ranges) (49)
+- [read](#read) (3)
 - [readback](#readback) (7)
 - [reference](#reference) (2)
-- [references](#references) (56)
+- [references](#references) (57)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
@@ -53,13 +54,13 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
 - [signs](#signs) (3)
-- [storage](#storage) (4)
+- [storage](#storage) (7)
 - [strings](#strings) (8)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
-- [unicode](#unicode) (10)
+- [unicode](#unicode) (11)
 - [unitary](#unitary) (14)
-- [watch](#watch) (11)
+- [watch](#watch) (12)
 - [whitespace](#whitespace) (3)
 
 ## async
@@ -5482,6 +5483,46 @@ G10 R"m"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_storage_keeps_step
+
+A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.
+
+```
+G30 L"w" S2 T"Norm8" V0.496063,0.0393701
+P10 V$w
+```
+
+- values: `[0.496063,0.0393701]`
+- needs: `ggggx`, `gggpx`
+
 ### watch_first
 
 The first G25 on a buffer sends its header and all of its values.
@@ -5579,6 +5620,21 @@ G25 R"r"
 ```
 
 - values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape_drops_axis
+
+A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.
+
+```
+G30 L"w" S3,3 V1:9
+G25 R"w"
+G30 R"w" S3,1
+G25 R"w"
+```
+
+- values: `[1,2,3,4,5,6,7,8,9,1,2,3]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
@@ -6524,6 +6580,30 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+## print
+
+### print_stray_text
+
+Text that starts no argument is passed over up to the next letter; the arguments after it still count.
+
+```
+P10 V1, 2 V3
+```
+
+- values: `[1,3]`
+- needs: `gggpx`
+
+### print_stray_symbol
+
+A symbol after a space is stray text too, not one more value for the argument before it.
+
+```
+P10 V7 π V2
+```
+
+- values: `[7,2]`
+- needs: `gggpx`
+
 ## procedures
 
 ### flow_define_only
@@ -7309,6 +7389,20 @@ P10 V0<3
 - values: `[0,1,2]`
 - needs: `gggpx`
 
+### range_count_ends_on_end
+
+A counted range ends exactly on its end, so as an index it names that cell.
+
+```
+G30 L"w" V3,4
+P10 V$w[0:1/50]
+```
+
+![range_count_ends_on_end: 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4](img/range_count_ends_on_end.svg)
+
+- values: `[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4]`
+- needs: `gggpx`, `ggggx`
+
 ### ref_range_end
 
 A reference can be the end of a top-level range.
@@ -7492,6 +7586,34 @@ G10 R"new"
 - values: `[1,2]`
 - needs: `ggggx`
 
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## readback
 
 ### proc_read
@@ -7628,6 +7750,20 @@ G20 L"r" V1
 - byte-exact (formatting is part of the contract)
 
 ## references
+
+### range_count_ends_on_end
+
+A counted range ends exactly on its end, so as an index it names that cell.
+
+```
+G30 L"w" V3,4
+P10 V$w[0:1/50]
+```
+
+![range_count_ends_on_end: 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4](img/range_count_ends_on_end.svg)
+
+- values: `[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4]`
+- needs: `gggpx`, `ggggx`
 
 ### ref_bare
 
@@ -8687,6 +8823,46 @@ G10 R"w" E"V"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_storage_keeps_step
+
+A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.
+
+```
+G30 L"w" S2 T"Norm8" V0.496063,0.0393701
+P10 V$w
+```
+
+- values: `[0.496063,0.0393701]`
+- needs: `ggggx`, `gggpx`
+
 ## strings
 
 ### print_quoted_string
@@ -9181,6 +9357,17 @@ G10 R0 P0 S3
 
 ## unicode
 
+### print_stray_symbol
+
+A symbol after a space is stray text too, not one more value for the argument before it.
+
+```
+P10 V7 π V2
+```
+
+- values: `[7,2]`
+- needs: `gggpx`
+
 ### unicode_snowman
 
 A Unicode character decodes to its code point.
@@ -9566,6 +9753,21 @@ G25 R"r"
 ```
 
 - values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape_drops_axis
+
+A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.
+
+```
+G30 L"w" S3,3 V1:9
+G25 R"w"
+G30 R"w" S3,1
+G25 R"w"
+```
+
+- values: `[1,2,3,4,5,6,7,8,9,1,2,3]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 

@@ -2,7 +2,7 @@ import { GGG, GGGFail, HookArgs, Hooks, Token } from "../ggg/Language"
 import { TargetHookCommand, TargetHookValue, TargetResolveNumbers } from "./Target"
 import { GXCode, GXCommandNumbers, GXFails, GXNamespace, GXNamespaceArg } from "./GXLanguage"
 import { BoxRegions } from "./Regions"
-import { DimOffset, DimSize } from "../ggg/Dim"
+import { DimOffset, DimPad, DimSize } from "../ggg/Dim"
 import { Matrix } from "../ggggx"
 import { isArray } from "../common/util"
 import { MemoryPool } from "../ggg/Memory"
@@ -10,6 +10,7 @@ import { ceil, min } from "../common/math"
 
 export type MatrixReadCodeOptions = {
   header?: boolean,   // emit the replayable G30 header (index, name, size, storage)
+  rank?: number,      // axes the header has to state, for a copy that has that many
   data?: boolean,     // emit G20 data lines; false = header only (as G1 lists)
   encoding?: string,
   region?: number[],
@@ -91,6 +92,7 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
   function *MatrixReadCode( matrix:Matrix, options: MatrixReadCodeOptions = {} ) : Generator<Token> {
     let { 
       header = true,
+      rank = 0,
       data = true,
       encoding = "",
       region = null,
@@ -107,7 +109,7 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
         yield { command: commandName( MatrixInit ), args: [
           { code: GGG.Register, data: index },
           ...( name ? [ { code: GGG.Alias, data: name } ] : [] ),
-          { code: GGG.Size, data: dim },
+          { code: GGG.Size, data: DimPad( dim, rank ) },
           { code: GGG.Storage, data: storage.name },
         ] }
       }

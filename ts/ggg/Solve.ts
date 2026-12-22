@@ -56,6 +56,11 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     // "V1:" has nothing to sweep to and stays a point. A lone axis value pins
     // even when a dimension IS available, so $r[1|1] stays one coordinate.
     // sweepBlank is the legacy bare-register span, where a blank end sweeps too.
+    if ( axis.notANumber ) {
+      spend()
+      yield NaN
+      return
+    }
     const sweep = ( axis.open && hasDim ) || sweepBlank
     const resolved = sweep ? axis : pinBlankEnd( axis )
     yield* solveRangeAxis( resolved, dimension, stride )
@@ -113,7 +118,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     if ( isReference( component ) ) {
       for ( const value of solveReference( component ) ) {
         spend()
-        yield* expandAxisReferences( { ...axis, [ key ]: value }, slot + 1 )
+        yield* expandAxisReferences( { ...axis, [ key ]: value, ...( isNaN( value ) ? { notANumber: true } : {} ) }, slot + 1 )
       }
     } else {
       yield* expandAxisReferences( axis, slot + 1 )
@@ -130,7 +135,8 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         for ( let i = 0; i < size; i++ ) {
           spend()
           const val = reg.readNumber( i )
-          if ( isUsable( val ) ) {
+          // NaN is yielded too: dropping it would move every value after it.
+          if ( isNumber( val ) ) {
             yield val
           }
         }
@@ -143,7 +149,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
           yield index
         } else {
           const val = reg.readNumber( index )
-          if ( isUsable( val ) ) {
+          if ( isNumber( val ) ) {
             yield val
           }
         }
@@ -219,8 +225,12 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
       end = inclusive ? dimension - 1 : dimension
     }
 
+    // Where a counted range stops: the end as written. (n - 1) * (1 / (n - 1))
+    // is a hair under 1 for some n, enough to name the cell before.
+    let last:number|undefined
     if ( !step ) {
       if ( count ) {
+        if ( inclusive && count > 1 && count === floor( count ) ) last = end
         step = (end-start) / ( count - ( inclusive ? 1 : 0 ) )
       } else {
         step = 1
@@ -241,7 +251,8 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     // leaves the step infinite.
     for ( let i = 0; i < count; i++ ) {
       spend()
-      yield ( i ? start + i * step : start ) * multiplier
+      const at = !i ? start : last !== undefined && i === count - 1 ? last : start + i * step
+      yield at * multiplier
     }
   }
 

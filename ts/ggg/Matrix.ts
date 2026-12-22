@@ -1,4 +1,4 @@
-import { isArray, isDefined, isNumber, isObject, isRealNumber } from "../common/util"
+import { isArray, isDefined, isNumber, isObject } from "../common/util"
 import { min, max, floor, ceil, toNorm8, toVector } from "../common/math"
 import { EventEmitter } from "../common/events"
 import { Dimensions, VecArg, DimArg } from "./Language"
@@ -376,15 +376,16 @@ export default class Matrix extends EventEmitter {
 
   readNumber( coord:VecArg = 0, defaultValue:number = -1 ) {
     const value = this.read( coord, defaultValue )
-    return isRealNumber( value ) ? value : defaultValue
+    return isNumber( value ) ? value : defaultValue
   }
 
   readIndex( index:number, defaultValue:number = -1 ) {
     const { size } = this
     if ( index < 0 || index >= size ) return defaultValue
     const { data, storage } = this
+    // NaN is a value a cell can hold (0/0), not a missing one.
     const value = StorageNormValue( storage, data[ index ] )
-    return isRealNumber( value ) ? value : defaultValue
+    return isNumber( value ) ? value : defaultValue
   }
 }
 

@@ -162,6 +162,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
         resetAxis()
       }
     }
+    if ( encodings[i] === UnitaryNames.NotANumber ) axis.notANumber = true
 
     // The first number of an axis is the start; every later number is routed by
     // the symbol that PRECEDES it, not by position -- so components may be
@@ -318,7 +319,8 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
 
     if ( ( match = str.match( unitaryPattern ) ) ) {
       const value = unitaryMap[ match[2] ]
-      pushNumber( match[1] === "-" ? -value : value, GGG.EncodedOne, false )
+      const encoding = match[2] === UnitaryNames.NotANumber ? match[2] : GGG.EncodedOne
+      pushNumber( match[1] === "-" ? -value : value, encoding, false )
     } else if ( unicode >= 0x80 ) {
       // Unicode character as number
       const uniChar = String.fromCodePoint( unicode )

@@ -62,12 +62,12 @@ namespace ggg {
       return (N) strtod( begin, end );
     }
 
-    // Render for the wire. The reference stringifies with JavaScript's
-    // Number->String, so an infinite value is "Infinity", not the C++ stream's
-    // "inf", and zero is never signed -- -0 reaches here from ordinary parses
+    // Render for the wire, so that it reads back: infinity as ∞ and NaN as ∅
+    // (see Machine.h, unitaryValue). Zero is never signed -- -0 reaches here from ordinary parses
     // ("-0x10" ends its number at the "x", leaving -0).
     static String format( N value ) {
-      if ( isInfinite( value ) ) return value < 0 ? "-Infinity" : "Infinity";
+      if ( !( value == value ) ) return "\xE2\x88\x85";
+      if ( isInfinite( value ) ) return value < 0 ? "-\xE2\x88\x9E" : "\xE2\x88\x9E";
       std::ostringstream oss;
       oss << ( value == 0 ? (N) 0 : value );
       return oss.str();
@@ -269,7 +269,7 @@ namespace ggg {
 
     static String format( N value ) {
       if ( isInfinite( value ) )
-        return value.raw() < 0 ? "-Infinity" : "Infinity";
+        return value.raw() < 0 ? "-\xE2\x88\x9E" : "\xE2\x88\x9E";
 
       const Wide signedRaw = static_cast<Wide>( value.raw() );
       const bool negative = signedRaw < 0;

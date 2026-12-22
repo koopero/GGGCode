@@ -171,6 +171,9 @@ namespace ggg_conformance {
   static const double values_matrix_write_repeat[] = { 10.0, 11.0, 7.0, 8.0, 7.0, 8.0 };
   static const double values_init_shrinks_axis_to_one[] = { 1.0, 2.0 };
   static const double values_read_encoding_does_not_stick[] = { 1.0, 2.0 };
+  static const double values_matrix_read_uint8[] = { 0.0, 1.0, 5.0, 200.0 };
+  static const double values_matrix_read_signed[] = { -5.0, 0.0, 1.0, 100.0, -1.0, 0.0, 1.0, 0.0 };
+  static const double values_matrix_storage_keeps_step[] = { 0.49606299999999998, 0.039370099999999998 };
   static const double values_print_single[] = { 42.0 };
   static const double values_print_request_id[] = { 42.0 };
   static const double values_print_list[] = { 1.0, 2.0, 3.0 };
@@ -200,6 +203,8 @@ namespace ggg_conformance {
   static const double values_print_string_escapes[] = { 97.0, 92.0, 98.0, 34.0, 10.0, 9.0, 65.0 };
   static const double values_print_backtick_string[] = { 97.0, 59.0, 98.0 };
   static const double values_print_zero_then_argument[] = { 0.0, -1.0, 0.0, 1.0, 2.0 };
+  static const double values_print_stray_text[] = { 1.0, 3.0 };
+  static const double values_print_stray_symbol[] = { 7.0, 2.0 };
   static const double values_d1_self_description[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_d5_enum_catalog[] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 17.0, -40.0, -41.0, -42.0, -45.0, -50.0, -51.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 0.0, 1.0, -20.0, -21.0, 0.0, 1.0, 2.0, 3.0, 0.0, 1.0, -60.0 };
   static const double values_range_incl[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
@@ -233,6 +238,7 @@ namespace ggg_conformance {
   static const double values_range_hexlist_then_bound[] = { 10.0, 5.0 };
   static const double values_range_count_of_one[] = { 3.0 };
   static const double values_range_symbol_less_than[] = { 0.0, 1.0, 2.0 };
+  static const double values_range_count_ends_on_end[] = { 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 4.0 };
   static const double values_ref_bare[] = { 10.0, 20.0, 30.0 };
   static const double values_ref_two[] = { 10.0, 20.0, 30.0, 10.0, 20.0, 30.0 };
   static const double values_ref_subscript[] = { 20.0 };
@@ -314,6 +320,7 @@ namespace ggg_conformance {
   static const double values_watch_regions[] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0 };
   static const double values_watch_merge[] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 3.0, 4.0, 5.0 };
   static const double values_watch_reshape[] = { 10.0, 20.0, 30.0, 10.0, 20.0, 30.0, 0.0 };
+  static const double values_watch_reshape_drops_axis[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 1.0, 2.0, 3.0 };
   static const double values_watch_window[] = { 20.0, 2.0, 1.0, 3.0 };
   static const double values_watch_2d[] = { 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 7.0, 8.0 };
   static const double values_watch_window_box[] = { 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 2.0, 4.0, 6.0, 1.0, 3.0, 5.0 };
@@ -550,6 +557,9 @@ namespace ggg_conformance {
     { "init_shrinks_axis_to_one", "G30 L\"new\" S2,3 V1:6\nG30 L\"new\" S2,1\nG10 R\"new\"\n", "OK", 4u, values_init_shrinks_axis_to_one, 2, nullptr, false, nullptr, 0 },
     { "init_merged_size_limit", "G30 S60000,60000\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "read_encoding_does_not_stick", "G30 L\"new\" V1,2\nG10 R\"new\" S0 E\"0H\"\nG10 R\"new\"\n", "OK", 4u, values_read_encoding_does_not_stick, 2, nullptr, false, nullptr, 0 },
+    { "matrix_read_uint8", "G30 L\"w\" S4 T\"Uint8\" V0,1,5,200\nG10 R\"w\"\n", "OK", 4u, values_matrix_read_uint8, 4, "OK\nG20 R14 P0 V0G000105c8\nOK", false, nullptr, 0 },
+    { "matrix_read_signed", "G30 L\"w\" S4 T\"Int8\" V-5,0,1,100\nG10 R\"w\"\nG30 L\"w\" T\"Norm8\" V-1,0,1,0\nG10 R\"w\"\n", "OK", 4u, values_matrix_read_signed, 8, "OK\nG20 R14 P0 V-5,0,1,100\nOK\nOK\nG20 R14 P0 V-1,0,1,0\nOK", false, nullptr, 0 },
+    { "matrix_storage_keeps_step", "G30 L\"w\" S2 T\"Norm8\" V0.496063,0.0393701\nP10 V$w\n", "OK", 5u, values_matrix_storage_keeps_step, 2, nullptr, false, nullptr, 0 },
     { "print_single", "P10 V42\n", "OK", 1u, values_print_single, 1, nullptr, false, nullptr, 0 },
     { "print_request_id", "P10 V42 O7\n", "OK", 1u, values_print_request_id, 1, "V42\nO7", false, nullptr, 0 },
     { "print_list", "P10 V1,2,3\n", "OK", 1u, values_print_list, 3, nullptr, false, nullptr, 0 },
@@ -581,6 +591,8 @@ namespace ggg_conformance {
     { "print_backtick_string", "P10 V`a;b\n", "OK", 1u, values_print_backtick_string, 3, nullptr, false, nullptr, 0 },
     { "print_fractional_command", "P10.7 V1\n", "OZ", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "print_zero_then_argument", "P10 V0-1\nP10 V0K\nP10 X0V2\n", "OK", 1u, values_print_zero_then_argument, 5, nullptr, false, nullptr, 0 },
+    { "print_stray_text", "P10 V1, 2 V3\n", "OK", 1u, values_print_stray_text, 2, nullptr, false, nullptr, 0 },
+    { "print_stray_symbol", "P10 V7 π V2\n", "OK", 1u, values_print_stray_symbol, 2, nullptr, false, nullptr, 0 },
     { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 47, nullptr, false, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -618,6 +630,7 @@ namespace ggg_conformance {
     { "range_negative_end", "P10 V1:-2\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
     { "range_count_of_one", "P10 V3:5/1\n", "OK", 1u, values_range_count_of_one, 1, nullptr, true, nullptr, 0 },
     { "range_symbol_less_than", "P10 V0<3\n", "OK", 1u, values_range_symbol_less_than, 3, nullptr, false, nullptr, 0 },
+    { "range_count_ends_on_end", "G30 L\"w\" V3,4\nP10 V$w[0:1/50]\n", "OK", 5u, values_range_count_ends_on_end, 50, nullptr, false, nullptr, 0 },
     { "ref_bare", "P10 V$r\n", "OK", 1u, values_ref_bare, 3, nullptr, false, nullptr, 0 },
     { "ref_two", "P10 V$r V$r\n", "OK", 1u, values_ref_two, 6, "V10,20,30 V10,20,30\nOK", false, nullptr, 0 },
     { "ref_unknown", "P10 V$x\n", "OK", 1u, nullptr, 0, nullptr, false, nullptr, 0 },
@@ -705,6 +718,7 @@ namespace ggg_conformance {
     { "watch_regions", "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P5 V2,3\nG20 R\"w\" P1 V1\nG25 R\"w\"\n", "OK", 4u, values_watch_regions, 11, "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nG20 R14 P1 V1\nG20 R14 P5 V2,3\nOK", false, nullptr, 0 },
     { "watch_merge", "G30 L\"w\" S8\nG25 R\"w\"\nG20 R\"w\" P1 V1,2\nG20 R\"w\" P2 V3,4\nG20 R\"w\" P4 V5\nG25 R\"w\"\n", "OK", 4u, values_watch_merge, 12, "OK\nG30 R14 L\"w\" S8 T\"Array\"\nG20 R14 P0 V0,0,0,0,0,0,0,0\nOK\nOK\nOK\nOK\nG20 R14 P1 V1,3,4,5\nOK", false, nullptr, 0 },
     { "watch_reshape", "G25 R\"r\"\nG30 R\"r\" S4\nG25 R\"r\"\n", "OK", 4u, values_watch_reshape, 7, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG30 R0 L\"r\" S4 T\"Array\"\nG20 R0 P0 V10,20,30,0\nOK", false, nullptr, 0 },
+    { "watch_reshape_drops_axis", "G30 L\"w\" S3,3 V1:9\nG25 R\"w\"\nG30 R\"w\" S3,1\nG25 R\"w\"\n", "OK", 4u, values_watch_reshape_drops_axis, 12, "OK\nG30 R14 L\"w\" S3,3 T\"Array\"\nG20 R14 P0 V1,2,3,4,5,6,7,8,9\nOK\nOK\nG30 R14 L\"w\" S3,1 T\"Array\"\nG20 R14 P0 V1,2,3\nOK", false, nullptr, 0 },
     { "watch_window", "G25 R\"r\" P1 S1\nG20 R\"r\" P0 V1,2,3\nG25 R\"r\" P1 S1\nG25 R\"r\"\n", "OK", 4u, values_watch_window, 4, "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P1 V20\nOK\nOK\nG20 R0 P1 V2\nOK\nG20 R0 P0 V1\nG20 R0 P2 V3\nOK", false, nullptr, 0 },
     { "watch_2d", "G25 R\"m\"\nG20 R\"m\" P1 V7,8\nG25 R\"m\"\n", "OK", 4u, values_watch_2d, 8, "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V7\nG20 R1 P1,1 V8\nOK", false, nullptr, 0 },
     { "watch_window_box", "G25 R\"m\"\nG20 R\"m\" V1,2,3,4,5,6\nG25 R\"m\" P1 S1\nG25 R\"m\"\n", "OK", 4u, values_watch_window_box, 12, "G30 R1 L\"m\" S2,3 T\"Array\"\nG20 R1 P0 V10,11,12,13,14,15\nOK\nOK\nG20 R1 P1 V2\nG20 R1 P1,1 V4\nG20 R1 P1,2 V6\nOK\nG20 R1 P0 V1\nG20 R1 P0,1 V3\nG20 R1 P0,2 V5\nOK", false, nullptr, 0 },

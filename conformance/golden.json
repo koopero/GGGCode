@@ -4762,6 +4762,77 @@
     "expected": "OK\nOK\nG20 R14 P0 V1,2\nOK"
   },
   {
+    "name": "matrix_read_uint8",
+    "description": "A read answers in an encoding that holds every value of the storage: 0G for Uint8.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "read",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S4 T\"Uint8\" V0,1,5,200\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      5,
+      200
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V0G000105c8\nOK"
+  },
+  {
+    "name": "matrix_read_signed",
+    "description": "The signed storages read out as decimals, so negatives survive.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "read",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S4 T\"Int8\" V-5,0,1,100\nG10 R\"w\"\nG30 L\"w\" T\"Norm8\" V-1,0,1,0\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      -5,
+      0,
+      1,
+      100,
+      -1,
+      0,
+      1,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V-5,0,1,100\nOK\nOK\nG20 R14 P0 V-1,0,1,0\nOK"
+  },
+  {
+    "name": "matrix_storage_keeps_step",
+    "description": "A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2 T\"Norm8\" V0.496063,0.0393701\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.496063,
+      0.0393701
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV0.49606299212598426,0.03937007874015748\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [
@@ -5391,6 +5462,45 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V0,-1\nOK\nV0,1\nOK\nX0 V2\nOK"
+  },
+  {
+    "name": "print_stray_text",
+    "description": "Text that starts no argument is passed over up to the next letter; the arguments after it still count.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1, 2 V3",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1 V3\nOK"
+  },
+  {
+    "name": "print_stray_symbol",
+    "description": "A symbol after a space is stray text too, not one more value for the argument before it.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "unicode"
+    ],
+    "program": "P10 V7 π V2",
+    "status": "OK",
+    "values": [
+      7,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V7 V2\nOK"
   },
   {
     "name": "d1_self_description",
@@ -6247,6 +6357,75 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V0,1,2\nOK"
+  },
+  {
+    "name": "range_count_ends_on_end",
+    "description": "A counted range ends exactly on its end, so as an index it names that cell.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "ranges",
+      "references"
+    ],
+    "program": "G30 L\"w\" V3,4\nP10 V$w[0:1/50]",
+    "status": "OK",
+    "values": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4\nOK"
   },
   {
     "name": "ref_bare",
@@ -8016,6 +8195,36 @@
     "exact": true,
     "requiresFloat": false,
     "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG30 R0 L\"r\" S4 T\"Array\"\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "watch_reshape_drops_axis",
+    "description": "A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G30 L\"w\" S3,3 V1:9\nG25 R\"w\"\nG30 R\"w\" S3,1\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R14 L\"w\" S3,3 T\"Array\"\nG20 R14 P0 V1,2,3,4,5,6,7,8,9\nOK\nOK\nG30 R14 L\"w\" S3,1 T\"Array\"\nG20 R14 P0 V1,2,3\nOK"
   },
   {
     "name": "watch_window",

@@ -39,6 +39,7 @@ namespace ggg {
     bool watched = false;
     Regions dirty;
     String watchSpec;
+    size_t watchRank = 0;            // axes that header had
 
     void markDirty( Index index ) { RegionsAdd( dirty, Region{ index, index + 1 } ); }
 

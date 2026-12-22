@@ -31,7 +31,7 @@ is its denser encodings.
 P10 Vπ            ; -> 3.141592653589793
 ```
 → [unitary_pi](cases.md#unitary_pi). Also `K`=1, `Z`=0, `N`=−1, `τ`, `φ`, `γ`,
-and `∞`. The letter `e` belongs to scientific notation and is not a constant.
+`∞` (infinity) and `∅` (not a number). The letter `e` belongs to scientific notation and is not a constant.
 
 **Hex** comes in a family. Beyond the plain integer `0X1F`, the *normalized* forms map hex
 digits onto the 0..1 range — ideal for pixel/colour data:

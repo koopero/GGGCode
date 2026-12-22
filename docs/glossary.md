@@ -164,7 +164,8 @@ Named single-token constants are:
 | `τ` | two pi |
 | `φ` | golden ratio |
 | `γ` | Euler–Mascheroni constant |
-| `∞` | infinity |
+| `∞` | infinity; also how it prints |
+| `∅` | not a number (0/0); also how it prints. A range with one in it is a single `∅`. A fixed-point build has no NaN and reads 0. |
 
 ASCII constants are case-insensitive. A leading sign negates a constant.
 The letter `e` is reserved for decimal exponents and is not Euler's number.

@@ -72,9 +72,14 @@ export default function ParseLine( str:string, options:ParseOptions = {} ) : [ T
       args.push( token )
       col += str.length - tokenRemain.length 
       str = tokenRemain
-    } else {
-      break
+      continue
     }
+    // Text that starts no argument ("V1, 2 R3") is passed over up to the next
+    // letter or space, not the rest of the line with it. A line that starts with one is no command at all.
+    const stray = args.length && /^\s*[^a-z\s]+/i.exec( str )
+    if ( !stray ) break
+    col += stray[0].length
+    str = str.substring( stray[0].length )
   }
 
   if ( args.length ) {

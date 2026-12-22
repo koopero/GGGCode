@@ -32,11 +32,13 @@ function words( line:string ):string[] {
   return out
 }
 
-const numberWord = /^([A-Z])((?:[-+.0-9eE,]|Infinity|NaN)+|0[GHIJX][0-9a-f]*)$/
+const numberWord = /^([A-Z])((?:[-+.0-9eE,∞∅])+|0[GHIJX][0-9a-f]*)$/
+
+export const plainNumber = ( text:string ) => text === "∅" ? NaN : Number( text.replace( "∞", "Infinity" ) )
 
 function numbersOf( text:string ):number[] {
   if ( /^0[GHIJX]/.test( text ) ) return ParseData( text )[0] as number[]
-  return text.split( "," ).map( Number )
+  return text.split( "," ).map( plainNumber )
 }
 
 // C++ prints 6 significant digits; hex-list output is quantised by up to one step.
@@ -102,11 +104,10 @@ export function inspect( name:string, r:Result ):Finding[] {
 // describe each engine's own metadata.
 export const comparable = ( program:string ) => !/(^|\n)\s*D/i.test( program )
 
-// Every line is a command word, then arguments that start with a letter. The
-// engines also differ on lines that are no command at all; that is one known
+// Every line starts with a command word. The engines also differ on lines that are no command at all; that is one known
 // finding, and left in it swamps the rest (see --junk).
 export const tidy = ( program:string ) => program.split( "\n" ).every( line =>
-  !line.trim() || ( /^\s*[A-Z]-?\d+(\s|$)/i.test( line ) && words( line ).every( w => /^[a-z]/i.test( w ) ) ) )
+  !line.trim() || /^\s*[A-Z]-?\d+(\s|$)/i.test( line ) )
 
 // The kind of difference, without its numbers and names.
 export const symptom = ( detail:string ) => detail.replace( /^line \d+: /, "" )

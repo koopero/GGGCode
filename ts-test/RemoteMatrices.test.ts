@@ -108,6 +108,47 @@ describe( "RemoteMatrices", () => {
     expect( data( matrix ) ).toEqual( data( remote.getMatrix( "img" ) ) )
   } )
 
+  test( "a copy follows an axis that shrank to 1", async () => {
+    const { remote, local, matrices } = await setup( 'G30 L"w" S3,3 V1:9\n' )
+    const same = () => {
+      expect( local.getMatrix( "w" )!.dim ).toEqual( remote.getMatrix( "w" )!.dim )
+      expect( data( local.getMatrix( "w" ) ) ).toEqual( data( remote.getMatrix( "w" ) ) )
+    }
+    await matrices.poll( "w" )
+    await remote.run( 'G30 R"w" S3,1\n' )
+    await matrices.poll( "w" )
+    same()
+    await remote.run( 'G30 R"w" S3,3\n' )
+    await matrices.pull( "w" )
+    await remote.run( 'G30 R"w" S2,1\n' )
+    await matrices.pull( "w" )
+    same()
+    await remote.run( 'G30 R"w" S2,4\n' )
+    await matrices.push( "w" )
+    same()
+  } )
+
+  test( "every storage is copied exactly", async () => {
+    for ( const [ storage, scale, lo, hi ] of [ [ "UNorm8", 255, 0, 255 ], [ "Uint8", 1, 0, 255 ], [ "Norm8", 127, -128, 127 ],
+      [ "Int8", 1, -128, 127 ], [ "UNorm4", 16, 0, 255 ], [ "Norm4", 8, -128, 127 ], [ "Norm16", 32767, -128, 127 ] ] as const ) {
+      const { remote, matrices } = await setup( `G30 L"w" S256 T"${storage}"\n` )
+      const w = remote.getMatrix( "w" )!
+      for ( let k = lo; k <= hi; k++ ) w.data[ k - lo ] = k
+      expect( data( await matrices.pull( "w" ) ) ).toEqual( data( w ) )
+      // And from 6 digits, which is what C++ prints.
+      const text = Array.from( w.data as number[] ).map( k => Number( ( k / scale ).toPrecision( 6 ) ) ).join()
+      await remote.run( `G30 L"x" S256 T"${storage}" V${text}\n` )
+      expect( data( remote.getMatrix( "x" ) ) ).toEqual( data( w ) )
+    }
+  } )
+
+  test( "pull() of a name two buffers share copies the one R means", async () => {
+    const { remote, matrices } = await setup( 'G30 L"w" S3 V1,2,3\nG30 L"x" S2,2 V5:8\nG30 R"x" L"w"\nG30 R9 L"w"\n' )
+    const copy = await matrices.pull( "w" )
+    expect( copy.dim ).toEqual( remote.getMatrix( "w" )!.dim )
+    expect( data( copy ) ).toEqual( data( remote.getMatrix( "w" ) ) )
+  } )
+
   test( "watch() keeps a mirror in step until stopped", async () => {
     const { remote, local, matrices } = await setup( SOURCE )
     const changes: PollResult[] = []
