@@ -17,6 +17,10 @@ reports anything the docs promise can't happen:
 It needs `clang++` or another compiler with ASan and UBSan. The C++ side is
 built to `dist/fuzz/` when a header changes.
 
+CI runs a short search with fixed seeds on every pull request. On macOS 26, ASan
+from Apple clang 17 and Homebrew LLVM 20 hangs as it starts, so every C++ run
+reads as a `hang`: use Linux there.
+
 ```bash
 npm run fuzz -- --seconds 40 --jobs 4      # search, 4 processes side by side
 npm run fuzz -- --seed 7 --runs 500        # the same programs every time

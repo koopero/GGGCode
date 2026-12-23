@@ -7,6 +7,8 @@ name: CI
 #  - TS tests        Jest, including the conformance suite (ts-test/conformance.test.ts).
 #  - C++ tests       PlatformIO/Unity, including the conformance test that runs the
 #                    same corpus through the C++ machine and compares to the golden.
+#  - fuzz            random programs through both engines, the C++ one under ASan
+#                    and UBSan (fuzz/README.md).
 
 on:
   push:
@@ -59,3 +61,34 @@ jobs:
 
       - name: C++ tests (incl. conformance)
         run: npm run test:pio
+
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # Also shows that the harness works here: with a broken one no known bug
+      # would show.
+      - name: Replay known bugs
+        run: npm run fuzz:known
+
+      # The seeds are fixed, so a change is only held up by what it causes.
+      # Search with new seeds by hand.
+      - name: Compare the engines
+        run: npm run fuzz -- --seed 1 --runs 500 --jobs 4 --timeout 15000
+
+      - name: Check the laws
+        if: success() || failure()
+        run: npm run fuzz:laws -- --seed 1 --seconds 60 --lanes 2
