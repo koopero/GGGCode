@@ -85,6 +85,8 @@
 - TypeScript: `P10 E`, which wasn't documented, ignored `"0H"`, numbered the
   encodings its own way and kept the last one for later lines. The bare letters
   it took instead (`E"H"`, `E"X"`) are now unknown, which is decimal.
+- C++: a number in the `R` of `T10` to `T13` is only an index, as in TypeScript.
+  `T11 R0` ran a procedure named `"0"` rather than the first one.
 - C++: `E"8"` in `G10` and `G25` is the encoding with index 8, as in TypeScript.
 - C++: each `V` of a `G20` starts again from `P`, as in TypeScript, so
   `G20 P0 V1 P2 V5` writes cells 0 and 2.

@@ -2356,6 +2356,29 @@
     "expected": "T-10 R0 S1\nT-13 P0 V`P10 V3\nOK"
   },
   {
+    "name": "proc_index_or_name",
+    "description": "R0 is the first procedure, even when another is named \"0\". R\"0\" is the one with that name.",
+    "needs": [
+      "gggtx",
+      "gggpx"
+    ],
+    "tags": [
+      "flow",
+      "procedures"
+    ],
+    "program": "T10 L\"q\"\nP10 V1\nT0\nT10 L\"0\"\nP10 V2\nT0\nT11 R0\nT11 R\"0\"\nT10 R0\nP10 V3\nT0\nT11 R\"q\"\nT11 R1",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK\nV2\nOK\nV3\nOK\nV2\nOK"
+  },
+  {
     "name": "proc_read_list",
     "description": "T13 with no R lists every procedure as a T-10 header alone.",
     "needs": [

@@ -139,6 +139,26 @@ namespace ggg {
   };
   using ConditionalCaptureFrame = ConditionalCaptureFrameT<>;
 
+  // The procedure an R selects. A number is only ever an index and a string is a
+  // name first, so R0 is the first procedure even when another is named "0".
+  struct ProcedureRef {
+    String name;
+    Index index = -1;
+
+    void select( const String &value ) { name = value; index = -1; }
+    template <typename N>
+    void select( N value ) {
+      name.clear();
+      index = value == value ? toInteger<Index>( value ) : -1;   // NaN names nothing
+    }
+    void clear() { String().swap( name ); index = -1; }
+
+    template <class T>
+    TProcedure * find( MachineT<T> * machine ) const {
+      return name.empty() ? machine->procedures->getByIndex( index ) : machine->resolveProcedure( name );
+    }
+  };
+
   // T10: define a procedure; opens a capture frame.
   template <class T = DefaultTraits>
   class ProcedureInitT : public CommandTypeT<T> {
@@ -149,7 +169,8 @@ namespace ggg {
     using Base::describe; using Base::addArg;
     using Number = typename T::Number;
 
-    String procRef, procName;
+    ProcedureRef procRef;
+    String procName;
     ProcedureInitT() {
       name = FlowProcedureInit;
       describe( "Define a procedure; capture following lines until T0" );
@@ -157,19 +178,19 @@ namespace ggg {
         ArgumentKind::Reference, (Int) EnumGroupIndex::ProcedureRegister );
       addArg( GGG::Alias, "name to give the procedure", "", ArgumentKind::String );
     }
-    void hookDone() override { freeAll( procRef, procName ); }
+    void hookDone() override { procRef.clear(); freeAll( procName ); }
     void hookCommand() override { procRef.clear(); procName.clear(); }
     void hookString() override {
-      if ( code == GGG::Register ) procRef = string;      // R selects
+      if ( code == GGG::Register ) procRef.select( string );      // R selects
       else if ( code == GGG::Alias ) procName = string;   // L only names
     }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
+      if ( code == GGG::Register ) procRef.select( number );
     }
     void hookFinish() override {
       // Select with R if given, else by the name being assigned, so a bare
       // T10 L"p" still redefines "p" in place rather than stacking duplicates.
-      TProcedure * reg = machine->resolveProcedure( procRef );
+      TProcedure * reg = procRef.find( machine );
       if ( !reg ) reg = machine->getProcedure( procName, true );
       if ( !reg ) {
         refuse();
@@ -474,7 +495,7 @@ namespace ggg {
     using Base::describe; using Base::addArg;
     using Number = typename T::Number;
 
-    String procRef;
+    ProcedureRef procRef;
     Number interval;
     long count;
     AsyncExportT() {
@@ -485,11 +506,11 @@ namespace ggg {
       addArg( GGG::Size, "interval in milliseconds", "", ArgumentKind::Number );
       addArg( GGG::Repeat, "run count; omit for unbounded, 0 cancels", "", ArgumentKind::Number );
     }
-    void hookDone() override { freeAll( procRef ); }
+    void hookDone() override { procRef.clear(); }
     void hookCommand() override { procRef.clear(); interval = 0; count = -1; }
-    void hookString() override { if ( code == GGG::Register ) procRef = string; }
+    void hookString() override { if ( code == GGG::Register ) procRef.select( string ); }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
+      if ( code == GGG::Register ) procRef.select( number );
       else if ( code == GGG::Size ) interval = number;
       else if ( code == GGG::Repeat ) {
         // Rounded up, as TS counts a fraction down; nothing or less cancels.
@@ -501,7 +522,7 @@ namespace ggg {
       }
     }
     void hookFinish() override {
-      TProcedure * body = machine->resolveProcedure( procRef );
+      TProcedure * body = procRef.find( machine );
       if ( !body ) { machine->outputFail( (Int) GGGFail::ProcedureNotFound ); return; }
       // Key the schedule on the register's own identity, so cancel/reschedule
       // agree regardless of whether R addressed it by index or by name.
@@ -523,21 +544,21 @@ namespace ggg {
     using Base::describe; using Base::addArg;
     using Number = typename T::Number;
 
-    String procRef;
+    ProcedureRef procRef;
     ProcedureRunT() {
       name = "T11";
       describe( "Run a procedure" );
       addArg( GGG::Register, "procedure to run (index or name)", "",
         ArgumentKind::Reference, (Int) EnumGroupIndex::ProcedureRegister );
     }
-    void hookDone() override { freeAll( procRef ); }
+    void hookDone() override { procRef.clear(); }
     void hookCommand() override { procRef.clear(); }
-    void hookString() override { if ( code == GGG::Register ) procRef = string; }
+    void hookString() override { if ( code == GGG::Register ) procRef.select( string ); }
     void hookNumber() override {
-      if ( code == GGG::Register ) procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String();
+      if ( code == GGG::Register ) procRef.select( number );
     }
     void hookFinish() override {
-      TProcedure * reg = machine->resolveProcedure( procRef );
+      TProcedure * reg = procRef.find( machine );
       if ( reg ) machine->enqueueLines( reg->lines );
       else machine->outputFail( (Int) GGGFail::ProcedureNotFound );
     }
@@ -573,7 +594,7 @@ namespace ggg {
     using Base::string;  using Base::name;
     using Base::describe; using Base::addArg;
 
-    String procRef;
+    ProcedureRef procRef;
     bool hasRef = false;
     ProcedureReadT() {
       name = FlowProcedureRead;
@@ -601,11 +622,11 @@ namespace ggg {
       this->addRecord( line );
       #endif
     }
-    void hookDone() override { freeAll( procRef ); }
+    void hookDone() override { procRef.clear(); }
     void hookCommand() override { procRef.clear(); hasRef = false; }
-    void hookString() override { if ( code == GGG::Register ) { procRef = string; hasRef = true; } }
+    void hookString() override { if ( code == GGG::Register ) { procRef.select( string ); hasRef = true; } }
     void hookNumber() override {
-      if ( code == GGG::Register ) { procRef = number == number ? std::to_string( toInteger<long>( number ) ) : String(); hasRef = true; }
+      if ( code == GGG::Register ) { procRef.select( number ); hasRef = true; }
     }
     void hookFinish() override {
       MachineT<T> * m = machine;
@@ -619,7 +640,7 @@ namespace ggg {
         m->outputOK();
         return;
       }
-      TProcedure * reg = m->resolveProcedure( procRef );
+      TProcedure * reg = procRef.find( m );
       if ( !reg ) { m->outputFail( (Int) GGGFail::ProcedureNotFound ); return; }
       m->output( procedureHeaderLine( reg ) );
       m->output( (Char) End );

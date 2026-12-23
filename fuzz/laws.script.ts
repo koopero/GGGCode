@@ -133,6 +133,8 @@ const LAWS:Record<string, Law> = {
       if ( list.split( "[" ).length !== list.split( "]" ).length || list.split( "\"" ).length % 2 === 0 ) return
       const direct = await run( engine, [ ...PROLOGUE, MARK, `P10 V${list}` ] )
       if ( failed( direct ) ) return
+      // So can what follows a letter: 1.50X1F is 1.50, then X1F.
+      if ( data( after( direct ) ).some( l => !/^V\S*$/.test( l ) ) ) return
       const want = data( after( direct ) ).flatMap( numbers )
       if ( !want.length || want.length > 400 ) return
       for ( const [ name, make ] of Object.entries( consumers ) ) {

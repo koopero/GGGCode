@@ -85,6 +85,7 @@ namespace ggg_conformance {
   static const double values_jump_in_iteration_pass[] = { 1.0, 2.0 };
   static const double values_jump_skips_nested_label[] = { 2.0 };
   static const double values_proc_run_quoted_semicolon[] = { 97.0, 59.0, 98.0 };
+  static const double values_proc_index_or_name[] = { 1.0, 2.0, 3.0, 2.0 };
   static const double values_flow_comment_runs_once[] = { 7.0 };
   static const double values_hex_1f[] = { 31.0 };
   static const double values_hex_ff[] = { 255.0 };
@@ -461,6 +462,7 @@ namespace ggg_conformance {
     { "proc_run_quoted_semicolon", "T10 L\"say\"\nP10 V\"a;b\" ; greet\nT0\nT11 R\"say\"\n", "OK", 3u, values_proc_run_quoted_semicolon, 3, nullptr, false, nullptr, 0 },
     { "proc_read_nested", "T10 L\"outer\"\nT9 A1\nT10 L\"inner\"\nP10 V2\nT0\nT0\nT0\nT13 R\"outer\"\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"outer\" S5\nT-13 P0 V`T9 A1\nT-13 P1 V`T10 L\"inner\"\nT-13 P2 V`P10 V2\nT-13 P3 V`T0\nT-13 P4 V`T0\nOK", false, nullptr, 0 },
     { "proc_read_by_index", "T10\nP10 V3\nT0\nT13 R0\n", "OK", 3u, nullptr, 0, "T-10 R0 S1\nT-13 P0 V`P10 V3\nOK", false, nullptr, 0 },
+    { "proc_index_or_name", "T10 L\"q\"\nP10 V1\nT0\nT10 L\"0\"\nP10 V2\nT0\nT11 R0\nT11 R\"0\"\nT10 R0\nP10 V3\nT0\nT11 R\"q\"\nT11 R1\n", "OK", 3u, values_proc_index_or_name, 4, nullptr, false, nullptr, 0 },
     { "proc_read_list", "T10 L\"a\"\nP10 V1\nT0\nT10\nT0\nT13\n", "OK", 3u, nullptr, 0, "T-10 R0 L\"a\" S1\nT-10 R1 S0\nOK", false, nullptr, 0 },
     { "proc_read_none", "T13\n", "OK", 2u, nullptr, 0, "OK", false, nullptr, 0 },
     { "proc_read_unknown", "T13 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0 },

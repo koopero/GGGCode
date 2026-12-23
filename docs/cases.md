@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-405 cases across 51 tags.
+406 cases across 51 tags.
 
 ## Tags
 
@@ -24,7 +24,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [enum](#enum) (4)
 - [failure](#failure) (33)
 - [flip](#flip) (3)
-- [flow](#flow) (52)
+- [flow](#flow) (53)
 - [hex](#hex) (29)
 - [init](#init) (16)
 - [irrational](#irrational) (3)
@@ -40,7 +40,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [offset](#offset) (22)
 - [operator](#operator) (20)
 - [print](#print) (10)
-- [procedures](#procedures) (17)
+- [procedures](#procedures) (18)
 - [protocol](#protocol) (6)
 - [ranges](#ranges) (49)
 - [read](#read) (3)
@@ -2974,6 +2974,29 @@ T13 R0
 - values: `[]`
 - needs: `gggpx`, `gggtx`
 - byte-exact (formatting is part of the contract)
+
+### proc_index_or_name
+
+R0 is the first procedure, even when another is named "0". R"0" is the one with that name.
+
+```
+T10 L"q"
+P10 V1
+T0
+T10 L"0"
+P10 V2
+T0
+T11 R0
+T11 R"0"
+T10 R0
+P10 V3
+T0
+T11 R"q"
+T11 R1
+```
+
+- values: `[1,2,3,2]`
+- needs: `gggtx`, `gggpx`
 
 ### proc_read_list
 
@@ -7098,6 +7121,29 @@ T13 R0
 - values: `[]`
 - needs: `gggpx`, `gggtx`
 - byte-exact (formatting is part of the contract)
+
+### proc_index_or_name
+
+R0 is the first procedure, even when another is named "0". R"0" is the one with that name.
+
+```
+T10 L"q"
+P10 V1
+T0
+T10 L"0"
+P10 V2
+T0
+T11 R0
+T11 R"0"
+T10 R0
+P10 V3
+T0
+T11 R"q"
+T11 R1
+```
+
+- values: `[1,2,3,2]`
+- needs: `gggtx`, `gggpx`
 
 ### proc_read_list
 
