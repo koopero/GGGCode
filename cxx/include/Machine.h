@@ -179,8 +179,13 @@ namespace ggg {
     MachineT( const MachineT & ) = delete;
     MachineT & operator=( const MachineT & ) = delete;
 
-    // Frees what programs made. The host's matrices and commands stay the host's.
-    virtual ~MachineT() { clearProgram(); }
+    // Frees what programs made. The host's matrices and commands stay the
+    // host's, and may be gone already, so nothing here may look at them: only
+    // reset() puts a host's matrices back as they were.
+    virtual ~MachineT() {
+      clearWork();
+      for ( MatrixBaseT<T> * m : made ) { m->release(); delete m; }
+    }
 
     // --- Reset ------------------------------------------------------------
     //
@@ -231,6 +236,8 @@ namespace ggg {
     int busy = 0;                    // calls to parse() or poll() under way
     uint32_t resets = 0;
     bool workReported = false;
+    // The matrices in `registers` that programs made.
+    std::vector<MatrixBaseT<T>*> made;
 
     // A line of the host's, or a poll, starts with its whole allowance.
     void renewWork() {
@@ -251,7 +258,8 @@ namespace ggg {
       resetLine();
     }
 
-    void clearProgram() {
+    // Drop open blocks, queued and scheduled work, and procedures.
+    void clearWork() {
       #if GGGTX_ENABLE
       clearFrames();
       freeAll( pending, frames, schedule );
@@ -260,10 +268,16 @@ namespace ggg {
       procedures->removeIf( []( TProcedure * ) { return true; }, []( TProcedure * p ) { delete p; } );
       #endif
       queueCharge.clear();
+      lineCharge.clear();
+    }
+
+    void clearProgram() {
+      clearWork();
       // Program-made buffers go first, so there is room to give the host's
       // matrices their shapes back.
       registers->removeIf( []( MatrixBaseT<T> * m ) { return m->machineCreated; },
         []( MatrixBaseT<T> * m ) { m->release(); delete m; } );
+      made.clear();
       bool renamed = false;
       for ( Index i = 0; i < registers->count(); i++ ) {
         MatrixBaseT<T> * m = registers->getByIndex( i );
@@ -281,7 +295,6 @@ namespace ggg {
         m->charge.clear();
       }
       if ( renamed ) registers->removeIf( []( MatrixBaseT<T> * ) { return false; }, []( MatrixBaseT<T> * ) {} );
-      lineCharge.clear();
     }
 
     // Marks parse() and poll() as running, and does a reset asked for meanwhile
@@ -1995,6 +2008,15 @@ namespace ggg {
     // addRegister() in buffer-index order makes getRegister(R) == that buffer.
     void addRegister( MatrixBaseT<T> * matrix ) {
       registers->append( matrix );
+      if ( matrix->machineCreated ) made.push_back( matrix );
+    }
+
+    // Put `matrix` in place of `old`, both program-made, and delete `old`.
+    void replaceMade( MatrixBaseT<T> * old, MatrixBaseT<T> * matrix ) {
+      registers->replace( old->index, matrix );
+      std::replace( made.begin(), made.end(), old, matrix );
+      old->release();
+      delete old;
     }
 
     MatrixBaseT<T> * getRegister( Index index ) {

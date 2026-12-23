@@ -797,8 +797,7 @@ namespace ggg {
           m->name = reg->name;
           m->watchRank = reg->watchRank;
           m->charge.swap( reserved );
-          MatrixBaseT<T> * old = registers->replace( reg->index, m );
-          if ( old ) { old->release(); delete old; }
+          machine->replaceMade( reg, m );
           reg = m;
         }
       }

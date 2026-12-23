@@ -22,7 +22,8 @@
   example at a deadline. A custom command that loops calls `machine.work()`.
 - `maxAxes` (8) is enforced, in both engines, and C++ has `maxLineLength`
   (65536 characters).
-- Destroying a C++ machine frees what its programs made.
+- Destroying a C++ machine frees what its programs made. It never looks at the
+  host's matrices, so a host may delete them before the machine or after it.
 - `T13` reads a procedure back, in both engines. `T13 R"p"` answers with a
   `T-10` header (index, name, line count), then one `T-13` record per stored
   body line, the line as data in a backtick string: `T-13 P0 V\`P10 V1`. Unlike

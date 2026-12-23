@@ -140,7 +140,9 @@ machine.limits.maxWork = 100000;
 ```
 
 `machine.reset()` drops everything programs made. Destroying a machine frees it too, but
-not the matrices and commands a host added. See
+not the matrices and commands a host added. A host may delete its matrices before the
+machine or after it. They keep the names and shapes programs gave them, so call `reset()`
+first to get the original ones back. See
 [Memory limits and reset](runtime.md#memory-limits-and-reset).
 
 A command that keeps its values until the line ends should set `keeps` (bytes per value) in

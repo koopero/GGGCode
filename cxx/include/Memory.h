@@ -3,6 +3,7 @@
 #include "./ggg/Limits.h"
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 //
 // What a program may keep in memory (limits.maxMemory and the per-pool limits).
@@ -40,8 +41,18 @@ namespace ggg {
   }
 
   class MemoryBudget {
+    friend class MemoryCharge;
+    struct Pools { size_t used[ MemoryPoolCount ] = {}; };
+
     const MachineLimits &limits;
-    size_t pools[ MemoryPoolCount ] = {};
+    // Shared with every charge: a host's matrix that a program resized may be
+    // deleted after the machine, and gives its memory back then.
+    std::shared_ptr<Pools> pools = std::make_shared<Pools>();
+
+    static void release( Pools &from, MemoryPool pool, size_t bytes ) {
+      size_t &used = from.used[ (int) pool ];
+      used = bytes < used ? used - bytes : 0;
+    }
 
     // A limit of 0 (or less) is no limit.
     static bool fits( size_t used, size_t more, Index limit ) {
@@ -53,10 +64,10 @@ namespace ggg {
     MemoryBudget( const MemoryBudget & ) = delete;
     MemoryBudget & operator=( const MemoryBudget & ) = delete;
 
-    size_t used( MemoryPool pool ) const { return pools[ (int) pool ]; }
+    size_t used( MemoryPool pool ) const { return pools->used[ (int) pool ]; }
     size_t used() const {
       size_t total = 0;
-      for ( size_t bytes : pools ) total += bytes;
+      for ( size_t bytes : pools->used ) total += bytes;
       return total;
     }
 
@@ -77,19 +88,16 @@ namespace ggg {
     // either has too little left. Every success needs a matching release().
     bool reserve( MemoryPool pool, size_t bytes ) {
       if ( !fits( pool, bytes ) ) return false;
-      pools[ (int) pool ] += bytes;
+      pools->used[ (int) pool ] += bytes;
       return true;
     }
 
-    void release( MemoryPool pool, size_t bytes ) {
-      size_t &used = pools[ (int) pool ];
-      used = bytes < used ? used - bytes : 0;
-    }
+    void release( MemoryPool pool, size_t bytes ) { release( *pools, pool, bytes ); }
   };
 
   // Reserved memory that is given back when its owner goes away.
   class MemoryCharge {
-    MemoryBudget *budget = nullptr;
+    std::shared_ptr<MemoryBudget::Pools> pools;
     MemoryPool pool = MemoryPool::Work;
     size_t bytes = 0;
 
@@ -104,22 +112,22 @@ namespace ggg {
 
     // Reserve `more` on top of what is held. False when it doesn't fit.
     bool add( MemoryBudget &from, MemoryPool _pool, size_t more ) {
-      if ( budget && ( budget != &from || pool != _pool ) ) return false;
+      if ( pools && ( pools != from.pools || pool != _pool ) ) return false;
       if ( !from.reserve( _pool, more ) ) return false;
-      budget = &from;
+      pools = from.pools;
       pool = _pool;
       bytes += more;
       return true;
     }
 
     void clear() {
-      if ( budget ) budget->release( pool, bytes );
-      budget = nullptr;
+      if ( pools ) MemoryBudget::release( *pools, pool, bytes );
+      pools.reset();
       bytes = 0;
     }
 
     void swap( MemoryCharge &other ) {
-      std::swap( budget, other.budget );
+      pools.swap( other.pools );
       std::swap( pool, other.pool );
       std::swap( bytes, other.bytes );
     }

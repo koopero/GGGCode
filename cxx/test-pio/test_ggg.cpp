@@ -744,6 +744,50 @@ void test_memory_and_reset() {
   TEST_ASSERT_TRUE( s.writes < 12 );
 }
 
+// A host may delete its matrices before the machine or after it. Without a
+// memory checker a stray read goes unseen, so the first pass keeps the matrix but
+// marks it as program-made: a destructor that looks at it would release it.
+void test_matrix_lifetime() {
+  using Host = ggg::Matrix<float,false,ggg::FloatTraits>;
+  struct Counted : public Host {
+    int &released;
+    Counted( int &count ) : Host( {4} ), released( count ) {}
+    void release() override { released++; Host::release(); }
+  };
+  // Programs that rename and resize a host's matrix, watch it, and make, replace
+  // and iterate over buffers of their own.
+  const char *program = "G30 R\"host\" S2,3 L\"new\"\nG25 R\"new\"\n"
+    "G30 L\"a\" S4 V1,2\nG30 R\"a\" T\"UNorm8\"\nT9 V1,2 R\"it\"\nP10 V$it\nT0\nT10 L\"open\"\n";
+  int released = 0;
+  for ( bool marked : { true, false } ) {
+    auto *m = new MatrixCmdMachine();
+    ggg::addConfiguredCommands<ggg::FloatTraits>( m );
+    auto *host = new Counted( released );
+    host->allocate();
+    host->name = "host";
+    m->addRegister( host );
+    m->run( program );
+    TEST_ASSERT_NULL( strstr( m->out.c_str(), "F" ) );
+    TEST_ASSERT_EQUAL_INT( 6, (int) host->size );
+    TEST_ASSERT_EQUAL_INT( 3, (int) m->registers->count() );
+    host->machineCreated = marked;
+    delete m;
+    TEST_ASSERT_EQUAL_INT( 0, released );
+    delete host;                         // gives its memory back to no machine
+  }
+
+  // Really gone, for a run under a memory checker.
+  auto *m = new MatrixCmdMachine();
+  ggg::addConfiguredCommands<ggg::FloatTraits>( m );
+  auto *host = new Host( {4} );
+  host->allocate();
+  host->name = "host";
+  m->addRegister( host );
+  m->run( program );
+  delete host;
+  delete m;
+}
+
 // limits.maxWork, shouldStop(), and a reset from the middle of a command.
 void test_work() {
   struct Host : public ggg::RuntimeT<ggg::FloatTraits> {
@@ -1563,6 +1607,7 @@ int main() {
   RUN_TEST(test_matrix_commands);
   RUN_TEST(test_matrix_locked);
   RUN_TEST(test_memory_and_reset);
+  RUN_TEST(test_matrix_lifetime);
   RUN_TEST(test_work);
   RUN_TEST(test_stored_values_survive);
   RUN_TEST(test_doc_commands);
