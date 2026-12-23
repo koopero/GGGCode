@@ -351,7 +351,7 @@ See [docs/runtime.md](docs/runtime.md) for the full hook lifecycle and execution
   stop a program at any moment. See
   [docs/runtime.md](docs/runtime.md#the-work-limit).
 - **Memory**: a host sets how many bytes a program may hold (`maxMemory`,
-  `maxMatrixMemory`, `maxProcedureMemory`), and can put a machine back to its
+  `maxMatrixMemory`, `maxProcedureMemory`, `maxStreamMemory`), and can put a machine back to its
   starting state with `reset()`. Going over fails with `OK F9; out of memory`.
   See [docs/runtime.md](docs/runtime.md#memory-limits-and-reset).
 - **Errors**: a command that fails answers with a failure status, such as

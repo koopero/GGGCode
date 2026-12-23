@@ -6,6 +6,7 @@ import PrintCommands from "../gggpx/PrintCommands"
 import { gggtxFlowCommands } from "../gggtx/gggtxCommands"
 import { GXCommands } from "../ggggx/GXCommands"
 import DocCommands from "../gggdx/DocCommands"
+import gggsxCommands from "../gggsx/gggsxCommands"
 import ParseData from "../ggg/ParseData"
 
 //
@@ -21,7 +22,19 @@ import ParseData from "../ggg/ParseData"
 
 export const EPSILON = 1e-4
 
-export type Subsystem = "gggpx" | "gggtx" | "ggggx" | "gggdx"
+export type Subsystem = "gggpx" | "gggtx" | "ggggx" | "gggdx" | "gggsx"
+
+// One host push into a gggsx source, applied just before the poll at `at`
+// (which must be one of the case's polls). `bytes` is hex ("01 02 ff",
+// whitespace ignored), decoded with the bound stream's encoding; `text` is
+// decimal text; `end` marks the source finished after any data.
+export type StreamPush = {
+  at: number
+  source: string
+  bytes?: string
+  text?: string
+  end?: boolean
+}
 
 export type Case = {
   name: string          // stable id
@@ -30,7 +43,9 @@ export type Case = {
   tags: string[]        // soft curation / feature grouping
   program: string       // the example AND the conformance input
   values: number[]      // hand-authored ground-truth data stream (tolerance-compared)
-  status: string        // control response: "OK" (default), "OZ", or "" (none)
+  status: string        // control response: "OK" (default), "OZ", or "" (none);
+                        // or, from a `statuses:` list, every response in order
+                        // joined with commas ("OK,OK,OZ,OK")
   exact: boolean        // OPT-IN byte check: also assert the generated `expected`
                         // bytes match, where formatting itself is the test
   requiresFloat: boolean // fixed backends skip this case: it requires IEEE range
@@ -40,6 +55,9 @@ export type Case = {
                         // the host, so this is the only way the corpus can drive
                         // them -- and passing time explicitly is what keeps them
                         // deterministic. Empty for every non-async case.
+  pushes: StreamPush[]  // host pushes into gggsx sources, interleaved with
+                        // polls. Every source named here is offered to the
+                        // program before it runs. Empty for most cases.
 }
 
 // Command sets keyed by subsystem requirement. `golden()` loads exactly the union
@@ -49,13 +67,14 @@ export const SUBSYSTEMS: Record<Subsystem, Commands> = {
   gggtx: gggtxFlowCommands,
   ggggx: GXCommands,
   gggdx: DocCommands,
+  gggsx: gggsxCommands,
 }
 
 // Subsystems the C++ conformance machine provides (cxx test_ggg.cpp
 // ConformanceMachine). A case compiles into conformance_cases.h iff its `needs`
 // are all satisfied here — a genuine capability gap is the only reason a case is
 // C++-excluded (replacing hand-typed `cxxSkip`).
-export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx" ]
+export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx" ]
 
 // Commands the TS reference has but the C++ port does not yet. A case whose
 // program uses one is C++-excluded until the port lands; this is a capability
@@ -120,10 +139,11 @@ function validateCase( raw: any, file: string ): Case {
     // authored without one, so drop a single trailing newline.
     program: raw.program.replace( /\n$/, "" ),
     values: raw.values.map( Number ),
-    status: raw.status ?? "OK",
+    status: statusFrom( raw, where ),
     exact: raw.exact === true,
     requiresFloat: raw.requiresFloat === true,
     polls: Array.isArray( raw.polls ) ? raw.polls.map( Number ) : [],
+    pushes: pushesFrom( raw, where ),
   }
 }
 
@@ -200,6 +220,45 @@ export function decodeOutput( text: string ): { values: number[], statuses: stri
     }
   }
   return { values, statuses }
+}
+
+function pushesFrom( raw: any, where: string ): StreamPush[] {
+  if ( raw.pushes === undefined ) return []
+  if ( !Array.isArray( raw.pushes ) ) throw new Error( `${where}: pushes must be a list` )
+  const polls = Array.isArray( raw.polls ) ? raw.polls.map( Number ) : []
+  return raw.pushes.map( ( p: any ) => {
+    const push: StreamPush = { at: Number( p.at ), source: String( p.source ) }
+    if ( !polls.includes( push.at ) ) throw new Error( `${where}: push at ${p.at} is not one of the polls` )
+    if ( p.bytes !== undefined ) {
+      const hex = String( p.bytes ).replace( /\s+/g, "" )
+      if ( !/^([0-9a-fA-F]{2})*$/.test( hex ) ) throw new Error( `${where}: push bytes must be hex pairs` )
+      push.bytes = hex
+    }
+    if ( p.text !== undefined ) push.text = String( p.text )
+    if ( p.end ) push.end = true
+    if ( push.bytes !== undefined && push.text !== undefined ) throw new Error( `${where}: a push has bytes or text, not both` )
+    return push
+  } )
+}
+
+// `status` is one response every control line must equal; `statuses` lists each
+// response in order, for a failure case that needs setup lines answering OK
+// first. Both collapse into one string: a list is joined with commas.
+function statusFrom( raw: any, where: string ): string {
+  if ( raw.statuses !== undefined ) {
+    if ( raw.status !== undefined ) throw new Error( `${where}: give status or statuses, not both` )
+    if ( !Array.isArray( raw.statuses ) || raw.statuses.length < 2 )
+      throw new Error( `${where}: statuses must list two or more responses` )
+    return raw.statuses.map( String ).join( "," )
+  }
+  return raw.status ?? "OK"
+}
+
+// Whether decoded control responses satisfy a case's status (see statusFrom).
+export function statusMatches( status: string, statuses: string[] ): boolean {
+  if ( status === "" ) return statuses.length === 0
+  if ( status.includes( "," ) ) return statuses.join( "," ) === status
+  return statuses.length > 0 && statuses.every( s => s === status )
 }
 
 export function valuesMatch( a: number[], b: number[], eps: number = EPSILON ): boolean {

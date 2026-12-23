@@ -35,6 +35,7 @@ import {
   TransformDomain,
 } from "../ggggx/Domains"
 import { GGGTXEnumGroupIndex, ProcedureRegisterDomain } from "../gggtx/Domains"
+import { GGGSXEnumGroupIndex, StreamRegisterDomain } from "../gggsx/Stream"
 import { resolve, dirname } from "path"
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "fs"
 
@@ -267,6 +268,7 @@ const ProtocolDomains:EnumDomain[] = [
   EdgeDomain,
   ConvolveModeDomain,
   ProcedureRegisterDomain,
+  StreamRegisterDomain,
 ].sort( ( a, b ) => a.index - b.index )
 
 const EnumGroupIndexes = {
@@ -274,6 +276,7 @@ const EnumGroupIndexes = {
   ...GGGDXEnumGroupIndex,
   ...GGGGXEnumGroupIndex,
   ...GGGTXEnumGroupIndex,
+  ...GGGSXEnumGroupIndex,
 }
 
 // Each subsystem owns a slice of the global numeric space. Fail generation if
@@ -306,6 +309,8 @@ function domainFeature( domain:EnumDomain ) {
     return "GGGGX_ENABLE"
   if ( Object.values( GGGTXEnumGroupIndex ).includes( domain.index ) )
     return "GGGTX_ENABLE"
+  if ( Object.values( GGGSXEnumGroupIndex ).includes( domain.index ) )
+    return "GGGSX_ENABLE"
   return ""
 }
 
@@ -315,6 +320,8 @@ function valueFeature( domain:EnumDomain, name:string ) {
     return "GGGTX_ENABLE"
   if ( [ "BufferNotFound", "BadOperator", "BlitFailed" ].includes( name ) )
     return "GGGGX_ENABLE"
+  if ( [ "StreamNotFound", "StreamOverflow" ].includes( name ) )
+    return "GGGSX_ENABLE"
   return ""
 }
 

@@ -51,11 +51,17 @@ describe( "memory limits", () => {
     expect( machine.memory.used() ).toBeLessThanOrEqual( 3000 )
   } )
 
-  test( "maxStreamMemory is there for an extension to reserve from", () => {
-    const { machine } = setup( { maxStreamMemory: 100 } )
-    const stream = {}
-    expect( machine.memory.charge( stream, MemoryPool.Stream, 100 ) ).toBe( true )
-    expect( machine.memory.add( stream, MemoryPool.Stream, 1 ) ).toBe( false )
+  test( "maxStreamMemory bounds all streams together", async () => {
+    const { machine, run } = setup( { maxStreamMemory: 2000 } )
+    expect( await run( "S30 L\"a\" S100" ) ).toBe( "OK\n" )      // 800 and the objects
+    expect( await run( "S30 L\"b\" S100" ) ).toBe( refused )
+    expect( await run( "S30 L\"a\" S200" ) ).toBe( refused )     // old and new side by side
+    expect( await run( "S30 L\"c\" T\"UNorm8\" S200" ) ).toBe( "OK\n" )
+    expect( await run( "S1" ) ).toBe( "S-1; List streams\n; 0|\"a\": 0/100\n; 1|\"c\": 0/200\nOK\n" )
+    expect( await run( "G30 L\"big\" S1000" ) ).toBe( "OK\n" )  // other pools are free
+    const used = machine.memory.used( MemoryPool.Stream )
+    for ( let i = 0; i < 20; i++ ) await run( "S30 L\"a\" S50\nS20 R\"a\" V1:9\nS30 L\"a\" S100" )
+    expect( machine.memory.used( MemoryPool.Stream ) ).toBe( used )
     machine.reset()
     expect( machine.memory.used( MemoryPool.Stream ) ).toBe( 0 )
   } )

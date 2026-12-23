@@ -11,8 +11,7 @@
 - Memory limits, in both engines: `maxMemory` for everything a program holds,
   and `maxMatrixMemory`, `maxProcedureMemory` and `maxStreamMemory` within it.
   A command that would go over fails with `OK F9; out of memory`. A procedure
-  or block body that doesn't fit is refused whole. No stream feature exists
-  yet; its limit is there for extensions to reserve from.
+  or block body that doesn't fit is refused whole.
 - `machine.reset()`, in both engines, puts a machine back as the host set it
   up, whatever a program has done to it, even in the middle of a long command.
 - `maxWork`, in both engines, bounds the work one host line or `poll()` can set
@@ -61,9 +60,35 @@
 - A host can lock a matrix (`locked = true`, in both engines) to fix its
   shape and storage: `G30` may still rename it, but any change of size or
   storage fails with `F9; buffer is locked`.
+- gggsx streams, in both engines ([spec](docs/gggsx.md)): first-in,
+  first-out queues of values. `S30` opens one, `S20` pushes (all or nothing;
+  `G1` ends it), `S25` copies its head into a buffer and writes a
+  ready/copied/ended status, `S15` drains, `S10` reads it back as a replayable
+  `S20`, and `S1` lists streams. Reading never consumes. New failures:
+  `StreamNotFound` (`F12`), `StreamOverflow` (`F13`); new limit
+  `maxStream` (256). Streams count against `maxStreamMemory`, copying one is
+  work, and `reset()` drops them and unbinds the host's sources and sinks.
+- Host stream binding: `S30 M"name"` binds a stream to a source or sink the
+  host offers. Bytes decode by the stream's encoding (`0G`/`0I`/`0H`/`0J`,
+  or decimal text). The CLI's `--pipe` offers stdin and stdout as streams.
+  C++ builds can leave streams out with `GGGSX_ENABLE=0`.
+- `S8` Describe and the stream rate (`S30 J`), in both engines: `S8` writes a
+  stream's description -- available, capacity, ended, rate -- into a buffer,
+  the program-facing twin of `S1`. The rate is descriptive metadata (values
+  per second, 0 when unset) that survives resets until a new `J` replaces it.
+- `example/speak.ggg`: a vowel-only formant speech synth on streams --
+  `echo "a i u . o e" | ggg -a -p example/speak.ggg > speech.u8`. The
+  example-file test runs it like the CLI's `--pipe`, feeding the phrase and
+  draining the sink as the CLI does.
+- Cases can list each response in order (`statuses:`) and feed host data
+  into streams (`pushes:`), in both harnesses.
 
 ### Changed
 
+- Storage types' default encodings now read back exactly: `Uint8` reads as
+  `0G`; `Int8`, `Norm8`, `UNorm4` and `Norm4` as decimal. `G10` and `G25`
+  without `E` print those storages differently than before; `0H` had been
+  losing their values on replay.
 - `G10` and `G25` take `P` and `S` as per-axis lists, component-first, like
   `G20` and `G40`: `P` is a box's corner and `S` its size on each axis. An
   axis `S` leaves out runs to the end of that axis, so `G10 R"img" P1 S1`
@@ -74,6 +99,9 @@
   to read the whole buffer).
 - C++ `G20` reads `P` as a coordinate, as TS does, and `G10`/`G25` print
   coordinate `P`, so replays agree between engines on any shape.
+- The command-number convention names `Describe` (8) and `Drain` (15): `S8`
+  and `S15` cite the shared `CommandConvention` table, and the unused
+  `Output` entry at 15 is gone.
 
 ### Fixed
 

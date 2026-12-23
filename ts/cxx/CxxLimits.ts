@@ -17,6 +17,8 @@ export const CxxMachineLimits = {
   maxQueue: 1024,
   // Upper bound on procedures exported as asynchronous (T12) at once.
   maxAsync: 16,
+  // Values one gggsx stream can hold; also a stream's default capacity.
+  maxStream: 256,
   // Work for one line of the host's and all it sets running (cxx/include/Work.h).
   maxWork: 0x400000,
   // Characters in one line, comments left out.

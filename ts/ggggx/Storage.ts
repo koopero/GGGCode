@@ -56,6 +56,10 @@ const RangeI16:RangeType = [-32768,32767]
 const RangeU32:RangeType = [0,4294967295]
 const RangeI32:RangeType = [-2147483648,2147483647]
 
+// `encoding` is how G10 (and S10, and a stream bound to the host) writes values
+// by default. It must carry every value the storage holds, so a read replays
+// exactly: only UNorm8 fits 0H (n/255), Uint8 fits raw 0G, and the signed and
+// scaled types need decimal.
 export const StorageTypes = new NamedList<StorageType>( [
   StorageDefault,
   // `encoding` is what a buffer reads out in, so it has to hold every value the

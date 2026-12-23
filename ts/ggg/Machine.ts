@@ -107,6 +107,8 @@ export type MachineLimits = MemoryLimits & {
   // Lines in one program handed to run(), and characters in one line.
   maxLines?:number
   maxLineLength?:number
+  // Values one stream (gggsx) can hold; also its default capacity.
+  maxStream?:number
 }
 
 // One scheduled async procedure (see poll). nextDue is undefined until the first
@@ -212,6 +214,7 @@ export default class Machine extends EventEmitter  {
       maxWork: 0x800000,
       maxLines: 0x10000,
       maxLineLength: 0x10000,
+      maxStream: 256,
       // Bytes a program may hold, in all and per pool (see Memory.ts). The
       // pools together stay under the total, so filling one leaves the others.
       maxMemory: 0x10000000,

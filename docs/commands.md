@@ -16,7 +16,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `E` | `enum` | `ggggx.encoding` |  | Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself. |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +215 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +220 more
 
 ### P13
 
@@ -51,7 +51,7 @@ Arguments:
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +38 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +49 more
 
 ### T1
 
@@ -70,7 +70,7 @@ Arguments:
 | `R` | `reference` | `gggtx.procedure` |  | procedure to (re)define (index or name) |
 | `L` | `string` |  |  | name to give the procedure |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +18 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +29 more
 
 ### T11
 
@@ -82,7 +82,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `gggtx.procedure` |  | procedure to run (index or name) |
 
-Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +8 more
+Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +11 more
 
 ### T12
 
@@ -96,7 +96,7 @@ Arguments:
 | `S` | `number` |  |  | interval in milliseconds |
 | `G` | `number` |  |  | run count; omit for unbounded, 0 cancels |
 
-Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown)
+Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown), [stream_polled](cases.md#stream_polled), [stream_source_raw_bytes](cases.md#stream_source_raw_bytes), +6 more
 
 ### T13
 
@@ -126,7 +126,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `L` | `string` |  |  | label name |
 
-Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_into_nested_block](cases.md#jump_into_nested_block), +1 more
+Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_into_nested_block](cases.md#jump_into_nested_block), +4 more
 
 ### T21
 
@@ -141,7 +141,7 @@ Arguments:
 | `Y` | `number` |  | `comma-list:number;one-or-more` | only if any value is truthy |
 | `N` | `number` |  | `comma-list:number;one-or-more` | only if no value is truthy |
 
-Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_label_not_found](cases.md#jump_label_not_found), +2 more
+Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_label_not_found](cases.md#jump_label_not_found), +5 more
 
 ### T9
 
@@ -158,7 +158,7 @@ Arguments:
 | `R` | `reference` | `ggggx.register` |  | iteration matrix register (name or index) |
 | `P` | `number` |  |  | scalar offset in the iteration register |
 
-Examples: [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), +15 more
+Examples: [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), +19 more
 
 ## ggggx — graphics / matrix buffers
 
@@ -192,7 +192,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +113 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +125 more
 
 ### G13
 
@@ -222,7 +222,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. Give G before V: values that come before it are written once. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +64 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +66 more
 
 ### G25
 
@@ -260,7 +260,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), +27 more
+Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), +45 more
 
 ### G40
 
@@ -511,6 +511,112 @@ Responses:
 
 Examples: [d6_control_catalog](cases.md#d6_control_catalog)
 
+## gggsx
+
+### S1
+
+List streams
+
+Responses:
+
+- `S-1` — Stream list header; one comment line per stream follows.
+- `OK` — Streams listed successfully.
+
+Examples: [stream_list](cases.md#stream_list)
+
+### S10
+
+Read a stream back as a replayable S20 push; never consumes
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `P` | `number` |  |  | offset from the head |
+| `S` | `number` |  |  | how many values (default the rest) |
+| `E` | `enum` | `ggggx.encoding` |  | output encoding, as for G10 |
+
+Responses:
+
+- `S20` — Replayable stream push.
+- `OK` — Stream read successfully.
+
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +21 more
+
+### S15
+
+Remove values from the head of a stream
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `S` | `number` |  |  | how many values to remove (default all) |
+
+Examples: [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), [stream_drain_clamps](cases.md#stream_drain_clamps), [stream_rechunk_rows](cases.md#stream_rechunk_rows), [stream_sliding_window](cases.md#stream_sliding_window), [stream_flush_partial](cases.md#stream_flush_partial), [stream_polled](cases.md#stream_polled), [stream_infinite_count](cases.md#stream_infinite_count)
+
+### S20
+
+Push values onto the end of a stream; all or nothing
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `V` | `number` |  | `comma-list:number;one-or-more` | values to append, in order |
+| `G` | `number` |  |  | end the stream after these values |
+
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +26 more
+
+### S25
+
+Copy the head of a stream into a buffer and write a status; never consumes
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `W` | `reference` | `ggggx.register` |  | window buffer to fill (index or name) |
+| `H` | `reference` | `ggggx.register` |  | status buffer: ready, copied, ended (as many cells as it has) |
+| `P` | `number` |  |  | offset from the head to start at |
+
+Examples: [stream_peek_full](cases.md#stream_peek_full), [stream_peek_partial](cases.md#stream_peek_partial), [stream_peek_keeps_stale_cells](cases.md#stream_peek_keeps_stale_cells), [stream_peek_offset](cases.md#stream_peek_offset), [stream_peek_does_not_consume](cases.md#stream_peek_does_not_consume), [stream_peek_small_status](cases.md#stream_peek_small_status), [stream_peek_ended](cases.md#stream_peek_ended), [stream_rechunk_rows](cases.md#stream_rechunk_rows), +5 more
+
+### S30
+
+Open a stream: create it, or empty an existing one
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream to reset (index or name) |
+| `L` | `string` |  |  | name to give the stream |
+| `S` | `number` |  |  | capacity in values (default and maximum: limits.maxStream) |
+| `T` | `enum` | `ggggx.storage` |  | storage type, as for G30 |
+| `E` | `enum` | `ggggx.encoding` |  | encoding for a host binding (default from the storage type) |
+| `J` | `number` |  |  | rate in values per second for S8 to report (0: unset) |
+| `M` | `string` |  |  | host source or sink to bind |
+
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +40 more
+
+### S8
+
+Write a stream's description into a buffer; never consumes
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
+| `W` | `reference` | `ggggx.register` |  | buffer to fill: available, capacity, ended, rate (as many cells as it has) |
+
+Examples: [stream_describe](cases.md#stream_describe), [stream_describe_unset_rate](cases.md#stream_describe_unset_rate), [stream_describe_small_buffer](cases.md#stream_describe_small_buffer), [stream_describe_does_not_consume](cases.md#stream_describe_does_not_consume), [stream_describe_rate_survives_reset](cases.md#stream_describe_rate_survives_reset), [stream_describe_missing_stream](cases.md#stream_describe_missing_stream), [stream_describe_missing_buffer](cases.md#stream_describe_missing_buffer)
+
 ## Responses & failures
 
 Every command returns a control line. By default it is `OK` (an `O`-prefixed okay return); a request id set with `O<id>` is echoed back on that line. A failure is signalled by an `F<code>` argument on the return line, where `<code>` classifies the reason:
@@ -528,4 +634,6 @@ Every command returns a control line. By default it is `OK` (an `O`-prefixed oka
 | `F9` | LimitExceeded |
 | `F10` | LabelNotFound |
 | `F11` | CommandFailed |
+| `F12` | StreamNotFound |
+| `F13` | StreamOverflow |
 

@@ -24,7 +24,7 @@ const scenarios:Scenario[] = [
   {
     name: "default",
     definitions: {},
-    commands: 24,
+    commands: 31,
   },
   {
     name: "minimal",
@@ -60,7 +60,7 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 0,
       GGGGX_CORDIC_ENABLE: 0,
     },
-    commands: 19,
+    commands: 26,
     forbidden: [
       "Write values into a register.",
       "Describe the language.",
@@ -75,7 +75,19 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 1,
       GGGGX_TRIG_ENABLE: 0,
     },
-    commands: 13,
+    commands: 20,
+  },
+  {
+    name: "no-streams",
+    definitions: {
+      GGGSX_ENABLE: 0,
+    },
+    commands: 24,
+    forbidden: [
+      "Push values onto the end of a stream",
+      "Live stream register",
+      "StreamOverflow",
+    ],
   },
   {
     name: "docs-only",
@@ -93,6 +105,8 @@ const scenarios:Scenario[] = [
       "Live procedure register",
       "ProcedureNotFound",
       "BlitFailed",
+      "Live stream register",
+      "StreamOverflow",
     ],
   },
 ]

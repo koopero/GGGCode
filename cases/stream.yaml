@@ -1,0 +1,684 @@
+# Streams (gggsx): first-in, first-out queues of values. S30 opens, S20 pushes,
+# S8 describes into a buffer, S10 reads back, S25 peeks into a buffer with a
+# status, S15 drains. Reading never consumes; only S15 removes values. See
+# docs/gggsx.md.
+#
+# Both engines run every case here: C++ carries gggsx behind GGGSX_ENABLE,
+# which follows GGGGX_ENABLE.
+
+# --- push, read, drain ------------------------------------------------------
+
+- name: stream_push_read
+  description: "S20 appends values; S10 emits them as a replayable S20 R0 V1,2,3 without consuming."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+  exact: true
+
+- name: stream_push_string
+  description: "A string in V pushes its characters' code points, as P10 prints them."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V"hé",33
+    S10 R"s"
+  values: [ 104, 233, 33 ]
+  exact: true
+
+- name: stream_list
+  description: "S1 lists each stream as a comment line: key, available/capacity, and ended."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2 G1
+    S30 S4
+    S1
+  values: []
+  exact: true
+
+- name: stream_read_does_not_consume
+  description: "Reading twice gives the same values twice: only S15 removes values."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S10 R"s"
+    S10 R"s"
+  values: [ 1, 2, 3, 1, 2, 3 ]
+
+- name: stream_push_appends
+  description: "Pushes append in order; the stream joins chunks of any size."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2
+    S20 R"s" V3
+    S20 R"s" V4,5,6
+    S10 R"s"
+  values: [ 1, 2, 3, 4, 5, 6 ]
+
+- name: stream_read_offset_size
+  description: "S10 P is an offset from the head and S a count, as for G10."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3,4,5
+    S10 R"s" P1 S2
+  values: [ 2, 3 ]
+
+- name: stream_read_encoding
+  description: "S10 E picks the output encoding, as G10 E does: E\"0G\" emits S20 R0 V0G010fc8."
+  needs: [ gggsx ]
+  tags: [ stream, encoding ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,15,200
+    S10 R"s" E"0G"
+  values: [ 1, 15, 200 ]
+  exact: true
+
+- name: stream_push_encoded
+  description: "S20 V is decoded by the line parser, so V0G0102 pushes the same values as V1,2."
+  needs: [ gggsx ]
+  tags: [ stream, encoding ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V0G0102
+    S10 R"s"
+  values: [ 1, 2 ]
+
+- name: stream_read_empty
+  description: "S10 on an empty stream emits no S20 line."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S10 R"s"
+  values: []
+
+- name: stream_drain
+  description: "S15 S<n> removes n values from the head."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3,4,5
+    S15 R"s" S2
+    S10 R"s"
+  values: [ 3, 4, 5 ]
+
+- name: stream_drain_all
+  description: "S15 with no S empties the stream."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S15 R"s"
+    S10 R"s"
+  values: []
+
+- name: stream_drain_clamps
+  description: "Draining more than the stream holds empties it; it is not an error."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S15 R"s" S99
+    S20 R"s" V4
+    S10 R"s"
+  values: [ 4 ]
+
+# --- addressing and reset ---------------------------------------------------
+
+- name: stream_by_index
+  description: "R selects a stream by index or name; streams count from 0 in their own class."
+  needs: [ gggsx ]
+  tags: [ stream, reference ]
+  program: |
+    S30 L"a" S4
+    S30 L"b" S4
+    S20 R1 V7
+    S10 R"b"
+  values: [ 7 ]
+
+- name: stream_names_separate_from_buffers
+  description: "A stream and a buffer may share a name: each register class has its own names."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, reference ]
+  program: |
+    G30 L"x" S1
+    S30 L"x" S4
+    G20 R"x" V9
+    S20 R"x" V7
+    G10 R"x"
+    S10 R"x"
+  values: [ 9, 7 ]
+
+- name: stream_reopen_clears
+  description: "S30 on an existing stream empties it rather than making a second one."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S4
+    S20 R"s" V1,2
+    S30 L"s"
+    S20 R"s" V3
+    S10 R"s"
+    S10 R1
+  values: [ 3 ]
+  statuses: [ OK, OK, OK, OK, OK, OZ ]
+
+# --- peek -------------------------------------------------------------------
+
+- name: stream_peek_full
+  description: "S25 copies the head into the window; the status reads ready 1, copied 3, ended 0."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S3
+    G30 L"ok" S3
+    S30 L"s" S8
+    S20 R"s" V1,2,3,4
+    S25 R"s" W"w" H"ok"
+    G10 R"w"
+    G10 R"ok"
+  values: [ 1, 2, 3, 1, 3, 0 ]
+
+- name: stream_peek_partial
+  description: "With fewer values than the window holds, S25 copies what there is and reports ready 0."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S3
+    G30 L"ok" S3
+    S30 L"s" S8
+    S20 R"s" V1,2
+    S25 R"s" W"w" H"ok"
+    G10 R"w"
+    G10 R"ok"
+  values: [ 1, 2, 0, 0, 2, 0 ]
+
+- name: stream_peek_keeps_stale_cells
+  description: "Window cells past the copied count keep their old values."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S3
+    G20 R"w" V7,8,9
+    S30 L"s" S8
+    S20 R"s" V1
+    S25 R"s" W"w"
+    G10 R"w"
+  values: [ 1, 8, 9 ]
+
+- name: stream_peek_offset
+  description: "S25 P starts the copy P values after the head."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S3
+    G30 L"ok" S3
+    S30 L"s" S8
+    S20 R"s" V1,2,3,4,5
+    S25 R"s" W"w" H"ok" P2
+    G10 R"w"
+    G10 R"ok"
+  values: [ 3, 4, 5, 1, 3, 0 ]
+
+- name: stream_peek_does_not_consume
+  description: "Peeking leaves the stream as it was."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S2
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S25 R"s" W"w"
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+
+- name: stream_peek_small_status
+  description: "S25 writes only as many status cells as the status buffer has: one cell holds just ready."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S2
+    G30 L"ok" S1
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S25 R"s" W"w" H"ok"
+    G10 R"ok"
+  values: [ 1 ]
+
+- name: stream_peek_ended
+  description: "Status cell 2 reports that the stream has ended (S20 G1)."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek ]
+  program: |
+    G30 L"w" S3
+    G30 L"ok" S3
+    S30 L"s" S8
+    S20 R"s" V1,2 G1
+    S25 R"s" W"w" H"ok"
+    G10 R"ok"
+  values: [ 0, 2, 1 ]
+
+# --- describe -----------------------------------------------------------------
+
+- name: stream_describe
+  description: "S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4 J8000
+    S20 R"s" V1,2 G1
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 2, 4, 1, 8000 ]
+
+- name: stream_describe_unset_rate
+  description: "A stream with no J reports rate 0."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 0, 4, 0, 0 ]
+
+- name: stream_describe_small_buffer
+  description: "S8 writes only as many cells as the buffer has: two cells hold available and capacity."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S2
+    S30 L"s" S4 J100
+    S20 R"s" V1,2,3
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 3, 4 ]
+
+- name: stream_describe_does_not_consume
+  description: "Describing leaves the stream as it was."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4
+    S20 R"s" V1,2,3
+    S8 R"s" W"d"
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+
+- name: stream_describe_rate_survives_reset
+  description: "A reset keeps the rate unless S30 gives a new J; a new J replaces it."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe ]
+  program: |
+    G30 L"d" S4
+    S30 L"s" S4 J8000
+    S30 L"s"
+    S8 R"s" W"d"
+    G10 R"d"
+    S30 L"s" J16000
+    S8 R"s" W"d"
+    G10 R"d"
+  values: [ 0, 4, 0, 8000, 0, 4, 0, 16000 ]
+
+# --- patterns ---------------------------------------------------------------
+
+- name: stream_rechunk_rows
+  description: "Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting."
+  needs: [ ggggx, gggpx, gggtx, gggsx ]
+  tags: [ stream, pattern ]
+  program: |
+    G30 L"row" S4
+    G30 L"ok" S3
+    S30 L"s" S16
+    T10 L"drain"
+      T20 L"top"
+      S25 R"s" W"row" H"ok"
+      T9 A$ok[0]
+        P10 V$row
+        S15 R"s" S4
+      T0
+      T21 R"top" A$ok[0]
+    T0
+    S20 R"s" V1,2,3
+    T11 R"drain"
+    S20 R"s" V4,5,6,7,8
+    T11 R"drain"
+  values: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
+
+- name: stream_sliding_window
+  description: "Peek three rows of two, drain one row: each window overlaps the last by two rows, as a 3-tap G41 over streamed rows would need."
+  needs: [ ggggx, gggpx, gggtx, gggsx ]
+  tags: [ stream, pattern ]
+  program: |
+    G30 L"w" S2,3
+    G30 L"ok" S3
+    S30 L"s" S16
+    T10 L"slide"
+      T20 L"top"
+      S25 R"s" W"w" H"ok"
+      T9 A$ok[0]
+        P10 V$w
+        S15 R"s" S2
+      T0
+      T21 R"top" A$ok[0]
+    T0
+    S20 R"s" V1,2,3,4,5,6,7,8
+    T11 R"slide"
+  values: [ 1, 2, 3, 4, 5, 6, 3, 4, 5, 6, 7, 8 ]
+
+- name: stream_flush_partial
+  description: "After the last full frame of an ended stream, the copied count reads out the partial tail."
+  needs: [ ggggx, gggpx, gggtx, gggsx ]
+  tags: [ stream, pattern ]
+  program: |
+    G30 L"w" S2
+    G30 L"ok" S3
+    S30 L"s" S8
+    S20 R"s" V1,2,3,4,5 G1
+    T10 L"drain"
+      T20 L"top"
+      S25 R"s" W"w" H"ok"
+      T9 A$ok[0]
+        P10 V$w
+        S15 R"s" S2
+      T0
+      T21 R"top" A$ok[0]
+      T9 A$ok[2]
+        T9 A$ok[1]
+          P10 V$w[0>$ok[1]]
+          S15 R"s"
+        T0
+      T0
+    T0
+    T11 R"drain"
+  values: [ 1, 2, 3, 4, 5 ]
+
+- name: stream_polled
+  description: "A procedure exported with T12 drains on every host poll; values pushed between polls wait their turn."
+  needs: [ ggggx, gggpx, gggtx, gggsx ]
+  tags: [ stream, pattern, async ]
+  polls: [ 0, 1 ]
+  program: |
+    G30 L"w" S2
+    G30 L"ok" S3
+    S30 L"s" S8
+    T10 L"drain"
+      S25 R"s" W"w" H"ok"
+      T9 A$ok[0]
+        P10 V$w
+        S15 R"s" S2
+      T0
+    T0
+    S20 R"s" V1,2,3,4
+    T12 R"drain" S0 G2
+  values: [ 1, 2, 3, 4 ]
+
+# --- failures ---------------------------------------------------------------
+
+- name: stream_not_found
+  description: "R that names no stream fails with StreamNotFound (F12)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: 'S20 R"nope" V1'
+  status: "OZ"
+  values: []
+
+- name: stream_capacity_limit
+  description: "A capacity above limits.maxStream fails with LimitExceeded (F9)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: 'S30 L"s" S100000'
+  status: "OZ"
+  values: []
+
+- name: stream_overflow_atomic
+  description: "A push that does not fit appends nothing and fails with StreamOverflow (F13)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: |
+    S30 L"s" S4
+    S20 R"s" V1,2,3
+    S20 R"s" V4,5
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+  statuses: [ OK, OK, OZ, OK ]
+
+- name: stream_push_after_end
+  description: "An ended stream takes no more values: the push fails with StreamOverflow (F13)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: |
+    S30 L"s" S4
+    S20 R"s" V1 G1
+    S20 R"s" V2
+    S10 R"s"
+  values: [ 1 ]
+  statuses: [ OK, OK, OZ, OK ]
+
+- name: stream_peek_missing_window
+  description: "S25 with a window that names no buffer fails with BufferNotFound (F5)."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, failure ]
+  program: |
+    S30 L"s" S4
+    S25 R"s" W"nope"
+  values: []
+  statuses: [ OK, OZ ]
+
+- name: stream_describe_missing_stream
+  description: "S8 with an R that names no stream fails with StreamNotFound (F12)."
+  needs: [ gggsx ]
+  tags: [ stream, describe, failure ]
+  program: 'S8 R"nope"'
+  status: "OZ"
+  values: []
+
+- name: stream_describe_missing_buffer
+  description: "S8 with a W that names no buffer fails with BufferNotFound (F5)."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, describe, failure ]
+  program: |
+    S30 L"s" S4
+    S8 R"s" W"nope"
+  values: []
+  statuses: [ OK, OZ ]
+
+# --- host binding -----------------------------------------------------------
+#
+# S30 M binds a stream to a source the host offers. The harness offers every
+# source a case's `pushes` name, and applies each push just before the poll at
+# its time. A T12 export shows the stream on each poll.
+
+- name: stream_source_raw_bytes
+  description: "With E\"0G\" each source byte is one value, as written: bytes 01 0f c8 arrive as 1, 15, 200."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, bytes: "01 0f c8" }
+  program: |
+    S30 L"in" M"input" E"0G" S16
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G1
+  values: [ 1, 15, 200 ]
+
+- name: stream_source_raw_nibbles
+  description: "With E\"0I\" each byte gives two values, high nibble first: byte 5a arrives as 5, 10."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, bytes: "5a" }
+  program: |
+    S30 L"in" M"input" E"0I" S16
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G1
+  values: [ 5, 10 ]
+
+- name: stream_source_normalized
+  description: "E\"0H\" divides each byte by 255 and E\"0J\" each nibble by 15: bytes 80 ff give 128/255 and 1; byte 8f gives 8/15 and 1."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: wide, bytes: "80 ff" }
+    - { at: 0, source: narrow, bytes: "8f" }
+  program: |
+    S30 L"h" M"wide" E"0H" S16
+    S30 L"j" M"narrow" E"0J" S16
+    T10 L"show"
+      S10 R"h"
+      S10 R"j"
+    T0
+    T12 R"show" S0 G1
+  values: [ 0.5019608, 1, 0.5333333, 1 ]
+
+- name: stream_source_decimal_split
+  description: "Decimal text keeps a number cut off at the end of a push for the next one: \"0.5,1\" then \"2,3\" arrive as 0.5, then 12 and 3."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0, 1 ]
+  pushes:
+    - { at: 0, source: input, text: "0.5,1" }
+    - { at: 1, source: input, text: "2,3\n" }
+  program: |
+    S30 L"in" M"input" S16
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G2
+  values: [ 0.5, 0.5, 12, 3 ]
+
+- name: stream_source_end
+  description: "When the host ends a decimal source, a number still waiting for a delimiter is read and the stream is marked ended."
+  needs: [ ggggx, gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, text: "7 8", end: true }
+  program: |
+    G30 L"w" S4
+    G30 L"ok" S3
+    S30 L"in" M"input" S16
+    T10 L"show"
+      S10 R"in"
+      S25 R"in" W"w" H"ok"
+      G10 R"ok"
+    T0
+    T12 R"show" S0 G1
+  values: [ 7, 8, 0, 2, 1 ]
+
+- name: stream_source_all_or_nothing
+  description: "A host push that does not fit is refused whole, like S20: three bytes into room for two take nothing, and two bytes later go in."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0, 1 ]
+  pushes:
+    - { at: 0, source: input, bytes: "01 02 03" }
+    - { at: 1, source: input, bytes: "01 02" }
+  program: |
+    S30 L"in" M"input" E"0G" S2
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G2
+  values: [ 1, 2 ]
+
+- name: stream_bind_unknown
+  description: "S30 M naming a source or sink the host does not offer fails with StreamNotFound (F12)."
+  needs: [ gggsx ]
+  tags: [ stream, host, failure ]
+  program: 'S30 L"s" M"nope"'
+  status: "OZ"
+  values: []
+
+- name: stream_reopen_resize
+  description: "S30 with a new capacity on an existing stream reallocates it, keeping its storage type."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S2 T255
+    S30 L"s" S4
+    S20 R"s" V1,2,3,300
+    S10 R"s"
+  values: [ 1, 2, 3, 255 ]
+
+- name: stream_long_number_name
+  description: "A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs."
+  needs: [ gggpx, gggsx ]
+  tags: [ stream, reference, failure ]
+  program: |
+    S10 R"99999999999999999999"
+    P10 V1
+  values: [ 1 ]
+  statuses: [ OZ, OK ]
+
+- name: stream_infinite_count
+  description: "S∞ means every value: S10 reads them all and S15 empties the stream. S∅ counts as 0."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S15 R"s" S∅
+    S10 R"s" S∞
+    S15 R"s" S∞
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+  exact: true
+
+- name: stream_unknown_storage
+  description: "S30 with a T that names no storage fails with LimitExceeded (F9), as for G30."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: 'S30 L"s" T"nope"'
+  status: "OZ"
+  values: []
+
+- name: stream_source_number_forms
+  description: "Host text takes the language's own numbers, each whole: 1. is 1 and -K is -1, while 1:3 and 2x are not one number and are skipped."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, text: "1. 1:3 2x -K 0X1F\n" }
+  program: |
+    S30 L"in" M"input" S16
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G1
+  values: [ 1, -1, 31 ]
+
+- name: stream_no_capacity
+  description: "S0 opens a stream that holds nothing: any push fails with StreamOverflow (F13)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: |
+    S30 L"s" S0
+    S20 R"s" V1
+    S10 R"s"
+  values: []
+  statuses: [ OK, OZ, OK ]

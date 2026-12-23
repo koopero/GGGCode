@@ -12,6 +12,7 @@ namespace ggg {
     Index maxValues = 65536;
     Index maxQueue = 1024;
     Index maxAsync = 16;
+    Index maxStream = 256;
     Index maxWork = 4194304;
     Index maxLineLength = 65536;
     Index maxMemory = 16777216;

@@ -20,7 +20,7 @@ namespace ggg {
     Work,        // the running line, and queued work
     Matrix,      // buffers a program made or resized, and watches on them
     Procedure,   // procedure and block bodies, stored or running
-    Stream,      // for the host's or an extension's streams; the core uses none
+    Stream,      // gggsx streams
   };
   constexpr int MemoryPoolCount = 4;
 

@@ -2,7 +2,8 @@ import Machine from "../ggg/Machine"
 import Matrix from "../ggg/Matrix"
 import Format from "../ggg/Format"
 import { Commands } from "../ggg/Language"
-import { Subsystem, SUBSYSTEMS } from "./cases"
+import { Subsystem, SUBSYSTEMS, StreamPush } from "./cases"
+import { offerStream, streamPush, streamEnd } from "../gggsx/StreamHost"
 
 //
 // The canonical "golden" output producer. The TypeScript implementation is the
@@ -58,6 +59,15 @@ export const FIXTURES: { name: string, dim: number[], data: number[] }[] = [
   { name: "q", dim: [4, 3], data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
 ]
 
+function applyPush( machine: Machine, push: StreamPush ) {
+  if ( push.bytes !== undefined ) {
+    const bytes = Uint8Array.from( push.bytes.match( /../g ) || [], h => parseInt( h, 16 ) )
+    streamPush( machine, push.source, bytes )
+  }
+  if ( push.text !== undefined ) streamPush( machine, push.source, push.text )
+  if ( push.end ) streamEnd( machine, push.source )
+}
+
 export function setupFixtures( machine: Machine ): void {
   const registers = machine.getRegisterList( Matrix )
   for ( const { name, dim, data } of FIXTURES ) {
@@ -68,14 +78,23 @@ export function setupFixtures( machine: Machine ): void {
 // `polls` are host clock times to call poll() at once the program has run, which
 // is how async procedures (T12) get driven -- the machine has no clock of its
 // own, so the corpus supplies one and the result stays deterministic.
-export async function golden( program: string, needs: Subsystem[], polls: number[] = [] ): Promise<string> {
+export async function golden( program: string, needs: Subsystem[], polls: number[] = [], pushes: StreamPush[] = [] ): Promise<string> {
   const machine = new Machine( { commands: commandsFor( needs ) } )
   setupFixtures( machine )
+  for ( const push of pushes ) offerStream( machine, push.source, "source" )
   let out = ""
   const onOutput = ( line: any ) => { out += Format( line ) }
   machine.on( "output", onOutput )
   await machine.run( program )
-  for ( const now of polls ) await machine.poll( now )
+  // Host pushes land just before the first poll at their time, in order.
+  const pending = pushes.slice()
+  for ( const now of polls ) {
+    for ( let i = 0; i < pending.length; ) {
+      if ( pending[i].at === now ) applyPush( machine, pending.splice( i, 1 )[0] )
+      else i++
+    }
+    await machine.poll( now )
+  }
   machine.off( "output", onOutput )
   return normalizeOutput( out )
 }
