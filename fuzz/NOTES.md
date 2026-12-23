@@ -29,12 +29,6 @@ to run the fuzzers is in the [README](README.md).
 - **The fixed build has no NaN**: 0/0 is ∞ there. Modulo by 0 also differs, and
   the functions it doesn't support fail with `F7`.
 
-## Open
-
-- **The fixed build picks other cells for some `G40` maps** with a nearest filter:
-  `G40 R2 W"bd" T1 M$1*F1` after the usual prologue. Double and float agree with each
-  other. With `F0` (linear) all three agree, but for precision. Not looked into yet.
-
 ## What the fuzzers don't look at
 
 Skipped on purpose, so a bug here would go unseen:
