@@ -102,6 +102,8 @@ namespace ggg_conformance {
   static const double values_hexnorm_negative[] = { -0.50196078431372548 };
   static const double values_hex_negative_in_list[] = { 1.0, -2.0, -1.0, 0.0, 1.0 };
   static const double values_hex_then_value[] = { 15.0, -1.0, 10.0, 1.0 };
+  static const double values_hex_empty_after_value[] = { 1.0, 2.0, 3.0, 5.0, 1.0, 2.0, 5.0, 20.0, 2.0, 10.0, 20.0, 30.0, 30.0, 20.0, 1.0, 2.0 };
+  static const double values_hex_then_lone_sign[] = { 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 0.0, 1.0, 2.0, 97.0, 0.0, 1.0, 2.0 };
   static const double values_map_index[] = { 30.0, 10.0, 20.0 };
   static const double values_map_domain_linear[] = { 10.0, 12.500000000000000, 15.0, 17.500000000000000, 20.0, 22.500000000000000, 25.0, 27.500000000000000, 30.0 };
   static const double values_map_domain_reversed[] = { 30.0, 27.500000000000000, 25.0, 22.500000000000000, 20.0, 17.500000000000000, 15.0, 12.500000000000000, 10.0 };
@@ -558,6 +560,8 @@ namespace ggg_conformance {
     { "hexnorm_negative", "P10 V-0H80\n", "OK", 1u, values_hexnorm_negative, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "hex_negative_in_list", "P10 V1,-0X2,-0X1:0X1\n", "OK", 1u, values_hex_negative_in_list, 5, nullptr, false, nullptr, 0, nullptr, 0 },
     { "hex_then_value", "P10 V0XF-1\nP10 V0G0AK\n", "OK", 1u, values_hex_then_value, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "hex_empty_after_value", "G30 L\"r\" V10,20,30\nP10 V1:π0X*5\nP10 VK0G:2\nP10 V$[$[]]>π0X*5\nP10 V$r[1]0X:2\nP10 V$r[0:$r[0]0X*2]\nP10 V$r[1]0I1:2\n", "OK", 5u, values_hex_empty_after_value, 16, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "hex_then_lone_sign", "P10 V0X+/5\nP10 V0G0A-:2\nP10 V\"a\"+:2\n", "OK", 1u, values_hex_then_lone_sign, 13, nullptr, false, nullptr, 0, nullptr, 0 },
     { "map_index", "G42 R\"i\" W\"kx\" M\"r\"\nG10 R\"kx\"\n", "OK", 4u, values_map_index, 3, nullptr, false, nullptr, 0, nullptr, 0 },
     { "map_domain_linear", "G42 R\"bs\" W\"bd\" M\"r\" V1,9\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_linear, 9, nullptr, false, nullptr, 0, nullptr, 0 },
     { "map_domain_reversed", "G42 R\"bs\" W\"bd\" M\"r\" V9,1\nG10 R\"bd\"\n", "OK", 4u, values_map_domain_reversed, 9, nullptr, false, nullptr, 0, nullptr, 0 },

@@ -116,6 +116,11 @@
   the argument and C++ folded it into the number. `2.` is a number, the `e` of
   `1e` with no digits is the next argument's letter, and a range symbol right
   after a hex list only separates, inside a subscript too.
+- A hex prefix with no digits ends the value before it: `V1:π0X*5` is 1,2,3
+  then 5. C++ gave `5,10,15`, and TypeScript did the same after a subscript
+  (`V$r[1]0X:2`).
+- C++: a lone sign after a hex prefix, a hex list or a string separates, so
+  `V0X+/5` is five zeros, as in TypeScript. It was 5.
 - TypeScript: `P10 E`, which wasn't documented, ignored `"0H"`, numbered the
   encodings its own way and kept the last one for later lines. The bare letters
   it took instead (`E"H"`, `E"X"`) are now unknown, which is decimal.

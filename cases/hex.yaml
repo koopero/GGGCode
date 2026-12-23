@@ -114,3 +114,30 @@
     P10 V0XF-1
     P10 V0G0AK
   values: [15, -1, 10, 1]
+
+- name: hex_empty_after_value
+  # C++ joined the symbol after the empty prefix to the value before it, so
+  # V1:π0X*5 was 5,10,15. TypeScript did after a subscript.
+  description: "A hex prefix with no digits is no value, but it ends the one before it."
+  needs: [ ggggx, gggpx ]
+  tags: [ hex, lists, ranges, reference ]
+  program: |-
+    G30 L"r" V10,20,30
+    P10 V1:π0X*5
+    P10 VK0G:2
+    P10 V$[$[]]>π0X*5
+    P10 V$r[1]0X:2
+    P10 V$r[0:$r[0]0X*2]
+    P10 V$r[1]0I1:2
+  values: [1, 2, 3, 5, 1, 2, 5, 20, 2, 10, 20, 30, 30, 20, 1, 2]
+
+- name: hex_then_lone_sign
+  # C++ took the symbol as following the hex list or string directly.
+  description: "A sign that signs nothing separates, so a range after it starts blank."
+  needs: [ gggpx ]
+  tags: [ hex, lists, ranges, sign ]
+  program: |-
+    P10 V0X+/5
+    P10 V0G0A-:2
+    P10 V"a"+:2
+  values: [0, 0, 0, 0, 0, 10, 0, 1, 2, 97, 0, 1, 2]

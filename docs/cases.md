@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-457 cases across 56 tags.
+459 cases across 56 tags.
 
 ## Tags
 
@@ -26,14 +26,14 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [failure](#failure) (44)
 - [flip](#flip) (3)
 - [flow](#flow) (53)
-- [hex](#hex) (29)
+- [hex](#hex) (31)
 - [host](#host) (8)
 - [init](#init) (16)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
-- [lists](#lists) (28)
+- [lists](#lists) (30)
 - [map](#map) (46)
 - [matrix](#matrix) (73)
 - [multi-axis](#multi-axis) (15)
@@ -46,17 +46,17 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [print](#print) (10)
 - [procedures](#procedures) (18)
 - [protocol](#protocol) (6)
-- [ranges](#ranges) (49)
+- [ranges](#ranges) (51)
 - [read](#read) (3)
 - [readback](#readback) (7)
-- [reference](#reference) (6)
+- [reference](#reference) (7)
 - [references](#references) (57)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
 - [rotate](#rotate) (3)
 - [self-description](#self-description) (5)
-- [sign](#sign) (5)
+- [sign](#sign) (6)
 - [signs](#signs) (3)
 - [storage](#storage) (7)
 - [stream](#stream) (51)
@@ -3552,6 +3552,40 @@ P10 V0G0AK
 - values: `[15,-1,10,1]`
 - needs: `gggpx`
 
+### hex_empty_after_value
+
+A hex prefix with no digits is no value, but it ends the one before it.
+
+```
+G30 L"r" V10,20,30
+P10 V1:π0X*5
+P10 VK0G:2
+P10 V$[$[]]>π0X*5
+P10 V$r[1]0X:2
+P10 V$r[0:$r[0]0X*2]
+P10 V$r[1]0I1:2
+```
+
+![hex_empty_after_value: 1, 2, 3, 5, 1, 2, 5, 20, 2, 10, 20, 30, 30, 20, 1, 2](img/hex_empty_after_value.svg)
+
+- values: `[1,2,3,5,1,2,5,20,2,10,20,30,30,20,1,2]`
+- needs: `ggggx`, `gggpx`
+
+### hex_then_lone_sign
+
+A sign that signs nothing separates, so a range after it starts blank.
+
+```
+P10 V0X+/5
+P10 V0G0A-:2
+P10 V"a"+:2
+```
+
+![hex_then_lone_sign: 0, 0, 0, 0, 0, 10, 0, 1, 2, 97, 0, 1, 2](img/hex_then_lone_sign.svg)
+
+- values: `[0,0,0,0,0,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
@@ -4486,6 +4520,40 @@ P10 V0G0AK
 ![hex_then_value: 15, -1, 10, 1](img/hex_then_value.svg)
 
 - values: `[15,-1,10,1]`
+- needs: `gggpx`
+
+### hex_empty_after_value
+
+A hex prefix with no digits is no value, but it ends the one before it.
+
+```
+G30 L"r" V10,20,30
+P10 V1:π0X*5
+P10 VK0G:2
+P10 V$[$[]]>π0X*5
+P10 V$r[1]0X:2
+P10 V$r[0:$r[0]0X*2]
+P10 V$r[1]0I1:2
+```
+
+![hex_empty_after_value: 1, 2, 3, 5, 1, 2, 5, 20, 2, 10, 20, 30, 30, 20, 1, 2](img/hex_empty_after_value.svg)
+
+- values: `[1,2,3,5,1,2,5,20,2,10,20,30,30,20,1,2]`
+- needs: `ggggx`, `gggpx`
+
+### hex_then_lone_sign
+
+A sign that signs nothing separates, so a range after it starts blank.
+
+```
+P10 V0X+/5
+P10 V0G0A-:2
+P10 V"a"+:2
+```
+
+![hex_then_lone_sign: 0, 0, 0, 0, 0, 10, 0, 1, 2, 97, 0, 1, 2](img/hex_then_lone_sign.svg)
+
+- values: `[0,0,0,0,0,10,0,1,2,97,0,1,2]`
 - needs: `gggpx`
 
 ### print_list
@@ -7930,6 +7998,40 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### hex_empty_after_value
+
+A hex prefix with no digits is no value, but it ends the one before it.
+
+```
+G30 L"r" V10,20,30
+P10 V1:π0X*5
+P10 VK0G:2
+P10 V$[$[]]>π0X*5
+P10 V$r[1]0X:2
+P10 V$r[0:$r[0]0X*2]
+P10 V$r[1]0I1:2
+```
+
+![hex_empty_after_value: 1, 2, 3, 5, 1, 2, 5, 20, 2, 10, 20, 30, 30, 20, 1, 2](img/hex_empty_after_value.svg)
+
+- values: `[1,2,3,5,1,2,5,20,2,10,20,30,30,20,1,2]`
+- needs: `ggggx`, `gggpx`
+
+### hex_then_lone_sign
+
+A sign that signs nothing separates, so a range after it starts blank.
+
+```
+P10 V0X+/5
+P10 V0G0A-:2
+P10 V"a"+:2
+```
+
+![hex_then_lone_sign: 0, 0, 0, 0, 0, 10, 0, 1, 2, 97, 0, 1, 2](img/hex_then_lone_sign.svg)
+
+- values: `[0,0,0,0,0,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
 ### print_symbol_after_string
 
 A ':' straight after a closing quote separates; the bound after it is a standalone value.
@@ -8708,6 +8810,25 @@ T13 R"nope"
 - needs: `gggtx`
 
 ## reference
+
+### hex_empty_after_value
+
+A hex prefix with no digits is no value, but it ends the one before it.
+
+```
+G30 L"r" V10,20,30
+P10 V1:π0X*5
+P10 VK0G:2
+P10 V$[$[]]>π0X*5
+P10 V$r[1]0X:2
+P10 V$r[0:$r[0]0X*2]
+P10 V$r[1]0I1:2
+```
+
+![hex_empty_after_value: 1, 2, 3, 5, 1, 2, 5, 20, 2, 10, 20, 30, 30, 20, 1, 2](img/hex_empty_after_value.svg)
+
+- values: `[1,2,3,5,1,2,5,20,2,10,20,30,30,20,1,2]`
+- needs: `ggggx`, `gggpx`
 
 ### matrix_read_alias_does_not_select
 
@@ -9767,6 +9888,21 @@ P10 V1,-0X2,-0X1:0X1
 ![hex_negative_in_list: 1, -2, -1, 0, 1](img/hex_negative_in_list.svg)
 
 - values: `[1,-2,-1,0,1]`
+- needs: `gggpx`
+
+### hex_then_lone_sign
+
+A sign that signs nothing separates, so a range after it starts blank.
+
+```
+P10 V0X+/5
+P10 V0G0A-:2
+P10 V"a"+:2
+```
+
+![hex_then_lone_sign: 0, 0, 0, 0, 0, 10, 0, 1, 2, 97, 0, 1, 2](img/hex_then_lone_sign.svg)
+
+- values: `[0,0,0,0,0,10,0,1,2,97,0,1,2]`
 - needs: `gggpx`
 
 ## signs
