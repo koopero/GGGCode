@@ -20,13 +20,6 @@ to run the fuzzers is in the [README](README.md).
   longer run will probably find more.
 - No crash or real hang turned up in these last rounds.
 
-## To decide
-
-- **`P10 E`** (`print-encoding` in known.yaml). TypeScript takes it as an output
-  encoding, but it is undocumented and half works: `E"0H"` is ignored and `E5`
-  prints `V0J0f`. C++ prints it as values. Either drop it from TypeScript
-  (suggested) or add it to C++.
-
 ## Left as it is
 
 - **`O$i` on a line that writes to `i`** (`request-id-reads-target`). TypeScript
@@ -67,9 +60,8 @@ build may still do so.
 
 ## Next
 
-1. Settle `P10 E`, then delete its entry from known.yaml.
-2. Fuzz for longer, with new seeds and a higher `--hostile`.
-3. Turn two throwaway checks into scripts here. One ran every operator on awkward
+1. Fuzz for longer, with new seeds and a higher `--hostile`.
+2. Turn two throwaway checks into scripts here. One ran every operator on awkward
    values (0, negatives, ∞, ∅) and compared the engines. The other sent 22 hostile
    programs to each of the TypeScript, double and fixed engines. Both passed, but
    neither is in the repository.

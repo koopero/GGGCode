@@ -20,36 +20,71 @@ namespace ggg {
     bool needSeperator = false;
     bool wroteCode = false;
     bool firstValue = true;
+    Char encoding = 0;               // hex-list letter from E; 0 = decimal
+    bool firstEncoding = false;      // the next value is the first of an E
+    bool printEncoding = false;      // ...which began with -1: print it
 
     PrintNumbersT() {
       name = PrintNumbersName;
+      #if GGGGX_ENABLE
+      const Int domain = (Int) EnumGroupIndex::Encoding;
+      #else
+      const Int domain = -1;
+      #endif
+      this->describe( "Print args as numbers." );
+      this->addArg( Encoding, "encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself", "",
+        ArgumentKind::Enum, domain );
     }
 
     void hookCommand() override {
       needSeperator = false;
+      encoding = 0;
       okay = 1;
     }
 
     void hookCode() override {
       firstValue = true;
       wroteCode = false;
+      firstEncoding = code == Encoding;
+      printEncoding = false;
+    }
+
+    // True when the value belonged to E, rather than being one to print.
+    bool takeEncoding( bool isString ) {
+      if ( code != Encoding || printEncoding ) return false;
+      const bool first = firstEncoding;
+      firstEncoding = false;
+      if ( isString ) encoding = hexEncodingLetter( string );
+      else if ( first && number == Number( -1 ) ) printEncoding = true;
+      else encoding = hexEncodingLetter( toInteger<Int>( number ) );
+      return true;
+    }
+
+    void writeCode() {
+      if ( wroteCode ) return;
+      if ( needSeperator ) machine->output( GGG::EndArgument );
+      machine->output( code );
+      wroteCode = true;
+      needSeperator = true;
+    }
+
+    void printNumber() {
+      writeCode();
+      if ( encoding ) {
+        // One list per argument: its prefix once, then digits with no commas.
+        String digits;
+        if ( firstValue ) { digits += '0'; digits += encoding; }
+        appendHexListItem( digits, number, encoding );
+        machine->output( digits );
+      } else {
+        if ( !firstValue ) machine->output( GGG::Comma );
+        machine->output( FormatNumber( number ) );
+      }
+      firstValue = false;
     }
 
     void hookNumber() override {
-      if ( !wroteCode ) {
-        if ( needSeperator ) {
-          machine->output( GGG::EndArgument );
-        }
-        machine->output( code );
-        wroteCode = true;
-        needSeperator = true;
-      }
-
-      if ( !firstValue ) {
-        machine->output( GGG::Comma );
-      }
-      machine->output( FormatNumber( number ) );
-      firstValue = false;
+      if ( !takeEncoding( false ) ) printNumber();
     }
 
     // Mirrors the TS reference (ts/gggpx/PrintCommands.ts PrintNumbersHookValue):
@@ -61,17 +96,8 @@ namespace ggg {
     // cannot start a valid sequence prints as itself instead of voiding the
     // rest of the string.
     void hookString() override {
-      if ( string.empty() ) {
-        if ( !wroteCode ) {
-          if ( needSeperator ) {
-            machine->output( GGG::EndArgument );
-          }
-          machine->output( code );
-          wroteCode = true;
-          needSeperator = true;
-        }
-        return;
-      }
+      if ( takeEncoding( true ) ) return;
+      writeCode();
 
       const String &text = string;
       size_t i = 0;
@@ -102,7 +128,7 @@ namespace ggg {
         }
 
         number = (Number) cp;
-        hookNumber();
+        printNumber();
         i += used;
       }
     }

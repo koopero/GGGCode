@@ -123,6 +123,64 @@
   values: [ 1, 2, 3, 4, 5, 6 ]
   exact: true
 
+- name: print_encoding
+  description: "E sets how the arguments after it print, by name or index as in G10: 0H is two hex digits of 0..1, 0G (23) raw bytes."
+  needs: [ gggpx ]
+  tags: [ encoding ]
+  program: |-
+    P10 E"0H" V0,0.5,1
+    P10 E"0J" V0,0.5,1
+    P10 E"0G" V255,3,300,-5
+    P10 E"0I" V7,10
+    P10 E23 V1,200
+  values: [ 0, 0.4980392, 1, 0, 0.4666667, 1, 255, 3, 255, 0, 7, 10, 1, 200 ]
+  exact: true
+
+- name: print_encoding_between_args
+  description: "Each argument is a list of its own, and E can change between them. \"V\" is decimal."
+  needs: [ gggpx ]
+  tags: [ encoding, lists ]
+  program: "P10 V0.5 E\"0H\" V1,0 V1 E\"V\" V0.5"
+  values: [ 0.5, 1, 0, 1, 0.5 ]
+  exact: true
+
+- name: print_encoding_string
+  description: "The characters of a string print in the encoding too, and an empty one is still just its code."
+  needs: [ gggpx ]
+  tags: [ encoding, strings ]
+  program: 'P10 E"0G" V"ab",3 X""'
+  values: [ 97, 98, 3 ]
+  exact: true
+
+- name: print_encoding_unknown
+  description: "An encoding that doesn't exist is decimal."
+  needs: [ gggpx ]
+  tags: [ encoding ]
+  program: |-
+    P10 E"nope" V0.5
+    P10 E"0H",99 V0.5
+  values: [ 0.5, 0.5 ]
+  exact: true
+
+- name: print_encoding_does_not_stick
+  # TS kept the E for every later P10.
+  description: "P10 E applies to its own line only."
+  needs: [ gggpx ]
+  tags: [ encoding ]
+  program: |-
+    P10 E"0H" V1
+    P10 V0.5
+  values: [ 1, 0.5 ]
+  exact: true
+
+- name: print_encoding_argument
+  description: "An E that begins with -1 is printed like any other argument, and sets nothing."
+  needs: [ gggpx ]
+  tags: [ encoding ]
+  program: "P10 E-1,5 V0.5"
+  values: [ 0.5 ]
+  exact: true
+
 - name: print_bytes
   description: "Byte-range decimals echo unchanged."
   needs: [ gggpx ]

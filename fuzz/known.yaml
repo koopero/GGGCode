@@ -9,16 +9,6 @@
 #             so a known bug can't bury new ones. Crashes, hangs, thrown hooks
 #             and UB are always looked for.
 
-- id: print-encoding
-  severity: low
-  side: c++
-  title: P10 E sets the output encoding in TS and is printed as values in C++
-  program: |-
-    P10 E"0H" V0,1
-  expect: diverge
-  cause: PrintNumbersT has no encoding support. The command reference lists no arguments for P10.
-  avoid: [ "P10[^\\n]*E" ]
-
 - id: request-id-reads-target
   severity: low
   side: both

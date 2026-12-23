@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-399 cases across 51 tags.
+405 cases across 51 tags.
 
 ## Tags
 
@@ -20,7 +20,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (19)
 - [edge](#edge) (6)
-- [encoding](#encoding) (5)
+- [encoding](#encoding) (11)
 - [enum](#enum) (4)
 - [failure](#failure) (33)
 - [flip](#flip) (3)
@@ -31,7 +31,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
-- [lists](#lists) (27)
+- [lists](#lists) (28)
 - [map](#map) (46)
 - [matrix](#matrix) (73)
 - [multi-axis](#multi-axis) (15)
@@ -56,7 +56,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [signs](#signs) (3)
 - [storage](#storage) (7)
 - [string](#string) (1)
-- [strings](#strings) (8)
+- [strings](#strings) (9)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
 - [unicode](#unicode) (11)
@@ -1659,6 +1659,86 @@ G10 R"q" P0 S4,1 E"0J"
 
 - values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
 - needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding
+
+E sets how the arguments after it print, by name or index as in G10: 0H is two hex digits of 0..1, 0G (23) raw bytes.
+
+```
+P10 E"0H" V0,0.5,1
+P10 E"0J" V0,0.5,1
+P10 E"0G" V255,3,300,-5
+P10 E"0I" V7,10
+P10 E23 V1,200
+```
+
+- values: `[0,0.4980392,1,0,0.4666667,1,255,3,255,0,7,10,1,200]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_between_args
+
+Each argument is a list of its own, and E can change between them. "V" is decimal.
+
+```
+P10 V0.5 E"0H" V1,0 V1 E"V" V0.5
+```
+
+![print_encoding_between_args: 0.5, 1, 0, 1, 0.5](img/print_encoding_between_args.svg)
+
+- values: `[0.5,1,0,1,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_string
+
+The characters of a string print in the encoding too, and an empty one is still just its code.
+
+```
+P10 E"0G" V"ab",3 X""
+```
+
+- values: `[97,98,3]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_unknown
+
+An encoding that doesn't exist is decimal.
+
+```
+P10 E"nope" V0.5
+P10 E"0H",99 V0.5
+```
+
+- values: `[0.5,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_does_not_stick
+
+P10 E applies to its own line only.
+
+```
+P10 E"0H" V1
+P10 V0.5
+```
+
+- values: `[1,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_argument
+
+An E that begins with -1 is printed like any other argument, and sets nothing.
+
+```
+P10 E-1,5 V0.5
+```
+
+- values: `[0.5]`
+- needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
 ## enum
@@ -4039,6 +4119,20 @@ P10 V1,2,3 V4,5,6
 ![print_two_args: 1, 2, 3, 4, 5, 6](img/print_two_args.svg)
 
 - values: `[1,2,3,4,5,6]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_between_args
+
+Each argument is a list of its own, and E can change between them. "V" is decimal.
+
+```
+P10 V0.5 E"0H" V1,0 V1 E"V" V0.5
+```
+
+![print_encoding_between_args: 0.5, 1, 0, 1, 0.5](img/print_encoding_between_args.svg)
+
+- values: `[0.5,1,0,1,0.5]`
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
@@ -9154,6 +9248,18 @@ P10 V"a":5
 
 - values: `[97,5]`
 - needs: `gggpx`
+
+### print_encoding_string
+
+The characters of a string print in the encoding too, and an empty one is still just its code.
+
+```
+P10 E"0G" V"ab",3 X""
+```
+
+- values: `[97,98,3]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
 
 ### print_tab_separates_like_comma
 

@@ -3,6 +3,7 @@
 #include "./Types.h"
 #include <cmath>
 #include "./autogen.h"
+#include "./gen/GXRuntimeEnums.h"
 #include "./ggg/NumberOps.h"
 
 namespace ggg {
@@ -31,5 +32,59 @@ namespace ggg {
   template <typename N>
   inline String FormatNumber( const N &number ) {
     return NumberOps<N>::format( number );
+  }
+
+  // The encoding an E argument asks for (ggggx.encoding), by index or name: the
+  // letter after a hex list's 0, or 0 for decimal, which is also what anything
+  // unknown gives.
+  inline Char hexEncodingLetter( Int index ) {
+    const char *name = ggggxRuntimeEnumName( EnumGroupIndex::Encoding, index );
+    return name && name[0] == '0' ? name[1] : 0;
+  }
+  inline Char hexEncodingLetter( const String &name ) {
+    if ( name.size() == 2 && name[0] == '0' ) switch ( name[1] ) {
+      case HexEncodings::HexNorm2: case HexEncodings::HexNorm1:
+      case HexEncodings::HexList2: case HexEncodings::HexList1:
+        return name[1];
+      default: break;
+    }
+    // A name that is all digits is an index, as for every other enum in TS.
+    if ( name.empty() || name.find_first_not_of( "0123456789" ) != String::npos ) return 0;
+    return hexEncodingLetter( toInteger<Int>( std::strtod( name.c_str(), nullptr ) ) );
+  }
+
+  // floor( value * steps ), but a value that is a step short only by what text
+  // (6 digits) or a fixed-point number loses is that step. Without it k/127
+  // printed and read back is k - 1 for half of all k. Mirrors stepFloor in
+  // ts/common/math.ts.
+  template <typename N>
+  inline long stepFloor( N value, int steps ) {
+    return (long) NumberOps<N>::floor( value * N( steps ) + N( steps ) * NumberOps<N>::ratio( 1, 1048576 ) );
+  }
+  // A fixed-point k/steps is off by up to half a raw unit.
+  template <typename Rep, std::int64_t Scale, typename Wide, bool F>
+  inline long stepFloor( ScaledNumber<Rep, Scale, Wide, F> value, int steps ) {
+    const Wide scaled = (Wide) value.raw() * steps + steps / 2;
+    return (long) ( scaled >= 0 ? scaled / (Wide) Scale : -( ( (Wide) Scale - 1 - scaled ) / (Wide) Scale ) );
+  }
+
+  // One hex-list item, mirroring formatHexListItem in ts/ggg/Format.ts:
+  // floor( value * div ) clamped to 0..16^digits-1, lowercase, zero-padded.
+  // Bounds are tested before multiplying so Q16.16 never overflows; NaN and
+  // values at or below zero give 0.
+  template <typename N>
+  inline void appendHexListItem( String &out, N value, Char letter ) {
+    const bool wide = letter == HexEncodings::HexNorm2 || letter == HexEncodings::HexList2;
+    const bool norm = letter == HexEncodings::HexNorm2 || letter == HexEncodings::HexNorm1;
+    const long max = wide ? 255 : 15;
+    long q;
+    if ( !( value > N( 0 ) ) ) q = 0;
+    else if ( norm ) q = value >= N( 1 ) ? max : stepFloor( value, (int) max );
+    else q = value >= N( (int) max ) ? max : stepFloor( value, 1 );
+    if ( q < 0 ) q = 0;
+    if ( q > max ) q = max;
+    static const char digits[] = "0123456789abcdef";
+    if ( wide ) out += digits[ ( q >> 4 ) & 15 ];
+    out += digits[ q & 15 ];
   }
 }; // namespace ggg

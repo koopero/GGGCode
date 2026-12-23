@@ -24,6 +24,9 @@
   (65536 characters).
 - Destroying a C++ machine frees what its programs made. It never looks at the
   host's matrices, so a host may delete them before the machine or after it.
+- `P10 E` sets the encoding that the arguments after it print in, in both
+  engines. It takes the same names and indexes as `G10 E`, so `P10 E"0H" V0,1`
+  prints `V0H00ff`, and applies to its own line only.
 - `T13` reads a procedure back, in both engines. `T13 R"p"` answers with a
   `T-10` header (index, name, line count), then one `T-13` record per stored
   body line, the line as data in a backtick string: `T-13 P0 V\`P10 V1`. Unlike
@@ -79,6 +82,10 @@
   the argument and C++ folded it into the number. `2.` is a number, the `e` of
   `1e` with no digits is the next argument's letter, and a range symbol right
   after a hex list only separates, inside a subscript too.
+- TypeScript: `P10 E`, which wasn't documented, ignored `"0H"`, numbered the
+  encodings its own way and kept the last one for later lines. The bare letters
+  it took instead (`E"H"`, `E"X"`) are now unknown, which is decimal.
+- C++: `E"8"` in `G10` and `G25` is the encoding with index 8, as in TypeScript.
 - C++: each `V` of a `G20` starts again from `P`, as in TypeScript, so
   `G20 P0 V1 P2 V5` writes cells 0 and 2.
 - C++: a buffer made with no size has no cells. It read as one 0, and copying it

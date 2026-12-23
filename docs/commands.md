@@ -10,7 +10,13 @@ A command token is a letter plus a signed integer (for example `G40`, `P10`, or 
 
 Print args as numbers.
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +208 more
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `E` | `enum` | `ggggx.encoding` |  | Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself. |
+
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +214 more
 
 ### P13
 

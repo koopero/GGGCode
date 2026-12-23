@@ -139,7 +139,7 @@ export class Generator {
     const reg = () => this.register()
     const box:[ string, number, () => string ][] = [ [ "P", 0.25, () => this.coordinates() ], [ "S", 0.25, () => this.coordinates() ] ]
     switch ( rnd.int( 0, depth > 2 ? 11 : 17 ) ) {
-      case 0: case 1: case 2: return [ this.command( "P10", [ [ rnd.pick( [ "V", "V", "X", "A" ] ), 1, list ], [ "V", 0.2, () => rnd.chance( 0.2 ) ? this.string() : list() ] ] ) ]
+      case 0: case 1: case 2: return [ this.command( "P10", [ [ "E", 0.12, () => rnd.pick( [ ...ENCODINGS, "4", "8", "23", "24", "-1,2", "\"8\"" ] ) ], [ rnd.pick( [ "V", "V", "X", "A" ] ), 1, list ], [ "V", 0.2, () => rnd.chance( 0.2 ) ? this.string() : list() ] ] ) ]
       case 3: return [ this.command( "P13", [ [ "A", 1, () => rnd.chance( 0.6 ) ? this.string() : list() ] ] ) ]
       case 4: case 5: return [ this.command( "G20", [ [ "R", 0.97, reg ], [ "P", 0.3, () => this.coordinates() ], [ "Q", 0.35, () => this.operator() ], [ "G", 0.2, () => rnd.pick( [ "K", "1", "0", "" ] ) ], [ "V", 0.95, list ] ] ) ]
       case 6: return [ this.command( "G10", [ [ "R", 0.97, reg ], [ "E", 0.15, () => rnd.pick( ENCODINGS ) ], ...box ] ) ]

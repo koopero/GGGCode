@@ -192,6 +192,12 @@ namespace ggg_conformance {
   static const double values_print_zero[] = { 0.0 };
   static const double values_print_negatives[] = { -5.0, -10.0, 15.0 };
   static const double values_print_two_args[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0 };
+  static const double values_print_encoding[] = { 0.0, 0.49803920000000002, 1.0, 0.0, 0.46666669999999999, 1.0, 255.0, 3.0, 255.0, 0.0, 7.0, 10.0, 1.0, 200.0 };
+  static const double values_print_encoding_between_args[] = { 0.50000000000000000, 1.0, 0.0, 1.0, 0.50000000000000000 };
+  static const double values_print_encoding_string[] = { 97.0, 98.0, 3.0 };
+  static const double values_print_encoding_unknown[] = { 0.50000000000000000, 0.50000000000000000 };
+  static const double values_print_encoding_does_not_stick[] = { 1.0, 0.50000000000000000 };
+  static const double values_print_encoding_argument[] = { 0.50000000000000000 };
   static const double values_print_bytes[] = { 255.0, 128.0, 64.0 };
   static const double values_print_decimal[] = { -1.5000000000000000 };
   static const double values_print_decimal_zero[] = { 0.50000000000000000 };
@@ -592,6 +598,12 @@ namespace ggg_conformance {
     { "print_zero", "P10 V0\n", "OK", 1u, values_print_zero, 1, nullptr, false, nullptr, 0 },
     { "print_negatives", "P10 V-5,-10,15\n", "OK", 1u, values_print_negatives, 3, nullptr, false, nullptr, 0 },
     { "print_two_args", "P10 V1,2,3 V4,5,6\n", "OK", 1u, values_print_two_args, 6, "V1,2,3 V4,5,6\nOK", false, nullptr, 0 },
+    { "print_encoding", "P10 E\"0H\" V0,0.5,1\nP10 E\"0J\" V0,0.5,1\nP10 E\"0G\" V255,3,300,-5\nP10 E\"0I\" V7,10\nP10 E23 V1,200\n", "OK", 1u, values_print_encoding, 14, "V0H007fff\nOK\nV0J07f\nOK\nV0Gff03ff00\nOK\nV0I7a\nOK\nV0G01c8\nOK", false, nullptr, 0 },
+    { "print_encoding_between_args", "P10 V0.5 E\"0H\" V1,0 V1 E\"V\" V0.5\n", "OK", 1u, values_print_encoding_between_args, 5, "V0.5 V0Hff00 V0Hff V0.5\nOK", false, nullptr, 0 },
+    { "print_encoding_string", "P10 E\"0G\" V\"ab\",3 X\"\"\n", "OK", 1u, values_print_encoding_string, 3, "V0G616203 X\nOK", false, nullptr, 0 },
+    { "print_encoding_unknown", "P10 E\"nope\" V0.5\nP10 E\"0H\",99 V0.5\n", "OK", 1u, values_print_encoding_unknown, 2, "V0.5\nOK\nV0.5\nOK", false, nullptr, 0 },
+    { "print_encoding_does_not_stick", "P10 E\"0H\" V1\nP10 V0.5\n", "OK", 1u, values_print_encoding_does_not_stick, 2, "V0Hff\nOK\nV0.5\nOK", false, nullptr, 0 },
+    { "print_encoding_argument", "P10 E-1,5 V0.5\n", "OK", 1u, values_print_encoding_argument, 1, "E5 V0.5\nOK", false, nullptr, 0 },
     { "print_bytes", "P10 V255,128,64\n", "OK", 1u, values_print_bytes, 3, nullptr, false, nullptr, 0 },
     { "print_decimal", "P10 V-1.5\n", "OK", 1u, values_print_decimal, 1, nullptr, false, nullptr, 0 },
     { "print_decimal_zero", "P10 V0.5\n", "OK", 1u, values_print_decimal_zero, 1, nullptr, false, nullptr, 0 },
