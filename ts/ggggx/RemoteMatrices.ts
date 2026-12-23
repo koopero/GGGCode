@@ -72,8 +72,10 @@ export function registerRef( key: MatrixKey ): string {
 
 // Rewrite one G30/G20 line to address `ref`: R is replaced, L dropped, every
 // other argument kept byte for byte. Anything else (comments, other commands,
-// the G-1 list opener) gives null.
-export function rewriteLine( line: string, ref: string ): string | null {
+// the G-1 list opener) gives null. `rank` is how many axes the buffer being
+// written has: G30 leaves an axis S doesn't mention alone, so a header with
+// fewer has to say that the rest are 1.
+export function rewriteLine( line: string, ref: string, rank: number = 0 ): string | null {
   const [ token ] = ParseLine( line ) as [ Token, string ]
   if ( !token || !token.command || !REPLAYABLE.includes( token.command ) ) return null
   const source = token.source || line
@@ -84,8 +86,10 @@ export function rewriteLine( line: string, ref: string ): string | null {
       args.push( ref )
       continue
     }
+    const sizes = arg.code === GGG.Size && Array.isArray( arg.data ) ? arg.data.length : rank
     const { col, len } = arg as { col?: number, len?: number }
     args.push( col && len ? source.substr( col - 1, len ) : Format( arg ) )
+    if ( sizes < rank ) args[ args.length - 1 ] += ",1".repeat( rank - sizes )
   }
   return [ token.command, ...args ].join( " " )
 }
@@ -105,6 +109,14 @@ export function parseSpec( line: string ): MatrixSpec | null {
     }
   }
   return spec
+}
+
+// The buffer a G20 line writes, by index.
+function writtenIndex( line: string ): number | undefined {
+  const [ token ] = ParseLine( line ) as [ Token, string ]
+  if ( !token || token.command !== MatrixWrite ) return
+  const index = ( token.args || [] ).find( arg => arg.code === GGG.Register )?.data?.[0]
+  return isNumber( index ) ? index : undefined
 }
 
 function failed( result: RunResult ): boolean {
@@ -170,9 +182,12 @@ export class RemoteMatrices extends EventEmitter {
   // G1 + G10: copy a remote buffer, shape and values, onto the local machine.
   async pull( key: MatrixKey ): Promise<Matrix> {
     await this.list()
-    const entry = this.findSpec( key )
+    let entry = this.findSpec( key )
     if ( !entry ) throw new Error( `RemoteMatrices.pull: no remote buffer ${registerRef( key )}` )
     const [ result ] = await this.remote( `${MatrixRead} ${registerRef( key )}` )
+    // Two buffers can share a name. The answer says which one R meant.
+    const index = result.lines.map( line => writtenIndex( line ) ).find( i => i !== undefined )
+    if ( index !== undefined ) entry = this.specs.get( index ) || entry
     const local = this.localKey( key )
     await this.replay( [ entry.header, ...result.lines ], local )
     return this.machine.getMatrix( local ) as Matrix
@@ -186,7 +201,9 @@ export class RemoteMatrices extends EventEmitter {
     if ( !matrix ) throw new Error( `RemoteMatrices.push: no local buffer ${registerRef( local )}` )
     const ref = registerRef( key )
     const lines: string[] = []
-    for ( const token of MatrixReadCode( matrix, { header: true } ) ) {
+    await this.list()
+    const rank = this.cachedSpec( key )?.dim.length
+    for ( const token of MatrixReadCode( matrix, { header: true, rank } ) ) {
       const line = rewriteLine( Format( token ), ref )
       if ( line ) lines.push( line )
     }
@@ -259,7 +276,8 @@ export class RemoteMatrices extends EventEmitter {
   // Rewrite a remote answer to address `local` and run it on the local machine.
   private async replay( lines: string[], local: MatrixKey ): Promise<string[]> {
     const ref = registerRef( local )
-    const replay = lines.map( line => rewriteLine( line, ref ) ).filter( Boolean ) as string[]
+    const rank = this.machine.getMatrix( local )?.dim.length
+    const replay = lines.map( line => rewriteLine( line, ref, rank ) ).filter( Boolean ) as string[]
     if ( !replay.length ) return replay
     const out = await this.machine.run( replay.join( "\n" ) + "\n" )
     for ( const token of out ) {

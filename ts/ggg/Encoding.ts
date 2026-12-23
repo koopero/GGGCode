@@ -1,9 +1,5 @@
 import { floor, saturate, abs, max, min } from "../common/math"
 import { GGG, UnitaryNames, HexEncodings } from "./Language"
-import { Described } from "./Language"
-import NamedList, { NamedListItem } from "./NamedList"
-
-type EncodingType = NamedListItem & Described
 
 enum EncodingIndexes {
   EncodedZero = 0,
@@ -15,25 +11,6 @@ enum EncodingIndexes {
   HexList2 = 23,
   HexList1 = 24,
 }
-
-const EncodingDefault = { name: GGG.Data, index: EncodingIndexes[GGG.Data], description: "Decimal" }
-
-const EncodingList = new NamedList<EncodingType>( [
-  EncodingDefault,
-  { name: GGG.Dimension, index: EncodingIndexes[GGG.Dimension], description: "Integer" },
-  { name: GGG.EncodedOne, index: EncodingIndexes[GGG.EncodedOne], description: "Unitary" },
-  { name: HexEncodings.HexNumber, index: EncodingIndexes[HexEncodings.HexNumber], description: "Hex" },
-  { name: HexEncodings.HexNorm2, index: EncodingIndexes[HexEncodings.HexNorm2], description: "HexNorm2" },
-  { name: HexEncodings.HexNorm1, index: EncodingIndexes[HexEncodings.HexNorm1], description: "HexNorm1" },
-  { name: HexEncodings.HexList2, index: EncodingIndexes[HexEncodings.HexList2], description: "HexList2" },
-  { name: HexEncodings.HexList1, index: EncodingIndexes[HexEncodings.HexList1], description: "HexList1" },
-] )
-
-export function EncodingCode( code:string|number ) {
-  const encoding = EncodingList.get( code ) || EncodingDefault
-  return encoding.name
-}
-
 
 function representHex ( digits:number, normal:boolean ) {
   if ( normal ) {

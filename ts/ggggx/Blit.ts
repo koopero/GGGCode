@@ -1,7 +1,9 @@
 import Matrix from "../ggg/Matrix"
 import Sample from "./Sample"
+import type { WorkMeter } from "../ggg/Work"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
+import { ClipBox } from "./Regions"
 import { isString } from "../common/util"
 import NamedList from "../ggg/NamedList"
 import { EnumValue } from "../ggg/EnumRepository"
@@ -63,6 +65,7 @@ export interface BlitOptions {
   operator?: string | number      // combine sampled value into dest cell (Q)
   filter?: string[]               // per-axis filter (F): linear/nearest/mean/min/max/add
   edges?: string[]               // per-axis edge (E): loop/hold/mirror/zero
+  meter?: WorkMeter               // the machine's work limit; past it the blit stops part way
 }
 
 // Row-major (rank+1) x (rank+1) identity.
@@ -176,20 +179,24 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   // Out-of-range channel dims are a no-op, not a crash: the command layer
   // fails the command; a direct caller gets nothing rather than a negative
   // rank and negative-length arrays.
-  if ( dimension < 0 || dimension > dest.dim.length ) return
+  if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return
+  // A buffer made with no size has no cells to copy.
+  if ( !source.getSize() || !dest.getSize() ) return
   const mode = resolveMode( options.mode )
   const M = options.matrix ?? []
   const operator = options.operator ?? "set"
-  const { filter, edges } = options
+  const { filter, edges, meter } = options
 
   const rank = dest.dim.length - dimension
   const destSpatial = dest.dim.slice( dimension )
-  const srcSpatial = source.dim.slice( dimension )
+  // The source may have fewer axes than the destination; a missing one is 1.
+  const srcSpatial = destSpatial.map( ( _, a ) => source.dim[ dimension + a ] ?? 1 )
   const H = buildTransform( mode, M, rank, srcSpatial )
   const pixelCoordinates = mode === "offset"
 
-  const size = options.size && options.size.length ? options.size : destSpatial
-  const offset = options.offset ?? []
+  const region = ClipBox( destSpatial, options.offset, options.size )
+  if ( !region ) return
+  const { offset, size } = region
 
   const channelPrefix = new Array( dimension ).fill( 0 )
 
@@ -212,8 +219,9 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
       ? new Array( rank ).fill( 1 )
       : footprintOf( H, c, destSpatial, srcSpatial, rank )
     const sampled = Sample( source, channelPrefix.concat( src ), {
-      dimension, filter, edges, footprint, pixelCoordinates
+      dimension, filter, edges, footprint, pixelCoordinates, meter
     } )
+    if ( meter && !meter.spend() ) return
 
     const destPos = channelPrefix.concat( destCoord )
     for ( let ch = 0; ch < sampled.length; ch++ ) {

@@ -306,3 +306,25 @@
   status: "OZ"
   program: "G40 R\"bs\" W\"bd\" D-1"
   values: []
+
+- name: blit_region_is_clipped
+  # A huge S used to walk every cell it named; a missing axis counted as 1 in C++.
+  description: "S past the edge is clipped, and an axis it leaves out runs to its end."
+  needs: [ ggggx ]
+  tags: [ blit ]
+  program: |-
+    G30 L"new" S3,2
+    G40 R"m" W"new" S2000000000
+    G10 R"new"
+  values: [ 10, 10.666667, 10.666667, 13, 13.666667, 13.666667 ]
+
+- name: blit_fold_exact_footprint
+  # C++ took a fifth sample from a footprint of 4 plus rounding noise.
+  description: "A footprint that is whole but for rounding takes no extra sample."
+  needs: [ ggggx ]
+  tags: [ blit ]
+  program: |-
+    G30 L"new" S3,3
+    G40 R"m" W"new" T"affine" M4,3 D1 F"add"
+    G10 R"new"
+  values: [ 48, 52, 0, 50, 54, 0, 46, 50, 0 ]

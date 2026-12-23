@@ -597,7 +597,7 @@ void test_conformance_fixed() {
   // cases explicitly marked as requiring an IEEE floating backend.
   int skippedForFloat = 0;
   runConformance<ggg::FixedTraits>( false, false, &skippedForFloat );
-  TEST_ASSERT_EQUAL_INT( 2, skippedForFloat );
+  TEST_ASSERT_EQUAL_INT( 4, skippedForFloat );
 }
 
 struct FixedPrintMachine : public ggg::MachineT<ggg::FixedTraits> {
@@ -677,6 +677,190 @@ void test_matrix_locked() {
 
   ggg::DimType bigger = { 3, 16 };
   TEST_ASSERT_FALSE( strip->reshape( bigger ) );
+}
+
+// limits.maxMemory and the per-pool limits, and reset().
+void test_memory_and_reset() {
+  MatrixCmdMachine m;
+  ggg::addConfiguredCommands<ggg::FloatTraits>( &m );
+  auto ran = [&]( const char *program ) { m.out.clear(); m.run( program ); return m.out; };
+
+  float cells[4] = { 1, 2, 3, 4 };
+  auto *host = new ggg::Matrix<float,false,ggg::FloatTraits>( {4}, cells );
+  host->name = "host";
+  m.addRegister( host );
+  auto *sized = new ggg::Matrix<float,false,ggg::FloatTraits>( {4} );
+  sized->allocate();
+  sized->name = "sized";
+  m.addRegister( sized );
+
+  m.limits.maxMatrixMemory = 2000;
+  m.limits.maxProcedureMemory = 1200;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 L\"a\" S200\n" ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\n", ran( "G30 L\"b\" S400\n" ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\n", ran( "G30 R\"a\" S400\n" ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 200, (int) m.getRegister( 2 )->size );
+
+  // A body that doesn't fit is refused whole: none of its lines run.
+  ggg::String body = "T10 L\"p\"\n";
+  for ( int i = 0; i < 50; i++ ) body += "P10 V1\n";
+  body += "T0\nP10 V2\n";
+  TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\nV2\nOK\n", ran( body.c_str() ).c_str() );
+
+  // The stream pool is for extensions: the core reserves nothing from it.
+  m.limits.maxStreamMemory = 100;
+  TEST_ASSERT_TRUE( m.memory.reserve( ggg::MemoryPool::Stream, 100 ) );
+  TEST_ASSERT_FALSE( m.memory.reserve( ggg::MemoryPool::Stream, 1 ) );
+  m.memory.release( ggg::MemoryPool::Stream, 100 );
+
+  // A line past its length limit fails on its own; the next one runs.
+  m.limits.maxLineLength = 40;
+  ggg::String wide = "P10 V";
+  for ( int i = 0; i < 50; i++ ) wide += "1,";
+  // Values print as they arrive, so the start of the line is out by then.
+  TEST_ASSERT_NOT_NULL( strstr( ran( ( wide + "\nP10 V3\n" ).c_str() ).c_str(), "\nOK F9; line too long\nV3\nOK\n" ) );
+
+  // A program that renames, reshapes, defines, schedules, leaves a block open
+  // and stops half way through a line.
+  m.run( "G30 R\"host\" L\"gone\"\nG30 R\"sized\" S2,3\nT10 L\"q\"\nP10 V1\nT0\nT12 R\"q\" S0\nT10 L\"r\"\nP10 V\"" );
+  m.reset();
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_INT( 2, (int) m.registers->count() );
+  TEST_ASSERT_EQUAL_STRING( "host", host->name.c_str() );
+  TEST_ASSERT_EQUAL_INT( 4, (int) sized->size );
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.poll( 0 ) );
+  TEST_ASSERT_EQUAL_STRING( "V5\nOK\nOK\n", ran( "P10 V5\nT13\n" ).c_str() );
+  // A name can't put a line of its own in the reply.
+  TEST_ASSERT_EQUAL_STRING( "T-10 R0 L\"a\\nP10 V5\" S0\nOK\n", ran( "T10 L\"a\\nP10 V5\"\nT0\nT13\n" ).c_str() );
+
+  // From inside write(), in the middle of an endless run.
+  struct Stops : public ggg::RuntimeT<ggg::FloatTraits> {
+    int writes = 0;
+    void write( const ggg::String & ) override { if ( ++writes == 5 ) reset(); }
+  } s;
+  s.run( "T10 L\"p\"\nP10 V1\nT11 R\"p\"\nT0\nT11 R\"p\"\n" );
+  TEST_ASSERT_EQUAL_INT( 0, (int) s.memory.used() );
+  TEST_ASSERT_EQUAL_INT( 0, (int) s.procedures->count() );
+  TEST_ASSERT_TRUE( s.writes < 12 );
+}
+
+// A host may delete its matrices before the machine or after it. Without a
+// memory checker a stray read goes unseen, so the first pass keeps the matrix but
+// marks it as program-made: a destructor that looks at it would release it.
+void test_matrix_lifetime() {
+  using Host = ggg::Matrix<float,false,ggg::FloatTraits>;
+  struct Counted : public Host {
+    int &released;
+    Counted( int &count ) : Host( {4} ), released( count ) {}
+    void release() override { released++; Host::release(); }
+  };
+  // Programs that rename and resize a host's matrix, watch it, and make, replace
+  // and iterate over buffers of their own.
+  const char *program = "G30 R\"host\" S2,3 L\"new\"\nG25 R\"new\"\n"
+    "G30 L\"a\" S4 V1,2\nG30 R\"a\" T\"UNorm8\"\nT9 V1,2 R\"it\"\nP10 V$it\nT0\nT10 L\"open\"\n";
+  int released = 0;
+  for ( bool marked : { true, false } ) {
+    auto *m = new MatrixCmdMachine();
+    ggg::addConfiguredCommands<ggg::FloatTraits>( m );
+    auto *host = new Counted( released );
+    host->allocate();
+    host->name = "host";
+    m->addRegister( host );
+    m->run( program );
+    TEST_ASSERT_NULL( strstr( m->out.c_str(), "F" ) );
+    TEST_ASSERT_EQUAL_INT( 6, (int) host->size );
+    TEST_ASSERT_EQUAL_INT( 3, (int) m->registers->count() );
+    host->machineCreated = marked;
+    delete m;
+    TEST_ASSERT_EQUAL_INT( 0, released );
+    delete host;                         // gives its memory back to no machine
+  }
+
+  // Really gone, for a run under a memory checker.
+  auto *m = new MatrixCmdMachine();
+  ggg::addConfiguredCommands<ggg::FloatTraits>( m );
+  auto *host = new Host( {4} );
+  host->allocate();
+  host->name = "host";
+  m->addRegister( host );
+  m->run( program );
+  delete host;
+  delete m;
+}
+
+// limits.maxWork, shouldStop(), and a reset from the middle of a command.
+void test_work() {
+  struct Host : public ggg::RuntimeT<ggg::FloatTraits> {
+    std::string out;
+    int asked = 0, resetAt = 0;
+    bool stop = false;
+    void write( const ggg::String &s ) override { out += s; }
+    bool shouldStop() override {
+      if ( ++asked == resetAt ) reset();
+      return stop;
+    }
+    std::string ran( const char *program ) { out.clear(); run( program ); return out; }
+  } m;
+  const char *big = "G30 L\"k\" S20,20 V1 G1\nG30 L\"a\" S30,30 V1 G1\nG30 L\"d\" S30,30\n";
+  const char *convolve = "G41 R\"a\" W\"d\" M\"k\"\n";
+  const char *costly[] = {
+    convolve,
+    "G30 L\"s\" S2,2,2,2,2\nG30 L\"e\" S1,1,1,1,2\nG40 R\"s\" W\"e\" M0,9,0,9,0,9,0,9,0,9 F\"mean\"\n",
+    "G20 R\"a\" P-2000000000 G1 V1\n",
+    "T9 V1:100\nG10 R\"a\"\nT0\n",
+    "T10 L\"q\"\nP10 V0:900\nT11 R\"q\"\nT0\nT11 R\"q\"\n",
+  };
+  m.limits.maxWork = 20000;
+  for ( const char *program : costly ) {
+    m.reset();
+    m.run( big );
+    const std::string out = m.ran( program );
+    const size_t at = out.find( "OK F9; too much work\n" );
+    TEST_ASSERT_TRUE( at != std::string::npos );
+    TEST_ASSERT_EQUAL_INT( (int) out.size(), (int) at + 21 );    // last, and once
+    TEST_ASSERT_EQUAL_STRING( "V1\nOK\n", m.ran( "P10 V1\n" ).c_str() );
+  }
+
+  m.reset();
+  m.limits.maxWork = 0;
+  m.run( big );
+  m.stop = true;
+  TEST_ASSERT_EQUAL_STRING( "OK F9; stopped by the host\n", m.ran( convolve ).c_str() );
+  m.stop = false;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", m.ran( convolve ).c_str() );
+  m.asked = 0;
+  m.resetAt = 3;
+  TEST_ASSERT_EQUAL_STRING( "", m.ran( convolve ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 3, m.asked );
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.registers->count() );
+  TEST_ASSERT_EQUAL_STRING( "V2\nOK\n", m.ran( "P10 V2\n" ).c_str() );
+}
+
+// Fixed point reads a byte back as the byte that was written, and what it (or a
+// float) prints lands on the same step again.
+template <class T>
+void storedBytesSurvive( const char *storage ) {
+  struct Host : public ggg::RuntimeT<T> {
+    std::string out;
+    void write( const ggg::String &s ) override { out += s; }
+    std::string ran( const std::string &p ) { out.clear(); this->run( p ); return out; }
+  } m;
+  m.ran( std::string( "G30 L\"a\" S256 T\"" ) + storage + "\" V0G00:255\nG30 L\"b\" S256 T\"" + storage + "\"\n" );
+  m.ran( "G20 R\"a\" V0:1/256\n" );
+  const std::string first = m.ran( "G10 R\"a\"\n" );
+  std::string copy = first;
+  for ( size_t at = 0; ( at = copy.find( "G20 R0", at ) ) != std::string::npos; at += 6 ) copy[at + 5] = '1';
+  m.ran( copy );
+  const std::string second = m.ran( "G10 R\"b\"\n" );
+  TEST_ASSERT_EQUAL_STRING( copy.c_str(), second.c_str() );
+}
+void test_stored_values_survive() {
+  for ( const char *storage : { "UNorm8", "Norm8", "UNorm4", "Norm4" } ) {
+    storedBytesSurvive<ggg::FixedTraits>( storage );
+    storedBytesSurvive<ggg::FloatTraits>( storage );
+    storedBytesSurvive<ggg::DoubleTraits>( storage );
+  }
+  storedBytesSurvive<ggg::FloatTraits>( "Norm16" );
 }
 
 void test_matrix_commands() {
@@ -1381,15 +1565,20 @@ void test_unitary_infinity() {
   RefMachine m; m.setup();
 
   m.run( "P10 V\xE2\x88\x9E\n" );                     // ∞
-  TEST_ASSERT_EQUAL_STRING( "VInfinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x9E\nOK\n", m.out.c_str() );
 
   m.out.clear();
   m.run( "P10 V-\xE2\x88\x9E\n" );                    // -∞
-  TEST_ASSERT_EQUAL_STRING( "V-Infinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V-\xE2\x88\x9E\nOK\n", m.out.c_str() );
 
   m.out.clear();
   m.run( "P10 V1e309\n" );                             // overflow renders alike
-  TEST_ASSERT_EQUAL_STRING( "VInfinity\nOK\n", m.out.c_str() );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x9E\nOK\n", m.out.c_str() );
+
+  // NaN is ∅, and a range with one in it is one ∅. As an index it names no cell.
+  m.out.clear();
+  m.run( "P10 V\xE2\x88\x85,-\xE2\x88\x85,0:\xE2\x88\x85,\xE2\x88\x85*2,$r[\xE2\x88\x85],7\n" );
+  TEST_ASSERT_EQUAL_STRING( "V\xE2\x88\x85,\xE2\x88\x85,\xE2\x88\x85,\xE2\x88\x85,7\nOK\n", m.out.c_str() );
 
   // A letter where a value was expected is the CODE of the next argument, so V
   // is empty and Q carries the 5. Not a conformance case: the corpus decoder
@@ -1417,6 +1606,10 @@ int main() {
   RUN_TEST(test_fixed_sinlut);
   RUN_TEST(test_matrix_commands);
   RUN_TEST(test_matrix_locked);
+  RUN_TEST(test_memory_and_reset);
+  RUN_TEST(test_matrix_lifetime);
+  RUN_TEST(test_work);
+  RUN_TEST(test_stored_values_survive);
   RUN_TEST(test_doc_commands);
   RUN_TEST(test_string_arg);
   RUN_TEST(test_references);

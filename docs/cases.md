@@ -8,43 +8,45 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-363 cases across 48 tags.
+406 cases across 51 tags.
 
 ## Tags
 
 - [async](#async) (6)
-- [blit](#blit) (31)
+- [blit](#blit) (33)
 - [channels](#channels) (6)
-- [conditionals](#conditionals) (15)
+- [conditionals](#conditionals) (16)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
-- [decimals](#decimals) (18)
+- [decimals](#decimals) (19)
 - [edge](#edge) (6)
-- [encoding](#encoding) (5)
+- [encoding](#encoding) (11)
 - [enum](#enum) (4)
-- [failure](#failure) (31)
+- [failure](#failure) (33)
 - [flip](#flip) (3)
-- [flow](#flow) (50)
-- [hex](#hex) (26)
-- [init](#init) (14)
+- [flow](#flow) (53)
+- [hex](#hex) (29)
+- [init](#init) (16)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
 - [jumps](#jumps) (11)
 - [list](#list) (3)
-- [lists](#lists) (25)
+- [lists](#lists) (28)
 - [map](#map) (46)
-- [matrix](#matrix) (65)
+- [matrix](#matrix) (73)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
 - [offset](#offset) (22)
-- [operator](#operator) (19)
-- [procedures](#procedures) (16)
-- [protocol](#protocol) (5)
-- [ranges](#ranges) (45)
+- [operator](#operator) (20)
+- [print](#print) (10)
+- [procedures](#procedures) (18)
+- [protocol](#protocol) (6)
+- [ranges](#ranges) (49)
+- [read](#read) (3)
 - [readback](#readback) (7)
-- [reference](#reference) (2)
-- [references](#references) (53)
+- [reference](#reference) (3)
+- [references](#references) (57)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
@@ -52,13 +54,14 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [self-description](#self-description) (5)
 - [sign](#sign) (5)
 - [signs](#signs) (3)
-- [storage](#storage) (4)
-- [strings](#strings) (6)
+- [storage](#storage) (7)
+- [string](#string) (1)
+- [strings](#strings) (9)
 - [subscript](#subscript) (30)
 - [trig](#trig) (4)
-- [unicode](#unicode) (10)
+- [unicode](#unicode) (11)
 - [unitary](#unitary) (14)
-- [watch](#watch) (11)
+- [watch](#watch) (12)
 - [whitespace](#whitespace) (3)
 
 ## async
@@ -582,6 +585,34 @@ G40 R"bs" W"bd" D-1
 - status: `OZ`
 - needs: `ggggx`
 
+### blit_region_is_clipped
+
+S past the edge is clipped, and an axis it leaves out runs to its end.
+
+```
+G30 L"new" S3,2
+G40 R"m" W"new" S2000000000
+G10 R"new"
+```
+
+- values: `[10,10.666667,10.666667,13,13.666667,13.666667]`
+- needs: `ggggx`
+
+### blit_fold_exact_footprint
+
+A footprint that is whole but for rounding takes no extra sample.
+
+```
+G30 L"new" S3,3
+G40 R"m" W"new" T"affine" M4,3 D1 F"add"
+G10 R"new"
+```
+
+![blit_fold_exact_footprint: blit source to result](img/blit_fold_exact_footprint.svg)
+
+- values: `[48,52,0,50,54,0,46,50,0]`
+- needs: `ggggx`
+
 ## channels
 
 ### map_palette
@@ -661,6 +692,20 @@ G42 R"bs" W"cd" M"r" D1
 - needs: `ggggx`
 
 ## conditionals
+
+### cond_all_string
+
+A string is not truthy.
+
+```
+T9 A5,"a"
+P10 V1
+T0
+P10 V2
+```
+
+- values: `[2]`
+- needs: `gggpx`, `gggtx`
 
 ### cond_all_true
 
@@ -1457,6 +1502,21 @@ P10 V1.2.3
 - values: `[1.2,0.3]`
 - needs: `gggpx`
 
+### print_zero_then_argument
+
+A 0 ends like any other number: a sign, a constant or a new argument may follow it.
+
+```
+P10 V0-1
+P10 V0K
+P10 X0V2
+```
+
+![print_zero_then_argument: 0, -1, 0, 1, 2](img/print_zero_then_argument.svg)
+
+- values: `[0,-1,0,1,2]`
+- needs: `gggpx`
+
 ## edge
 
 ### map_edge_hold_default
@@ -1599,6 +1659,86 @@ G10 R"q" P0 S4,1 E"0J"
 
 - values: `[0,0.4980392,1,1,0,0.4666667,1,1]`
 - needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding
+
+E sets how the arguments after it print, by name or index as in G10: 0H is two hex digits of 0..1, 0G (23) raw bytes.
+
+```
+P10 E"0H" V0,0.5,1
+P10 E"0J" V0,0.5,1
+P10 E"0G" V255,3,300,-5
+P10 E"0I" V7,10
+P10 E23 V1,200
+```
+
+- values: `[0,0.4980392,1,0,0.4666667,1,255,3,255,0,7,10,1,200]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_between_args
+
+Each argument is a list of its own, and E can change between them. "V" is decimal.
+
+```
+P10 V0.5 E"0H" V1,0 V1 E"V" V0.5
+```
+
+![print_encoding_between_args: 0.5, 1, 0, 1, 0.5](img/print_encoding_between_args.svg)
+
+- values: `[0.5,1,0,1,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_string
+
+The characters of a string print in the encoding too, and an empty one is still just its code.
+
+```
+P10 E"0G" V"ab",3 X""
+```
+
+- values: `[97,98,3]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_unknown
+
+An encoding that doesn't exist is decimal.
+
+```
+P10 E"nope" V0.5
+P10 E"0H",99 V0.5
+```
+
+- values: `[0.5,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_does_not_stick
+
+P10 E applies to its own line only.
+
+```
+P10 E"0H" V1
+P10 V0.5
+```
+
+- values: `[1,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_encoding_argument
+
+An E that begins with -1 is printed like any other argument, and sets nothing.
+
+```
+P10 E-1,5 V0.5
+```
+
+- values: `[0.5]`
+- needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
 ## enum
@@ -2029,6 +2169,30 @@ G30 L"w" T"bogus"
 - status: `OZ`
 - needs: `ggggx`
 
+### init_merged_size_limit
+
+G30 checks the whole resulting size, kept axes included.
+
+```
+G30 S60000,60000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### ref_endless_subscript
+
+A subscript that names endlessly many cells stops at the value limit and fails.
+
+```
+P10 X$r[0:100000000]
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
+
 ### watch_missing
 
 G25 reports BufferNotFound (F5) when R does not resolve.
@@ -2143,6 +2307,20 @@ T11 R"inner"
 ```
 
 - values: `[7]`
+- needs: `gggpx`, `gggtx`
+
+### cond_all_string
+
+A string is not truthy.
+
+```
+T9 A5,"a"
+P10 V1
+T0
+P10 V2
+```
+
+- values: `[2]`
 - needs: `gggpx`, `gggtx`
 
 ### cond_all_true
@@ -2797,6 +2975,29 @@ T13 R0
 - needs: `gggpx`, `gggtx`
 - byte-exact (formatting is part of the contract)
 
+### proc_index_or_name
+
+R0 is the first procedure, even when another is named "0". R"0" is the one with that name.
+
+```
+T10 L"q"
+P10 V1
+T0
+T10 L"0"
+P10 V2
+T0
+T11 R0
+T11 R"0"
+T10 R0
+P10 V3
+T0
+T11 R"q"
+T11 R1
+```
+
+- values: `[1,2,3,2]`
+- needs: `gggtx`, `gggpx`
+
 ### proc_read_list
 
 T13 with no R lists every procedure as a T-10 header alone.
@@ -2837,6 +3038,20 @@ T13 R"nope"
 - values: `[]`
 - status: `OZ`
 - needs: `gggtx`
+
+### flow_comment_runs_once
+
+A comment after a command does not run it twice.
+
+```
+T10 L"p"
+P10 V7
+T0
+T11 R"p" ; once
+```
+
+- values: `[7]`
+- needs: `gggpx`, `gggtx`
 
 ## hex
 
@@ -3022,6 +3237,20 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### hex_then_value
+
+A sign or a constant straight after hex digits starts a new value.
+
+```
+P10 V0XF-1
+P10 V0G0AK
+```
+
+![hex_then_value: 15, -1, 10, 1](img/hex_then_value.svg)
+
+- values: `[15,-1,10,1]`
+- needs: `gggpx`
+
 ### number_hex_prefix_not_absorbed
 
 A mid-number hex prefix ends the number rather than forming a hex float.
@@ -3049,6 +3278,19 @@ P10 V"a"	:2
 ![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
 
 - values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
+### print_symbol_after_hex_list
+
+A hex list is complete by itself, so a range symbol right after it only separates.
+
+```
+P10 V0G0A:5,0I2*3,7
+```
+
+![print_symbol_after_hex_list: 10, 5, 2, 3, 7](img/print_symbol_after_hex_list.svg)
+
+- values: `[10,5,2,3,7]`
 - needs: `gggpx`
 
 ### range_hex_start
@@ -3179,6 +3421,21 @@ P10 V0G0A:5
 ![range_hexlist_then_bound: 10, 5](img/range_hexlist_then_bound.svg)
 
 - values: `[10,5]`
+- needs: `gggpx`
+
+### ref_subscript_number_forms
+
+Constants and hex numbers work inside a subscript.
+
+```
+P10 V$r[K]
+P10 V$r[0X2]
+P10 V$r[Z,K]
+```
+
+![ref_subscript_number_forms: 20, 30, 10, 20](img/ref_subscript_number_forms.svg)
+
+- values: `[20,30,10,20]`
 - needs: `gggpx`
 
 ## init
@@ -3363,6 +3620,31 @@ G10 R"w" E"V"
 - values: `[1,255,128]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
+
+### init_shrinks_axis_to_one
+
+G30 S can shrink a trailing axis to 1.
+
+```
+G30 L"new" S2,3 V1:6
+G30 L"new" S2,1
+G10 R"new"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
+
+### init_merged_size_limit
+
+G30 checks the whole resulting size, kept axes included.
+
+```
+G30 S60000,60000
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
 
 ## irrational
 
@@ -3766,6 +4048,20 @@ P10 V1,-0X2,-0X1:0X1
 - values: `[1,-2,-1,0,1]`
 - needs: `gggpx`
 
+### hex_then_value
+
+A sign or a constant straight after hex digits starts a new value.
+
+```
+P10 V0XF-1
+P10 V0G0AK
+```
+
+![hex_then_value: 15, -1, 10, 1](img/hex_then_value.svg)
+
+- values: `[15,-1,10,1]`
+- needs: `gggpx`
+
 ### print_list
 
 A comma-separated value list echoes each value in order.
@@ -3849,6 +4145,20 @@ P10 V1,2,3 V4,5,6
 - needs: `gggpx`
 - byte-exact (formatting is part of the contract)
 
+### print_encoding_between_args
+
+Each argument is a list of its own, and E can change between them. "V" is decimal.
+
+```
+P10 V0.5 E"0H" V1,0 V1 E"V" V0.5
+```
+
+![print_encoding_between_args: 0.5, 1, 0, 1, 0.5](img/print_encoding_between_args.svg)
+
+- values: `[0.5,1,0,1,0.5]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
 ### number_ends_at_sign
 
 A sign begins another value under the same code.
@@ -3902,6 +4212,21 @@ P10 V3, 4
 ![print_space_ends_argument: 1, 3](img/print_space_ends_argument.svg)
 
 - values: `[1,3]`
+- needs: `gggpx`
+
+### print_zero_then_argument
+
+A 0 ends like any other number: a sign, a constant or a new argument may follow it.
+
+```
+P10 V0-1
+P10 V0K
+P10 X0V2
+```
+
+![print_zero_then_argument: 0, -1, 0, 1, 2](img/print_zero_then_argument.svg)
+
+- values: `[0,-1,0,1,2]`
 - needs: `gggpx`
 
 ### range_in_list
@@ -5317,6 +5642,99 @@ G10 R"m"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_storage_keeps_step
+
+A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.
+
+```
+G30 L"w" S2 T"Norm8" V0.496063,0.0393701
+P10 V$w
+```
+
+- values: `[0.496063,0.0393701]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_write_two_values
+
+Each V of a G20 starts from the P in force, so a second one can write elsewhere.
+
+```
+G30 L"starts" S3
+G20 R"starts" P0 V1 P2 V5
+P10 V$starts
+G20 R"starts" P0 V7 V8
+P10 V$starts
+```
+
+- values: `[1,0,5,8,0,5]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_no_size_is_empty
+
+A buffer made with no size has no cells.
+
+```
+G30 L"w"
+P10 V$w,3
+```
+
+- values: `[3]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_round_half_up
+
+Q"round" rounds a half up, so -1.5 is -1 and 1.5 is 2.
+
+```
+G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+G20 R"halves" Q"round" G1 V0
+P10 V$halves
+```
+
+- values: `[-2,-1,0,1,2,2]`
+- needs: `ggggx`, `gggpx`
+
+### matrix_last_operator_counts
+
+G20 goes by the last Q it is given.
+
+```
+G30 L"lastq" S2 V1,2
+G20 R"lastq" Q99,"add" V10,20
+P10 V$lastq
+```
+
+- values: `[11,22]`
+- needs: `gggpx`, `ggggx`
+
 ### watch_first
 
 The first G25 on a buffer sends its header and all of its values.
@@ -5414,6 +5832,21 @@ G25 R"r"
 ```
 
 - values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape_drops_axis
+
+A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.
+
+```
+G30 L"w" S3,3 V1:9
+G25 R"w"
+G30 R"w" S3,1
+G25 R"w"
+```
+
+- values: `[1,2,3,4,5,6,7,8,9,1,2,3]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
@@ -6359,6 +6792,134 @@ G10 R0 P0 S3
 - values: `[0.7853981633974483,2.356194490192345,-2.356194490192345]`
 - needs: `ggggx`
 
+### matrix_round_half_up
+
+Q"round" rounds a half up, so -1.5 is -1 and 1.5 is 2.
+
+```
+G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+G20 R"halves" Q"round" G1 V0
+P10 V$halves
+```
+
+- values: `[-2,-1,0,1,2,2]`
+- needs: `ggggx`, `gggpx`
+
+## print
+
+### print_stray_text
+
+Text that starts no argument is passed over up to the next letter; the arguments after it still count.
+
+```
+P10 V1, 2 V3
+```
+
+- values: `[1,3]`
+- needs: `gggpx`
+
+### print_stray_symbol
+
+A symbol after a space is stray text too, not one more value for the argument before it.
+
+```
+P10 V7 π V2
+```
+
+- values: `[7,2]`
+- needs: `gggpx`
+
+### print_meaningless_characters
+
+A character that means nothing in a value list only separates values.
+
+```
+P10 V1#2,(3),4=5,_6
+```
+
+- values: `[1,2,3,4,5,6]`
+- needs: `gggpx`
+
+### print_trailing_point
+
+A point with nothing after it belongs to its number.
+
+```
+P10 V2.,3.:5
+```
+
+- values: `[2,3,4,5]`
+- needs: `gggpx`
+
+### print_lone_point
+
+A point with no digits separates values, like any character that means nothing.
+
+```
+P10 VK.|3
+```
+
+- values: `[1,3]`
+- needs: `gggpx`
+
+### print_range_after_string
+
+A comma after a string starts a new value, so a range can start blank there.
+
+```
+P10 V"a",:3
+```
+
+- values: `[97,0,1,2,3]`
+- needs: `gggpx`
+
+### print_exponent_no_digits
+
+An e with no digits after it is no exponent. It starts the next argument.
+
+```
+P10 V1eV2
+```
+
+- values: `[1,2]`
+- needs: `gggpx`
+
+### print_string_after_number
+
+A string right after a number is the next value of the list.
+
+```
+P10 V5"a"
+```
+
+- values: `[5,97]`
+- needs: `gggpx`
+
+### print_symbol_after_hex_list
+
+A hex list is complete by itself, so a range symbol right after it only separates.
+
+```
+P10 V0G0A:5,0I2*3,7
+```
+
+![print_symbol_after_hex_list: 10, 5, 2, 3, 7](img/print_symbol_after_hex_list.svg)
+
+- values: `[10,5,2,3,7]`
+- needs: `gggpx`
+
+### print_subscript_spaces
+
+Inside a subscript, spaces and letters only separate.
+
+```
+G30 L"r" V10,20,30
+P10 V$r[0, 2],$r[1 x 0]
+```
+
+- values: `[10,30,20,10]`
+- needs: `ggggx`, `gggpx`
+
 ## procedures
 
 ### flow_define_only
@@ -6561,6 +7122,29 @@ T13 R0
 - needs: `gggpx`, `gggtx`
 - byte-exact (formatting is part of the contract)
 
+### proc_index_or_name
+
+R0 is the first procedure, even when another is named "0". R"0" is the one with that name.
+
+```
+T10 L"q"
+P10 V1
+T0
+T10 L"0"
+P10 V2
+T0
+T11 R0
+T11 R"0"
+T10 R0
+P10 V3
+T0
+T11 R"q"
+T11 R1
+```
+
+- values: `[1,2,3,2]`
+- needs: `gggtx`, `gggpx`
+
 ### proc_read_list
 
 T13 with no R lists every procedure as a T-10 header alone.
@@ -6602,7 +7186,33 @@ T13 R"nope"
 - status: `OZ`
 - needs: `gggtx`
 
+### flow_comment_runs_once
+
+A comment after a command does not run it twice.
+
+```
+T10 L"p"
+P10 V7
+T0
+T11 R"p" ; once
+```
+
+- values: `[7]`
+- needs: `gggpx`, `gggtx`
+
 ## protocol
+
+### print_fractional_command
+
+A command number with a fraction is not the command below it.
+
+```
+P10.7 V1
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
 
 ### d1_self_description
 
@@ -7092,6 +7702,46 @@ P10 V1:-2
 - values: `[]`
 - needs: `gggpx`
 
+### range_count_of_one
+
+A range with a count of 1 is its start.
+
+```
+P10 V3:5/1
+```
+
+![range_count_of_one: 3](img/range_count_of_one.svg)
+
+- values: `[3]`
+- needs: `gggpx`
+
+### range_symbol_less_than
+
+"<" is an exclusive range like ">".
+
+```
+P10 V0<3
+```
+
+![range_symbol_less_than: 0, 1, 2](img/range_symbol_less_than.svg)
+
+- values: `[0,1,2]`
+- needs: `gggpx`
+
+### range_count_ends_on_end
+
+A counted range ends exactly on its end, so as an index it names that cell.
+
+```
+G30 L"w" V3,4
+P10 V$w[0:1/50]
+```
+
+![range_count_ends_on_end: 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4](img/range_count_ends_on_end.svg)
+
+- values: `[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4]`
+- needs: `gggpx`, `ggggx`
+
 ### ref_range_end
 
 A reference can be the end of a top-level range.
@@ -7194,6 +7844,20 @@ P10 V0:$nope
 - values: `[]`
 - needs: `gggpx`
 
+### ref_range_hits_last_cell
+
+A stepped range in a subscript names its last cell exactly.
+
+```
+G30 L"new" V1:9
+P10 V$new[2:4/4]
+```
+
+![ref_range_hits_last_cell: 3, 3, 4, 5](img/ref_range_hits_last_cell.svg)
+
+- values: `[3,3,4,5]`
+- needs: `gggpx`, `ggggx`
+
 ### unicode_range
 
 A Unicode character can be the start of a range.
@@ -7245,6 +7909,49 @@ P10 V5e4
 
 - values: `[50000]`
 - needs: `gggpx`
+
+## read
+
+### read_encoding_does_not_stick
+
+G10 E applies to its own line only.
+
+```
+G30 L"new" V1,2
+G10 R"new" S0 E"0H"
+G10 R"new"
+```
+
+- values: `[1,2]`
+- needs: `ggggx`
+
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ## readback
 
@@ -7381,7 +8088,33 @@ G20 L"r" V1
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### print_subscript_spaces
+
+Inside a subscript, spaces and letters only separate.
+
+```
+G30 L"r" V10,20,30
+P10 V$r[0, 2],$r[1 x 0]
+```
+
+- values: `[10,30,20,10]`
+- needs: `ggggx`, `gggpx`
+
 ## references
+
+### range_count_ends_on_end
+
+A counted range ends exactly on its end, so as an index it names that cell.
+
+```
+G30 L"w" V3,4
+P10 V$w[0:1/50]
+```
+
+![range_count_ends_on_end: 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4](img/range_count_ends_on_end.svg)
+
+- values: `[3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4]`
+- needs: `gggpx`, `ggggx`
 
 ### ref_bare
 
@@ -7985,6 +8718,47 @@ P10 V1,$i,5
 - values: `[1,2,0,1,5]`
 - needs: `gggpx`
 
+### ref_endless_subscript
+
+A subscript that names endlessly many cells stops at the value limit and fails.
+
+```
+P10 X$r[0:100000000]
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggpx`
+
+### ref_subscript_number_forms
+
+Constants and hex numbers work inside a subscript.
+
+```
+P10 V$r[K]
+P10 V$r[0X2]
+P10 V$r[Z,K]
+```
+
+![ref_subscript_number_forms: 20, 30, 10, 20](img/ref_subscript_number_forms.svg)
+
+- values: `[20,30,10,20]`
+- needs: `gggpx`
+
+### ref_range_hits_last_cell
+
+A stepped range in a subscript names its last cell exactly.
+
+```
+G30 L"new" V1:9
+P10 V$new[2:4/4]
+```
+
+![ref_range_hits_last_cell: 3, 3, 4, 5](img/ref_range_hits_last_cell.svg)
+
+- values: `[3,3,4,5]`
+- needs: `gggpx`, `ggggx`
+
 ## region
 
 ### blit_offset_region
@@ -8400,6 +9174,59 @@ G10 R"w" E"V"
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 
+### matrix_read_uint8
+
+A read answers in an encoding that holds every value of the storage: 0G for Uint8.
+
+```
+G30 L"w" S4 T"Uint8" V0,1,5,200
+G10 R"w"
+```
+
+- values: `[0,1,5,200]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_read_signed
+
+The signed storages read out as decimals, so negatives survive.
+
+```
+G30 L"w" S4 T"Int8" V-5,0,1,100
+G10 R"w"
+G30 L"w" T"Norm8" V-1,0,1,0
+G10 R"w"
+```
+
+- values: `[-5,0,1,100,-1,0,1,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### matrix_storage_keeps_step
+
+A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.
+
+```
+G30 L"w" S2 T"Norm8" V0.496063,0.0393701
+P10 V$w
+```
+
+- values: `[0.496063,0.0393701]`
+- needs: `ggggx`, `gggpx`
+
+## string
+
+### print_string_after_number
+
+A string right after a number is the next value of the list.
+
+```
+P10 V5"a"
+```
+
+- values: `[5,97]`
+- needs: `gggpx`
+
 ## strings
 
 ### print_quoted_string
@@ -8468,6 +9295,18 @@ P10 V"a":5
 - values: `[97,5]`
 - needs: `gggpx`
 
+### print_encoding_string
+
+The characters of a string print in the encoding too, and an empty one is still just its code.
+
+```
+P10 E"0G" V"ab",3 X""
+```
+
+- values: `[97,98,3]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
 ### print_tab_separates_like_comma
 
 After a tab, a leading ':' is a blank-start range even after a hex group or string, as after a comma.
@@ -8481,6 +9320,29 @@ P10 V"a"	:2
 ![print_tab_separates_like_comma: 10, 0, 1, 2, 10, 0, 1, 2, 97, 0, 1, 2](img/print_tab_separates_like_comma.svg)
 
 - values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
+- needs: `gggpx`
+
+### print_string_escapes
+
+A quoted string reads JSON escapes: \\ \" \n \t \u263A and the rest.
+
+```
+P10 V"a\\b"
+P10 V"\"\n\t\u0041"
+```
+
+- values: `[97,92,98,34,10,9,65]`
+- needs: `gggpx`
+
+### print_backtick_string
+
+A backtick string runs to the end of the line, semicolons included.
+
+```
+P10 V`a;b
+```
+
+- values: `[97,59,98]`
 - needs: `gggpx`
 
 ## subscript
@@ -8871,6 +9733,17 @@ G10 R0 P0 S3
 
 ## unicode
 
+### print_stray_symbol
+
+A symbol after a space is stray text too, not one more value for the argument before it.
+
+```
+P10 V7 π V2
+```
+
+- values: `[7,2]`
+- needs: `gggpx`
+
 ### unicode_snowman
 
 A Unicode character decodes to its code point.
@@ -9256,6 +10129,21 @@ G25 R"r"
 ```
 
 - values: `[10,20,30,10,20,30,0]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### watch_reshape_drops_axis
+
+A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.
+
+```
+G30 L"w" S3,3 V1:9
+G25 R"w"
+G30 R"w" S3,1
+G25 R"w"
+```
+
+- values: `[1,2,3,4,5,6,7,8,9,1,2,3]`
 - needs: `ggggx`
 - byte-exact (formatting is part of the contract)
 

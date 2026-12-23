@@ -11,6 +11,10 @@
 #include "./gen/Operators.h"
 
 namespace ggg {
+  // Whether a value counts as true. NaN doesn't, as in TS.
+  template <typename N>
+  inline bool truthy( N v ) { return v == v && v != 0; }
+
   //
   // Scalar write operators (the Q arg of ggggx MatrixWrite). Stable IDs and
   // names are generated from ts/ggggx/Operators.ts; only the numeric
@@ -26,14 +30,24 @@ namespace ggg {
   inline bool applyOperator( OperatorId op, N a, N b, N & out ) {
     auto guard = [&]( N v ) -> N { return ( b == 0 ) ? v : a; };
     auto boolOf = [&]( bool v ) -> N { return v ? 1 : 0; };
+    // As JavaScript has them: 1 to the infinite or NaN is NaN, and a half
+    // rounds up, so -1.5 is -1.
+    auto powOf = []( N base, N power ) -> N {
+      if ( power != power || ( std::isinf( power ) && std::fabs( base ) == 1 ) ) return (N) NAN;
+      return std::pow( base, power );
+    };
+    auto roundOf = []( N v ) -> N {
+      const N below = std::floor( v );
+      return v - below >= (N) 0.5 ? below + 1 : below;
+    };
 
     switch ( op ) {
       case OperatorId::Nop:   out = a; return true;
       case OperatorId::Set:   out = b; return true;
       case OperatorId::Add:   out = a + b; return true;
       case OperatorId::Mult:  out = a * b; return true;
-      case OperatorId::Min:   out = a < b ? a : b; return true;
-      case OperatorId::Max:   out = a > b ? a : b; return true;
+      case OperatorId::Min:   out = a < b || a != a ? a : b; return true;
+      case OperatorId::Max:   out = a > b || a != a ? a : b; return true;
       case OperatorId::Sub:   out = a - b; return true;
       case OperatorId::Div:   out = a / b; return true;
       case OperatorId::Neg:   out = guard( -a ); return true;
@@ -42,13 +56,13 @@ namespace ggg {
       case OperatorId::Rdiv:  out = b / a; return true;
       case OperatorId::Mod:   out = std::fmod( a, b ); return true;
       case OperatorId::Rmod:  out = std::fmod( b, a ); return true;
-      case OperatorId::Pow:   out = std::pow( a, b ); return true;
-      case OperatorId::Rpow:  out = std::pow( b, a ); return true;
+      case OperatorId::Pow:   out = powOf( a, b ); return true;
+      case OperatorId::Rpow:  out = powOf( b, a ); return true;
       case OperatorId::Mid:   out = ( a + b ) / 2; return true;
       case OperatorId::Zero:  out = guard( 0 ); return true;
-      case OperatorId::Bool:  out = boolOf( a != 0 ); return true;
-      case OperatorId::Not:   out = guard( boolOf( a == 0 ) ); return true;
-      case OperatorId::Sign:  out = guard( (N)( ( a > 0 ) - ( a < 0 ) ) ); return true;
+      case OperatorId::Bool:  out = boolOf( truthy( a ) ); return true;
+      case OperatorId::Not:   out = guard( boolOf( !truthy( a ) ) ); return true;
+      case OperatorId::Sign:  out = guard( a == a ? (N)( ( a > 0 ) - ( a < 0 ) ) : a ); return true;
       case OperatorId::Inv:   out = guard( 1 / a ); return true;
       case OperatorId::Abs:   out = guard( std::fabs( a ) ); return true;
       case OperatorId::Sqrt:  out = guard( std::sqrt( a ) ); return true;
@@ -56,13 +70,13 @@ namespace ggg {
       case OperatorId::Dec:   out = guard( a - 1 ); return true;
       case OperatorId::Floor: out = guard( std::floor( a ) ); return true;
       case OperatorId::Ceil:  out = guard( std::ceil( a ) ); return true;
-      case OperatorId::Round: out = guard( std::round( a ) ); return true;
+      case OperatorId::Round: out = guard( roundOf( a ) ); return true;
       case OperatorId::Trunc: out = guard( std::trunc( a ) ); return true;
       case OperatorId::Rand:
         out = guard( (N) std::rand() / ( (N) RAND_MAX + 1 ) ); return true;
-      case OperatorId::And: out = boolOf( a != 0 && b != 0 ); return true;
-      case OperatorId::Or:  out = boolOf( a != 0 || b != 0 ); return true;
-      case OperatorId::Xor: out = boolOf( ( (long) a ^ (long) b ) != 0 ); return true;
+      case OperatorId::And: out = boolOf( truthy( a ) && truthy( b ) ); return true;
+      case OperatorId::Or:  out = boolOf( truthy( a ) || truthy( b ) ); return true;
+      case OperatorId::Xor: out = boolOf( toInteger<std::int32_t>( a ) != toInteger<std::int32_t>( b ) ); return true;
       case OperatorId::Eq:  out = boolOf( a == b ); return true;
       case OperatorId::Ne:  out = boolOf( a != b ); return true;
       case OperatorId::Lt:  out = boolOf( a < b ); return true;
@@ -152,8 +166,8 @@ namespace ggg {
         return true;
       case OperatorId::Mid: out = ( a + b ) / 2; return true;
       case OperatorId::Zero: out = guard( 0 ); return true;
-      case OperatorId::Bool: out = boolOf( a != 0 ); return true;
-      case OperatorId::Not: out = guard( boolOf( a == 0 ) ); return true;
+      case OperatorId::Bool: out = boolOf( truthy( a ) ); return true;
+      case OperatorId::Not: out = guard( boolOf( !truthy( a ) ) ); return true;
       case OperatorId::Sign:
         out = guard( N( ( a > 0 ) - ( a < 0 ) ) ); return true;
       case OperatorId::Inv: out = guard( N( 1 ) / a ); return true;
@@ -177,12 +191,9 @@ namespace ggg {
         return true;
       }
       case OperatorId::Round: {
-        const Wide raw = static_cast<Wide>( a.raw() );
-        const Wide half = static_cast<Wide>( Scale / 2 );
-        const Wide units = raw < 0
-          ? ( raw - half ) / static_cast<Wide>( Scale )
-          : ( raw + half ) / static_cast<Wide>( Scale );
-        out = guard( N( units ) );
+        // A half rounds up, as in TS: -1.5 is -1.
+        const N below = NumberOps<N>::floor( a );
+        out = guard( ( a - below ).raw() * 2 >= static_cast<Wide>( Scale ) ? below + 1 : below );
         return true;
       }
       case OperatorId::Trunc:
@@ -199,10 +210,10 @@ namespace ggg {
         ) ) );
         return true;
       }
-      case OperatorId::And: out = boolOf( a != 0 && b != 0 ); return true;
-      case OperatorId::Or:  out = boolOf( a != 0 || b != 0 ); return true;
+      case OperatorId::And: out = boolOf( truthy( a ) && truthy( b ) ); return true;
+      case OperatorId::Or:  out = boolOf( truthy( a ) || truthy( b ) ); return true;
       case OperatorId::Xor:
-        out = boolOf( ( static_cast<long>( a ) ^ static_cast<long>( b ) ) != 0 );
+        out = boolOf( toInteger<std::int32_t>( a ) != toInteger<std::int32_t>( b ) );
         return true;
       case OperatorId::Eq: out = boolOf( a == b ); return true;
       case OperatorId::Ne: out = boolOf( a != b ); return true;

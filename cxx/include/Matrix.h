@@ -6,6 +6,7 @@
 #include "./Dim.h"
 #include "./List.h"
 #include "./Regions.h"
+#include "./Memory.h"
 #include "./gen/Storage.h"
 
 namespace ggg {
@@ -38,6 +39,7 @@ namespace ggg {
     bool watched = false;
     Regions dirty;
     String watchSpec;
+    size_t watchRank = 0;            // axes that header had
 
     void markDirty( Index index ) { RegionsAdd( dirty, Region{ index, index + 1 } ); }
 
@@ -49,6 +51,23 @@ namespace ggg {
     // replace one with a matrix of another storage; a host's matrix is only
     // ever reshaped in place.
     bool machineCreated = false;
+
+    // Bytes this matrix has reserved from the machine's memory budget: none for
+    // a host's own matrix until a program resizes it.
+    MemoryCharge charge;
+    MemoryCharge watchCharge;
+
+    // How a host's matrix was before a program first changed its name or shape,
+    // for Machine::reset() to put back.
+    bool changedByProgram = false;
+    String hostName;
+    DimType hostDim;
+    void keepHostState() {
+      if ( machineCreated || changedByProgram ) return;
+      changedByProgram = true;
+      hostName = this->name;
+      hostDim = dim;
+    }
 
     // Set by the host to fix this matrix's shape and storage for good: G30 may
     // still rename it, but any change of size or storage fails, and reshape()
@@ -192,10 +211,7 @@ namespace ggg {
 
     Matrix( DimType _dim, Storage * _data = nullptr ) {
       dim = _dim;
-      size = 1;
-      for ( Index d = 0; d < dim.size(); d++ ) {
-        size *= dim[d];
-      }
+      size = DimSize( dim );
       scalarSize = sizeof( Storage );
       data = _data;
     }
@@ -251,8 +267,7 @@ namespace ggg {
 
     bool reshape( const DimType & newDim ) override {
       if ( this->locked || ( data && !owned ) ) return false;
-      Index newSize = 1;
-      for ( Index d = 0; d < (Index) newDim.size(); d++ ) newSize *= newDim[d];
+      const Index newSize = DimSize( newDim );
       Storage * next = (Storage*) calloc( newSize > 0 ? newSize : 1, sizeof( Storage ) );
       if ( !next ) return false;
       if ( data ) {

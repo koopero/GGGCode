@@ -1,20 +1,25 @@
 import { isNumber, isString } from "../common/util"
-import { EncodingCode } from "../ggg/Encoding"
-import { FormatNumber, FormatNumberFirst, FormatNumberSubsequent } from "../ggg/Format"
+import { FormatNumberFirst, FormatNumberSubsequent } from "../ggg/Format"
 import { HookArgs, Hooks, CommandConvention } from "../ggg/Language"
 import { GGG } from "../ggg/Language"
+import { ggggxEncodingOptions } from "../ggggx/GXLanguage"
+import { EncodingDomain } from "../ggggx/Domains"
 import { PrintPrefix } from "./PrintDefs"
 
+// An E that begins with this is printed like any other argument.
 const EncodingEscape = -1
 
 function PrintNumbersHookCommand( arg: HookArgs ): void {
   const { state } = arg
   state.needSeperator = false
+  // Without this, one line's E would set the encoding of every later one.
+  state.encoding = undefined
 }
 
 function PrintNumbersHookCode( arg: HookArgs ): void {
   const { state } = arg
   state.firstValue = true
+  state.firstEncoding = true
   state.writeEncoding = false
   state.wroteCode = false
 }
@@ -35,25 +40,15 @@ function *valueToNumber( value: number|string|undefined ) : Generator<number> {
 function PrintNumbersHookValue( arg: HookArgs ): void {
   const { state, code, value, machine } = arg
 
-  switch ( arg.code ) {
-    case GGG.Encoding: {
-      const { writeEncoding, firstValue } = state
-
-      if ( firstValue ) {
-        if ( value == EncodingEscape ) {
-          state.firstArg = false
-          state.writeEncoding = true
-          return
-        }
-      }
-      if ( !writeEncoding ) {
-        state.encoding = EncodingCode( value )
-        return
-      }
-    }
+  if ( code === GGG.Encoding && !state.writeEncoding ) {
+    // The same encodings as G10's E. Anything unknown is decimal.
+    if ( state.firstEncoding && value === EncodingEscape ) state.writeEncoding = true
+    else state.encoding = ggggxEncodingOptions.get( value as string|number )?.encoding
+    state.firstEncoding = false
+    return
   }
 
-  const { wroteCode, needSeperator, firstValue, encoding } = state
+  const { wroteCode, needSeperator, encoding } = state
 
   if ( !wroteCode ) {
     if ( needSeperator ) {
@@ -61,7 +56,6 @@ function PrintNumbersHookValue( arg: HookArgs ): void {
     }
     machine.output( code )
     state.wroteCode = true
-    state.firstArg = false
     state.needSeperator = true
   }
 
@@ -87,12 +81,23 @@ function PrintStringHookCommand( arg: HookArgs ): void {
   machine.output( GGG.Comment )
 }
 
+// A line break would end the comment, and the rest would read as output of its
+// own: a forged OK. It prints as a space.
+const inComment = ( text: string ) => text.replace( /[\r\n]/g, " " )
+
+// A number that is no code point prints as U+FFFD, the replacement character.
+function codePointText( value: number ): string {
+  const point = Math.floor( value )
+  const valid = point >= 0 && point <= 0x10FFFF && !( point >= 0xD800 && point <= 0xDFFF )
+  return String.fromCodePoint( valid ? point : 0xFFFD )
+}
+
 function PrintStringHookValue( arg: HookArgs ): void {
   const { value, machine } = arg
   if ( isNumber( value ) ) {
-    machine.output( String.fromCodePoint( value ) )
+    machine.output( inComment( codePointText( value ) ) )
   } else if ( isString( value ) ) {
-    machine.output( value )
+    machine.output( inComment( value ) )
   }
 }
 
@@ -122,6 +127,12 @@ export function PrintMakeCommands( args: PrintMakeCommandsArgs = PrintMakeComman
     result[command] = {
       command,
       description: "Print args as numbers.",
+      args: {
+        [GGG.Encoding]: {
+          description: "Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself.",
+          domain: EncodingDomain,
+        },
+      },
       [Hooks.Command]: PrintNumbersHookCommand,
       [Hooks.Code]: PrintNumbersHookCode,
       [Hooks.Value]: PrintNumbersHookValue,

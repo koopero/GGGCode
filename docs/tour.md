@@ -31,7 +31,7 @@ is its denser encodings.
 P10 Vπ            ; -> 3.141592653589793
 ```
 → [unitary_pi](cases.md#unitary_pi). Also `K`=1, `Z`=0, `N`=−1, `τ`, `φ`, `γ`,
-and `∞`. The letter `e` belongs to scientific notation and is not a constant.
+`∞` (infinity) and `∅` (not a number). The letter `e` belongs to scientific notation and is not a constant.
 
 **Hex** comes in a family. Beyond the plain integer `0X1F`, the *normalized* forms map hex
 digits onto the 0..1 range — ideal for pixel/colour data:
@@ -42,6 +42,13 @@ P10 V0H80         ; -> 0.502   (two nibbles, 0x80/0xFF)
 → [hexnorm2_80](cases.md#hexnorm2_80). The reference renders these as brightness swatches,
 so you can see the quantization steps. (`0J` is the 1-nibble, 16-step version; `0I`/`0G`
 are fixed-width hex *lists*.)
+
+`E` prints in one of these instead of decimal:
+
+```ggg
+P10 E"0H" V0,0.5,1  ; -> V0H007fff
+```
+→ [print_encoding](cases.md#print_encoding).
 
 ---
 

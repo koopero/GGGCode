@@ -1,6 +1,7 @@
 #pragma once
 #include "./Types.h"
 #include "./List.h"
+#include "./Memory.h"
 #include <cctype>
 #include <functional>
 #include <memory>
@@ -33,7 +34,12 @@ namespace ggg {
   public:
     virtual ~ControlFrameT() {}
     virtual CommandDecision beforeCommand( MachineT<T>&, const CommandViewT<T>& ) = 0;
-    virtual void captureLine( const String& ) {}
+    // False when there is no memory for the line.
+    virtual bool captureLine( MemoryBudget&, const String& ) { return true; }
+    // Give up the block's body but go on reading to its end, so that the lines
+    // of a refused body are never run as commands. False for a frame that has
+    // no body.
+    virtual bool drop() { return false; }
     // Lines dispatched while this frame is on top are passed over, not run, so
     // they cost nothing against the work budget (the T21 label seek).
     virtual bool free() const { return false; }
@@ -48,6 +54,15 @@ namespace ggg {
   class TProcedure : public ListItem {
   public:
     std::vector<String> lines;
+    MemoryCharge charge;             // the procedure and its name
+    MemoryCharge bodyCharge;         // its lines
+  };
+
+  // A body's lines while it runs, shared by every pass of an iteration.
+  struct BlockBody {
+    std::vector<String> lines;
+    String iterRegister;             // the name an iteration writes its value to
+    MemoryCharge charge;
   };
 
   // One run of a body the machine queued: a procedure call, the half of a
@@ -56,7 +71,8 @@ namespace ggg {
   // procedure meanwhile. Host input belongs to no block: the stream keeps no
   // lines to go back to. Mirrors the TS Block.
   struct Block {
-    std::vector<String> lines;
+    std::shared_ptr<BlockBody> body;
+    const std::vector<String> & lines() const { return body->lines; }
   };
   using BlockRef = std::shared_ptr<Block>;
 
@@ -70,8 +86,11 @@ namespace ggg {
     BlockRef block;
     size_t index = 0;
     std::function<void()> callback;
-    const String & line() const { return block->lines[index]; }
+    const String & line() const { return block->lines()[index]; }
   };
+
+  // What a queued item takes: itself, and its pass's block or its callback.
+  constexpr size_t MemoryPerQueued = sizeof( PendingItem ) + 128;
 
   // A procedure exported as asynchronous (T12), fired by the host through
   // Machine::poll(). The body POINTER is held rather than the name so a T10
@@ -79,6 +98,7 @@ namespace ggg {
   // the first poll: at export time the machine has no clock. remaining < 0 means
   // unbounded -- the host, not the language, decides when to stop granting ticks.
   struct AsyncProcedure {
+    unsigned long id = 0;          // its own, even when it replaces one of the same name
     String name;
     TProcedure * body = nullptr;
     unsigned long interval = 0;

@@ -1,5 +1,5 @@
 import { isString, isObject, isArray, isDefined, isBoolean, isNumber } from "../common/util"
-import { floor } from "../common/math"
+import { floor, stepFloor } from "../common/math"
 import { GGG, Primitive, CasedString, Token, RangeAxis, RangeAxes, Reference, UnitaryNames, HexEncodings } from "./Language"
 import { HexModifiers } from "./hexlist"
 
@@ -12,7 +12,7 @@ function formatHexListItem( num, digits:number = 2, div:number = 1 ) {
   if ( !isNumber( num ) ) {
     throw new Error(`Cannot format non-number as hex list: ${num}`)
   }
-  num = floor( num * div )
+  num = stepFloor( num, div )
   const max = Math.pow( 16, digits ) - 1
   num = !( num > 0 ) ? 0 : num > max ? max : num   // NaN and negatives give 0
   return num.toString(16).padStart( digits, "0" )
@@ -22,7 +22,16 @@ function formatHexNumber( num:number ) {
   return `0${HexEncodings.HexNumber}${num.toString(16)}`
 }
 
+// How a number that no digits can write is written, or undefined.
+function formatNotFinite( num:number ) : string|undefined {
+  if ( Number.isNaN( num ) ) return UnitaryNames.NotANumber
+  if ( num === Infinity ) return UnitaryNames.Infinity
+  if ( num === -Infinity ) return "-" + UnitaryNames.Infinity
+}
+
 export function FormatNumber( data:number, encoding?:EncodingArg ) : string {
+  const symbol = formatNotFinite( data )
+  if ( symbol ) return symbol
   switch ( encoding ) {
     case HexEncodings.HexNumber:
       return formatHexNumber( data )
@@ -76,47 +85,30 @@ export function FormatReference( data:Reference ) : string {
     : `${GGG.Reference}${register}`
 }
 
-// An axis component: a number, or a reference written in its place (V0:$n).
+// A slot of an axis nobody wrote: ParseData leaves NaN there.
+const isBlank = ( value:any ) => value === undefined || value === null || Number.isNaN( value )
+
+// An axis component: a number, a reference written in its place (V0:$n), or
+// nothing.
 function FormatAxisSlot( value:any, encoding?:EncodingArg ) : string {
+  if ( isBlank( value ) ) return ""
   return isObject( value ) && "register" in value
     ? FormatReference( value as Reference )
     : FormatNumber( value, encoding )
 }
 
+// As it would be written: slots left blank stay blank, so that it parses back
+// to the same axis.
 export function FormatRangeAxis( data:RangeAxis, encoding?:EncodingArg ) : string {
-  const { 
-    start,
-    end,
-    step,
-    count,
-    multiplier,
-    inclusive,
-  } = data
-  let result = ""
+  const { start, end, step, count, multiplier, inclusive, open } = data
+  if ( data.notANumber ) return UnitaryNames.NotANumber
+  const slot = ( value:any ) => FormatAxisSlot( value, encoding )
 
-  result += FormatAxisSlot( start, encoding )
-
-  if ( inclusive ) {
-    result += GGG.Range
-  } else {
-    result += GGG.Uninclusive
-  }
-
-  result += FormatAxisSlot( end, encoding )
-
-  if ( step ) {
-    result += GGG.Range
-    result += FormatAxisSlot( step, encoding )
-  } else if ( count ) {
-    result += GGG.Count
-    result += FormatAxisSlot( count, encoding )
-  }
-
-  if ( isDefined( multiplier ) ) {
-    result += GGG.Multiplier
-    result += FormatAxisSlot( multiplier, encoding )
-  }
-
+  let result = slot( start )
+  if ( open || !isBlank( end ) ) result += ( inclusive ? GGG.Range : GGG.Uninclusive ) + slot( end )
+  if ( !isBlank( step ) ) result += GGG.Range + slot( step )
+  if ( !isBlank( count ) ) result += GGG.Count + slot( count )
+  if ( !isBlank( multiplier ) ) result += GGG.Multiplier + slot( multiplier )
   return result
 }
 
@@ -130,7 +122,7 @@ export function FormatPrimitive( data:Primitive, encoding:EncodingArg = Encoding
   }
 
   if ( isNumber( data ) ) {
-    return data.toString()
+    return FormatNumber( data )
   }
 
   if ( isObject( data ) ) {
@@ -263,6 +255,8 @@ export default function Format( token : FormatProps = "" ) {
 }
 
 export function FormatOkayNumber( num:number ) {
+  // An id is an int, as in C++: NaN is 0 and the rest stop at its ends.
+  num = Math.max( -2147483648, Math.min( 2147483647, num || 0 ) )
   switch ( num ) {
     case 0: return UnitaryNames.Zero
     case 1: return UnitaryNames.One

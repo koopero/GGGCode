@@ -1,3 +1,8 @@
+/**
+ * @deprecated Unused, and doesn't compile: nothing imports it, and it has
+ * fallen behind Language.ts. Machines parse with ParseLine. Kept for reference
+ * only; don't build on it.
+ */
 import { floor } from "../common/math"
 import { isDefined, isNumber, isString } from "../common/util"
 import { GGG, CasedString, Token, Token, Primitive, UnitaryValues } from "./Language"
@@ -118,6 +123,7 @@ class CompoundAxis {
   }
 }
 
+/** @deprecated See the top of this file. */
 export default function gggParser( props:ParserArgs = {}) {
   const { keepComments, hookCommand, hookCode, hookValue, hookArg, hookEnd } = props
   const { state = defaultState() } = props
@@ -664,6 +670,7 @@ function normalizeCommandName( code:string, value:number ) {
   return code
 }
 
+/** @deprecated See the top of this file. */
 export function TokenParser( props ) {
   const { hookLine, keepComments } = props
 
@@ -715,6 +722,7 @@ export function TokenParser( props ) {
   return { state, write, run }
 }
 
+/** @deprecated See the top of this file. */
 export async function parseLines( text:string, options:ParserOptions = {} ) {
   const { keepComments = false, keepEncoding = false } = options || {}
   const lines = []

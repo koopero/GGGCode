@@ -109,7 +109,7 @@ namespace ggg {
     static constexpr ScaledNumber fromRatio( Wide numerator, Wide denominator ) noexcept {
       if ( denominator == 0 ) {
         return fromRaw( numerator < 0
-          ? static_cast<Wide>( std::numeric_limits<Rep>::lowest() )
+          ? -static_cast<Wide>( std::numeric_limits<Rep>::max() )   // -infinity
           : static_cast<Wide>( std::numeric_limits<Rep>::max() ) );
       }
       return fromRaw( roundedDivide(
@@ -164,7 +164,7 @@ namespace ggg {
 
     constexpr ScaledNumber &operator/=( ScaledNumber other ) noexcept {
       if ( other.raw_ == 0 ) {
-        raw_ = raw_ < 0 ? std::numeric_limits<Rep>::lowest()
+        raw_ = raw_ < 0 ? static_cast<Rep>( -static_cast<Wide>( std::numeric_limits<Rep>::max() ) )   // -infinity
                         : std::numeric_limits<Rep>::max();
       } else {
         raw_ = clampRaw(

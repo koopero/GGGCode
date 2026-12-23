@@ -250,3 +250,31 @@
   tags: [ ranges, signs ]
   program: "P10 V1:-2"
   values: []
+
+- name: range_count_of_one
+  # C++ gave NaN: the step is infinite, and 0 times it is no number.
+  description: "A range with a count of 1 is its start."
+  needs: [ gggpx ]
+  tags: [ ranges ]
+  requiresFloat: true
+  program: |-
+    P10 V3:5/1
+  values: [3]
+
+- name: range_symbol_less_than
+  description: "\"<\" is an exclusive range like \">\"."
+  needs: [ gggpx ]
+  tags: [ ranges ]
+  program: |-
+    P10 V0<3
+  values: [0, 1, 2]
+
+- name: range_count_ends_on_end
+  # 49 * (1/49) is a hair under 1, which named cell 0.
+  description: "A counted range ends exactly on its end, so as an index it names that cell."
+  needs: [ gggpx, ggggx ]
+  tags: [ ranges, references ]
+  program: |-
+    G30 L"w" V3,4
+    P10 V$w[0:1/50]
+  values: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4]
