@@ -278,9 +278,10 @@ which defaults from its storage type:
 
 - **Decimal** text separates numbers with commas or whitespace and reads each
   as a value in a `V` list, so `0X10`, `K`, `π` and hex lists like `0G0a0b`
-  work. (Values that aren't numbers, such as ranges, are skipped.) A number
+  work. A number
   cut off at the end of a push, or a UTF-8 character split across two, waits
-  for the next push. Tokens that aren't numbers are skipped.
+  for the next push. A token that isn't one whole number, such as `abc`, `2x` or
+  the range `1:3`, is skipped.
 - A string pushed by the host is always decimal text, and an array of numbers
   goes in as values, whatever the encoding.
 - `streamEnd` reads a number still waiting for a delimiter, then marks the
@@ -351,6 +352,15 @@ only the protocol output.
 
 - `limits.maxStream` (default 256 values) caps any one stream's capacity, and
   generates into the C++ limits like `maxQueue`.
+- `limits.maxStreamMemory` caps the bytes all streams take together. An `S30`
+  that would go over fails with `OK F9; out of memory` and leaves the streams
+  as they were. A new size or storage needs room for the old and the new ring
+  at once. See [Memory limits and reset](runtime.md#memory-limits-and-reset).
+- Opening, pushing, peeking and reading cost a unit of `limits.maxWork` per
+  value. A command that would go over fails before it changes anything.
+- `machine.reset()` drops every stream. What the host offered stays on offer but
+  is bound to nothing, so `streamPush` returns false until a program binds a
+  stream again.
 - In C++ a stream is a fixed-capacity ring over the existing matrix storage
   classes, so a `T"UNorm8"` stream costs one byte per value.
 - `GGGSX_ENABLE` turns streams on or off in a C++ build. It follows

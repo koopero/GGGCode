@@ -188,16 +188,11 @@ namespace ggg {
     virtual void onStreamBind( const String &, bool /* sink */ ) {}
     virtual void onStreamSink( const String & ) {}
 
-    // Name, or a numeric string falling back to an index, as for registers.
+    // Name, or an all-digits name falling back to an index, as for registers.
     StreamT<T> * resolveStream( const String & ref ) {
       if ( ref.empty() ) return nullptr;
       StreamT<T> * s = streams->getByName( ref );
-      if ( !s ) {
-        bool numeric = true;
-        for ( char c : ref ) if ( c < '0' || c > '9' ) { numeric = false; break; }
-        if ( numeric ) s = streams->getByIndex( std::stoi( ref ) );
-      }
-      return s;
+      return s ? s : streams->getByIndex( indexFromName( ref ) );
     }
     #endif
 
@@ -212,14 +207,15 @@ namespace ggg {
     // reset() puts a host's matrices back as they were.
     virtual ~MachineT() {
       clearWork();
+      clearStreams();
       for ( MatrixBaseT<T> * m : made ) { m->release(); delete m; }
     }
 
     // --- Reset ------------------------------------------------------------
     //
     // Put the machine back as the host set it up, whatever a program has done:
-    // no half-read line, open block, queued or scheduled work, procedures or
-    // program-made buffers. The host's own matrices stay, under the names and
+    // no half-read line, open block, queued or scheduled work, procedures,
+    // streams or program-made buffers. The host's own matrices stay, under the names and
     // shapes they had, with whatever values the program left in them; commands
     // and limits stay too. Everything a program made is deleted, so a host must
     // not keep a pointer to it across a reset.
@@ -234,8 +230,9 @@ namespace ggg {
       if ( !busy ) finishReset();
     }
 
-    // For an extension that keeps memory of its own (streams): free it here and
-    // release what it reserved.
+    // The machine is as the host set it up again. A host drops its pointers to
+    // what programs made, and an extension that keeps memory of its own frees it
+    // and releases what it reserved.
     virtual void onReset() {}
 
     // Asked about every WorkMeter::AskEvery units of work. Return true to stop
@@ -299,8 +296,17 @@ namespace ggg {
       lineCharge.clear();
     }
 
+    // Drop the streams programs opened. What the host offers stays on offer.
+    void clearStreams() {
+      #if GGGSX_ENABLE
+      for ( auto &binding : streamBindings ) binding.stream = nullptr;
+      streams->removeIf( []( StreamT<T> * ) { return true; }, []( StreamT<T> * s ) { delete s; } );
+      #endif
+    }
+
     void clearProgram() {
       clearWork();
+      clearStreams();
       // Program-made buffers go first, so there is room to give the host's
       // matrices their shapes back.
       registers->removeIf( []( MatrixBaseT<T> * m ) { return m->machineCreated; },

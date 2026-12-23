@@ -713,8 +713,8 @@ void test_stream_host_sources() {
   {
     StreamHostMachine m;   // tokens that are not numbers are skipped
     m.go( "S30 L\"s\" M\"in\" S8" );
-    m.pushText( "1 abc 0X10\nK -.5e1 1. 0G0a0b " );
-    assertStreamValues( { 1, 16, 1, -5, 10, 11 }, m.values( "in" ), "token forms" );
+    m.pushText( "1 abc 0X10\nK -.5e1 1. 1.e1 0G0a0b " );
+    assertStreamValues( { 1, 16, 1, -5, 1, 10, 10, 11 }, m.values( "in" ), "token forms" );
   }
   {
     StreamHostMachine m;   // bytes by encoding; storage applies as to S20
@@ -759,6 +759,9 @@ void test_stream_host_sinks() {
     assertStreamBytes( { 1, 200, 255, 0, 2 }, m.pull(), "0G pull" );
     m.go( "S30 L\"o\" E\"0H\"\nS20 R\"o\" V0,0.5,1,2" );
     assertStreamBytes( { 0, 127, 255, 255 }, m.pull(), "0H pull" );
+    // 3/255 printed with 6 digits is still 3, as S10 E has it.
+    m.go( "S20 R\"o\" V0.0117647" );
+    assertStreamBytes( { 3 }, m.pull(), "0H rounding" );
   }
   {
     StreamHostMachine m;   // 0I and 0J: two values a byte; an odd one waits
@@ -769,6 +772,19 @@ void test_stream_host_sinks() {
     assertStreamBytes( { 0xf0 }, m.pull(), "0I pair" );
     m.go( "S30 L\"o\" E\"0J\"\nS20 R\"o\" V1,0.5" );
     assertStreamBytes( { 0xf7 }, m.pull(), "0J pull" );
+  }
+  {                          // every byte comes back out as it went in
+    std::vector<uint8_t> all;
+    for ( int i = 0; i < 256; i++ ) all.push_back( (uint8_t) i );
+    for ( const char *how : { "T\"UNorm8\" E\"0H\"", "E\"0H\"", "E\"0J\"", "T\"Uint8\" E\"0G\"" } ) {
+      StreamHostMachine m;
+      m.limits.maxStream = 512;
+      m.go( ggg::String( "S30 L\"s\" M\"in\" S512 " ) + how );
+      TEST_ASSERT_TRUE( m.pushBytes( all ) );
+      std::vector<uint8_t> back;
+      ggg::streamPull( &m, "in", back );
+      assertStreamBytes( all, back, how );
+    }
   }
   {
     StreamHostMachine m;   // pull takes at most max values
@@ -804,6 +820,66 @@ void test_stream_host_binding() {
     TEST_ASSERT_EQUAL_STRING( "out:sink", m.binds[0].c_str() );
     TEST_ASSERT_EQUAL_STRING( "OK F12; no such host binding\n", m.go( "S30 L\"x\" M\"nope\"" ).c_str() );
   }
+}
+
+// Streams keep to the machine's memory and work, and a reset or the end of the
+// machine lets them go.
+void test_stream_limits() {
+  const char *refused = "OK F9; out of memory\n";
+  {
+    StreamHostMachine m;
+    m.limits.maxStreamMemory = 1200;
+    TEST_ASSERT_EQUAL_STRING( "OK\n", m.go( "S30 L\"a\" S100" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( refused, m.go( "S30 L\"b\" S100" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( refused, m.go( "S30 L\"a\" S200" ).c_str() );   // old and new side by side
+    TEST_ASSERT_EQUAL_STRING( "OK\n", m.go( "S30 L\"c\" T\"UNorm8\" S100" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "S-1; List streams\n; 0|\"a\": 0/100\n; 1|\"c\": 0/100\nOK\n", m.go( "S1" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", m.go( "G30 L\"big\" S1000" ).c_str() );  // other pools are free
+    const size_t used = m.memory.used( ggg::MemoryPool::Stream );
+    for ( int i = 0; i < 20; i++ ) m.go( "S30 L\"a\" S5\nS20 R\"a\" V1,2\nS30 L\"a\" S100" );
+    TEST_ASSERT_EQUAL_INT( (int) used, (int) m.memory.used( ggg::MemoryPool::Stream ) );
+    // S20 keeps its values until the line ends, inside the memory left.
+    m.limits.maxMemory = (ggg::Index) m.memory.used() + 1000;
+    TEST_ASSERT_EQUAL_STRING( refused, m.go( "S20 R\"a\" V1:1000" ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // the host's offers stay, and can be bound again
+    m.go( "S30 L\"s\" M\"in\" S8\nS30 L\"o\" M\"out\" S8\nS20 R\"s\" V1,2" );
+    m.reset();
+    TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+    TEST_ASSERT_NULL( ggg::boundStream( &m, "in" ) );
+    TEST_ASSERT_FALSE( m.pushText( "1," ) );
+    TEST_ASSERT_EQUAL_INT( 0, (int) m.pull().size() );
+    TEST_ASSERT_EQUAL_STRING( "S-1; List streams\nOK\n", m.go( "S1" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", m.go( "S30 L\"t\" M\"in\" S4" ).c_str() );
+    TEST_ASSERT_TRUE( m.pushText( "7," ) );
+    assertStreamValues( { 7 }, m.values( "in" ), "bound after a reset" );
+  }
+  {
+    StreamHostMachine m;   // copying a stream is work
+    m.go( "G30 L\"w\" S200\nS30 L\"s\" S200\nS20 R\"s\" VK:200" );
+    m.limits.maxWork = 100;
+    for ( const char *line : { "S25 R\"s\" W\"w\"", "S10 R\"s\"", "S30 L\"t\" S200" } )
+      TEST_ASSERT_EQUAL_STRING( "OK F9; too much work\n", m.go( line ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "S20 R0 V1,2\nOK\n", m.go( "S10 R\"s\" S2" ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // a name can't put a line of its own in the reply
+    TEST_ASSERT_EQUAL_STRING( "OK\nS-1; List streams\n; 0|\"a\\nP10 V5\": 0/2\nOK\n",
+      m.go( "S30 L\"a\\nP10 V5\" S2\nS1" ).c_str() );
+  }
+  // The end of a machine frees its streams.
+  struct Counted : public ggg::Stream {
+    int &count;
+    Counted( int &c ) : count( c ) {}
+    ~Counted() override { count++; }
+  };
+  int freed = 0;
+  {
+    StreamHostMachine m;
+    m.streams->append( new Counted( freed ) );
+  }
+  TEST_ASSERT_EQUAL_INT( 1, freed );
 }
 
 void test_fixed_number_machine() {
@@ -904,12 +980,6 @@ void test_memory_and_reset() {
   for ( int i = 0; i < 50; i++ ) body += "P10 V1\n";
   body += "T0\nP10 V2\n";
   TEST_ASSERT_EQUAL_STRING( "OK F9; out of memory\nV2\nOK\n", ran( body.c_str() ).c_str() );
-
-  // The stream pool is for extensions: the core reserves nothing from it.
-  m.limits.maxStreamMemory = 100;
-  TEST_ASSERT_TRUE( m.memory.reserve( ggg::MemoryPool::Stream, 100 ) );
-  TEST_ASSERT_FALSE( m.memory.reserve( ggg::MemoryPool::Stream, 1 ) );
-  m.memory.release( ggg::MemoryPool::Stream, 100 );
 
   // A line past its length limit fails on its own; the next one runs.
   m.limits.maxLineLength = 40;
@@ -1825,6 +1895,7 @@ int main() {
   RUN_TEST(test_stream_host_sources);
   RUN_TEST(test_stream_host_sinks);
   RUN_TEST(test_stream_host_binding);
+  RUN_TEST(test_stream_limits);
   UNITY_END();
   return 0;
 }

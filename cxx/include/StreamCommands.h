@@ -94,7 +94,7 @@ namespace ggg {
 
   // One token of host text, read as a single value does in a V list (the
   // number forms of ParseData in ts/ggg/ParseData.ts): a decimal, a unitary
-  // letter (Z K N, or π τ φ γ ∞), a 0X hex number, or a 0G/0H/0I/0J hex list;
+  // letter (Z K N, or π τ φ γ ∞ ∅), a 0X hex number, or a 0G/0H/0I/0J hex list;
   // each may be signed. Anything else -- including a decimal with trailing
   // text -- gives nothing.
   template <class N>
@@ -112,6 +112,7 @@ namespace ggg {
     static const Unitary unitary[] = {
       { "Z", 0 }, { "z", 0 }, { "K", 1 }, { "k", 1 }, { "N", 2 }, { "n", 2 },
       { "\xCF\x80", 3 }, { "\xCF\x84", 4 }, { "\xCF\x86", 5 }, { "\xCE\xB3", 6 }, { "\xE2\x88\x9E", 7 },
+      { "\xE2\x88\x85", 8 },
     };
     for ( const Unitary &u : unitary ) {
       if ( rest != u.name ) continue;
@@ -123,7 +124,8 @@ namespace ggg {
         case 4: push( NumberOps<N>::tau() ); break;
         case 5: push( NumberOps<N>::phi() ); break;
         case 6: push( NumberOps<N>::gamma() ); break;
-        default: push( NumberOps<N>::infinity() ); break;
+        case 7: push( NumberOps<N>::infinity() ); break;
+        default: push( NumberOps<N>::infinity() - NumberOps<N>::infinity() ); break;
       }
       return;
     }
@@ -142,9 +144,9 @@ namespace ggg {
       if ( letter == 'X' || letter == 'G' || letter == 'H' || letter == 'I' || letter == 'J' ) {
         for ( size_t k = 2; k < rest.size(); k++ ) if ( hexDigit( rest[k] ) < 0 ) return;
         if ( letter == 'X' ) {
-          long value = 0;
-          for ( size_t k = 2; k < rest.size(); k++ ) value = value * 16 + hexDigit( rest[k] );
-          push( N( (int) value ) );
+          N value = N( 0 );
+          for ( size_t k = 2; k < rest.size(); k++ ) value = value * N( 16 ) + N( hexDigit( rest[k] ) );
+          push( value );
           return;
         }
         const size_t digits = letter == 'G' || letter == 'H' ? 2 : 1;
@@ -158,7 +160,7 @@ namespace ggg {
       }
     }
 
-    // Decimal: digits[.digits] or .digits, then an optional exponent.
+    // Decimal: digits[.[digits]] or .digits, then an optional exponent.
     size_t k = 0;
     const size_t m = rest.size();
     auto digitsFrom = [&]( size_t at ) { size_t e = at; while ( e < m && rest[e] >= '0' && rest[e] <= '9' ) e++; return e; };
@@ -166,9 +168,7 @@ namespace ggg {
     if ( e > 0 ) {
       k = e;
       if ( k < m && rest[k] == '.' ) {
-        const size_t f = digitsFrom( k + 1 );
-        if ( f == k + 1 ) return;
-        k = f;
+        k = digitsFrom( k + 1 );
       }
     } else {
       if ( m < 2 || rest[0] != '.' ) return;
@@ -292,8 +292,7 @@ namespace ggg {
     // At or past the top is tested before multiplying, so Q16.16 never
     // overflows: div is 1 for raw values and max for normalized ones.
     if ( value >= ( div == 1 ? N( max ) : N( 1 ) ) ) return max;
-    const N scaled = value * N( div );
-    const long q = (long) NumberOps<N>::floor( scaled );
+    const long q = stepFloor( value, div );
     return q < 0 ? 0 : q > max ? max : (int) q;
   }
 
@@ -342,7 +341,7 @@ namespace ggg {
     bool byName = false;
     Index index = -1;
     String name;
-    void clear() { given = false; byName = false; index = -1; name.clear(); }
+    void clear() { given = false; byName = false; index = -1; freeAll( name ); }
     void setIndex( Index i ) { given = true; byName = false; index = i; }
     void setName( const String &n ) { given = true; byName = true; name = n; }
   };
@@ -360,6 +359,14 @@ namespace ggg {
   }
 
   inline Index streamCount( Index value ) { return value < 0 ? 0 : value; }
+
+  // What a stream takes from the stream pool: its ring, two objects (the stream
+  // and the matrix under it) and its name. Mirrors streamMemory in
+  // ts/gggsx/Stream.ts.
+  template <typename Number>
+  inline size_t streamBytes( const StorageDescriptor *storage, Index capacity, const String &name ) {
+    return (size_t) capacity * storageScalarBytes<Number>( storage ) + 2 * MemoryPerObject + name.size();
+  }
 
   // A new ring of `capacity` values in `storage`; nullptr for capacity 0.
   template <class T>
@@ -405,6 +412,7 @@ namespace ggg {
       addArg( Transform, "host source or sink to bind", "", ArgumentKind::String );
     }
 
+    void hookDone() override { ref.clear(); freeAll( newName, binding ); }
     void hookCommand() override {
       ref.clear(); newName.clear(); hasNewName = false;
       capacity = 0; hasCapacity = false;
@@ -417,14 +425,14 @@ namespace ggg {
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: ref.setIndex( (Index) number ); break;
-        case Size: capacity = streamCount( (Index) number ); hasCapacity = true; break;
-        case Storage: storage = storageByIndex( (Index) number ); badStorage = !storage; break;
+        case Register: ref.setIndex( refIndex( number ) ); break;
+        case Size: capacity = streamCount( argIndex( number ) ); hasCapacity = true; break;
+        case Storage: storage = storageByIndex( toInteger<Index>( number ) ); badStorage = !storage; break;
         case Encoding:
           encoding = hexEncodingLetter( toInteger<Int>( number ) );
           hasEncoding = true;
           break;
-        case Rate: rate = number; hasRate = true; break;
+        case Rate: rate = number > typename T::Number( 0 ) ? number : typename T::Number( 0 ); hasRate = true; break;
         default: break;
       }
     }
@@ -479,6 +487,19 @@ namespace ggg {
       MatrixBaseT<T> *ring = nullptr;
       const StorageDescriptor *ringStorage = storage ? storage : stream ? stream->storage : &StorageDescriptors[0];
       const bool realloc = !stream || hasCapacity || storage;
+      const String &finalName = hasNewName || !stream ? newName : stream->name;
+
+      // Take the memory before making anything. A new ring has to fit beside
+      // the old one; a rename takes only what the name grows by.
+      MemoryCharge reserved;
+      const size_t grows = !stream || finalName.size() <= stream->name.size() ? 0 : finalName.size() - stream->name.size();
+      if ( !( realloc
+        ? reserved.add( machine->memory, MemoryPool::Stream, streamBytes<typename T::Number>( ringStorage, size, finalName ) )
+        : stream->charge.add( machine->memory, MemoryPool::Stream, grows ) ) ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+        return;
+      }
+      if ( realloc && !machine->work( size ) ) return;
       if ( realloc && size > 0 ) {
         ring = newStreamRing<T>( ringStorage, size );
         if ( !ring ) {
@@ -488,13 +509,14 @@ namespace ggg {
       }
 
       if ( stream ) {
-        if ( realloc ) { stream->setRing( ring ); stream->storage = ringStorage; }
+        if ( realloc ) { stream->setRing( ring ); stream->storage = ringStorage; stream->charge.swap( reserved ); }
         stream->reset();
         if ( hasNewName && stream->name != newName ) list->setItemName( stream, newName );
       } else {
         stream = new StreamT<T>();
         stream->setRing( ring );
         stream->storage = ringStorage;
+        stream->charge.swap( reserved );
         stream->name = hasNewName ? newName : String();
         list->append( stream );
       }
@@ -531,12 +553,20 @@ namespace ggg {
       addArg( Repeat, "end the stream after these values", "", ArgumentKind::Number );
     }
 
+    void hookDone() override { ref.clear(); freeAll( values ); }
     void hookCommand() override { ref.clear(); values.clear(); end = false; okay = 1; }
+
+    // Keep a value until the line ends. Room for the list being doubled.
+    bool keep( Number value ) {
+      if ( !machine->hold( 2 * sizeof( Number ) ) ) return false;
+      values.push_back( value );
+      return true;
+    }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: ref.setIndex( (Index) number ); break;
-        case Value: values.push_back( number ); break;
+        case Register: ref.setIndex( refIndex( number ) ); break;
+        case Value: keep( number ); break;
         case Repeat: end = number != Number( 0 ); break;
         default: break;
       }
@@ -562,7 +592,7 @@ namespace ggg {
           }
           if ( valid ) { cp = acc; used = (size_t) extra + 1; }
         }
-        values.push_back( Number( (int) cp ) );
+        if ( !keep( Number( (int) cp ) ) ) return;
         i += used;
       }
     }
@@ -570,6 +600,7 @@ namespace ggg {
     void hookFinish() override {
       StreamT<T> *stream = findStream( machine, ref );
       if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
+      if ( !machine->work( (std::int64_t) values.size() ) ) return;
       if ( !stream->push( values ) ) { machine->outputFail( (Int) GGGFail::StreamOverflow ); return; }
       if ( end ) stream->ended = true;
       if ( !values.empty() ) notifyStreamPush( machine, stream );
@@ -603,14 +634,15 @@ namespace ggg {
       addArg( Offset, "offset from the head to start at", "", ArgumentKind::Number );
     }
 
+    void hookDone() override { ref.clear(); window.clear(); status.clear(); }
     void hookCommand() override { ref.clear(); window.clear(); status.clear(); offset = 0; okay = 1; }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: ref.setIndex( (Index) number ); break;
-        case Target: window.setIndex( (Index) number ); break;
-        case Status: status.setIndex( (Index) number ); break;
-        case Offset: offset = streamCount( (Index) number ); break;
+        case Register: ref.setIndex( refIndex( number ) ); break;
+        case Target: window.setIndex( refIndex( number ) ); break;
+        case Status: status.setIndex( refIndex( number ) ); break;
+        case Offset: offset = streamCount( argIndex( number ) ); break;
         default: break;
       }
     }
@@ -634,6 +666,7 @@ namespace ggg {
 
       const Index size = win->sizeScalar();
       const Index copied = stream->span( offset, size );
+      if ( !machine->work( copied ) ) return;
       for ( Index i = 0; i < copied; i++ ) win->writeScalarFloat( stream->at( offset + i ), i );
       if ( stat ) {
         // ready is computed here because the language has no comparisons.
@@ -669,12 +702,13 @@ namespace ggg {
         (Int) EnumGroupIndex::MatrixRegister );
     }
 
+    void hookDone() override { ref.clear(); target.clear(); }
     void hookCommand() override { ref.clear(); target.clear(); okay = 1; }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: ref.setIndex( (Index) number ); break;
-        case Target: target.setIndex( (Index) number ); break;
+        case Register: ref.setIndex( refIndex( number ) ); break;
+        case Target: target.setIndex( refIndex( number ) ); break;
         default: break;
       }
     }
@@ -725,11 +759,12 @@ namespace ggg {
       addArg( Size, "how many values to remove (default all)", "", ArgumentKind::Number );
     }
 
+    void hookDone() override { ref.clear(); }
     void hookCommand() override { ref.clear(); count = -1; okay = 1; }
 
     void hookNumber() override {
-      if ( code == Register ) ref.setIndex( (Index) number );
-      else if ( code == Size ) count = streamCount( (Index) number );
+      if ( code == Register ) ref.setIndex( refIndex( number ) );
+      else if ( code == Size ) count = streamCount( argIndex( number ) );
     }
 
     void hookString() override {
@@ -772,13 +807,14 @@ namespace ggg {
       addResponse( "OK", "Stream read successfully." );
     }
 
+    void hookDone() override { ref.clear(); }
     void hookCommand() override { ref.clear(); offset = 0; count = -1; encoding = 0; hasEncoding = false; okay = 1; }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register: ref.setIndex( (Index) number ); break;
-        case Offset: offset = streamCount( (Index) number ); break;
-        case Size: count = streamCount( (Index) number ); break;
+        case Register: ref.setIndex( refIndex( number ) ); break;
+        case Offset: offset = streamCount( argIndex( number ) ); break;
+        case Size: count = streamCount( argIndex( number ) ); break;
         case Encoding:
           encoding = hexEncodingLetter( toInteger<Int>( number ) );
           hasEncoding = true;
@@ -796,6 +832,7 @@ namespace ggg {
       StreamT<T> *stream = findStream( machine, ref );
       if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
       const Index n = stream->span( offset, count );
+      if ( !machine->work( n ) ) return;
       if ( n ) {
         const Char letter = hasEncoding ? encoding : storageEncodingLetter( stream->storage );
         String line( "S20 " );
@@ -845,7 +882,7 @@ namespace ggg {
         StreamT<T> *s = machine->streams->getByIndex( i );
         String line( "; " );
         line += std::to_string( (long) s->index );
-        if ( !s->name.empty() ) { line += "|\""; line += s->name; line += '"'; }
+        if ( !s->name.empty() ) { line += '|'; line += FormatString( s->name ); }
         line += ": ";
         line += std::to_string( (long) s->available );
         line += '/';

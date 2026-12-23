@@ -11,8 +11,7 @@
 - Memory limits, in both engines: `maxMemory` for everything a program holds,
   and `maxMatrixMemory`, `maxProcedureMemory` and `maxStreamMemory` within it.
   A command that would go over fails with `OK F9; out of memory`. A procedure
-  or block body that doesn't fit is refused whole. No stream feature exists
-  yet; its limit is there for extensions to reserve from.
+  or block body that doesn't fit is refused whole.
 - `machine.reset()`, in both engines, puts a machine back as the host set it
   up, whatever a program has done to it, even in the middle of a long command.
 - `maxWork`, in both engines, bounds the work one host line or `poll()` can set
@@ -67,7 +66,8 @@
   ready/copied/ended status, `S15` drains, `S10` reads it back as a replayable
   `S20`, and `S1` lists streams. Reading never consumes. New failures:
   `StreamNotFound` (`F12`), `StreamOverflow` (`F13`); new limit
-  `maxStream` (256).
+  `maxStream` (256). Streams count against `maxStreamMemory`, copying one is
+  work, and `reset()` drops them and unbinds the host's sources and sinks.
 - Host stream binding: `S30 M"name"` binds a stream to a source or sink the
   host offers. Bytes decode by the stream's encoding (`0G`/`0I`/`0H`/`0J`,
   or decimal text). The CLI's `--pipe` offers stdin and stdout as streams.

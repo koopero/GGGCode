@@ -1,8 +1,9 @@
 import { HexEncodings, GGG } from "../ggg/Language"
 import ParseData from "../ggg/ParseData"
+import { stepFloor } from "../common/math"
 import { FormatNumber } from "../ggg/Format"
 import type Machine from "../ggg/Machine"
-import { Stream } from "./Stream"
+import { Stream, TStream } from "./Stream"
 
 //
 // gggsx host binding (docs/gggsx.md#host-binding).
@@ -58,7 +59,11 @@ export function offeredStream( machine:Machine, name:string ) : StreamBindingKin
 
 // The stream a program has bound to `name`, if any.
 export function boundStream( machine:Machine, name:string ) : Stream | undefined {
-  return bindingsOf( machine ).get( name )?.stream
+  const binding = bindingsOf( machine ).get( name )
+  const stream = binding?.stream
+  // A machine reset drops every stream; the host's offer stays.
+  if ( stream && machine.getRegisterList( TStream ).list[ stream.index ] !== stream ) binding!.stream = undefined
+  return binding?.stream
 }
 
 export function streamBindingNames( machine:Machine, kind?:StreamBindingKind ) : string[] {
@@ -125,6 +130,11 @@ function concatBytes( a:Uint8Array, b:Uint8Array ) : Uint8Array {
   return out
 }
 
+// A token that is one number (or a hex list), and nothing else: a range, a
+// reference or a number with text after it is not. The same forms as
+// parseStreamToken in cxx/include/StreamCommands.h.
+const numberToken = /^[+-]?(?:[ZKN]|π|τ|φ|γ|∞|∅|0[XGHIJ][0-9A-F]+|(?:\d+\.?\d*|\.\d+)(?:E[+-]?\d+)?)$/i
+
 // Decimal text: numbers separated by commas or whitespace, each read with the
 // language's own value parser (so 0X10, K and π work too). A token cut off at
 // the end of a chunk waits for the next one; at the end of the stream it is
@@ -134,9 +144,8 @@ function decodeText( text:string, final:boolean ) : { values:number[], pending:s
   const pending = final ? "" : parts.pop()!
   const values:number[] = []
   for ( const part of parts ) {
-    if ( !part ) continue
-    const [ parsed, rest ] = ParseData( part )
-    if ( rest !== "" ) continue
+    if ( !numberToken.test( part ) ) continue
+    const [ parsed ] = ParseData( part )
     for ( const p of parsed ) if ( typeof p === "number" ) values.push( p )
   }
   return { values, pending }
@@ -208,10 +217,10 @@ export function streamEnd( machine:Machine, name:string ) : boolean {
 
 // --- encoding (sinks) --------------------------------------------------------
 
-// floor( value * div ) clamped to 0..max; NaN and negatives give 0. The same
+// stepFloor( value, div ) clamped to 0..max; NaN and negatives give 0. The same
 // rule G10 E and S10 E use for hex lists.
 function quantize( value:number, div:number, max:number ) : number {
-  const q = Math.floor( value * div )
+  const q = stepFloor( value, div )
   return !( q > 0 ) ? 0 : q > max ? max : q
 }
 

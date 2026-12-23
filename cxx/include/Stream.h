@@ -5,6 +5,7 @@
 #include "./Types.h"
 #include "./List.h"
 #include "./Matrix.h"
+#include "./Memory.h"
 #include "./gen/Storage.h"
 
 namespace ggg {
@@ -36,6 +37,8 @@ namespace ggg {
     // delimiter.
     String binding;
     String pendingText;
+    // What the ring, the stream and its name take from the stream pool.
+    MemoryCharge charge;
 
     ~StreamT() { setRing( nullptr ); }
 

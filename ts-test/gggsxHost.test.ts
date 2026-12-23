@@ -50,8 +50,8 @@ describe( "sources", () => {
   test( "decimal tokens that are not numbers are skipped", async () => {
     const m = machine()
     await run( m, 'S30 L"s" M"in" S8' )
-    streamPush( m, "in", "1 abc 0X10\nK -.5e1 1. 0G0a0b " )
-    expect( values( m, "in" ) ).toEqual( [ 1, 16, 1, -5, 1, 10, 11 ] )
+    streamPush( m, "in", "1 abc 0X10\nK -.5e1 1. 1.e1 0G0a0b " )
+    expect( values( m, "in" ) ).toEqual( [ 1, 16, 1, -5, 1, 10, 10, 11 ] )
   } )
 
   test( "a number array goes in as values, whatever the encoding", async () => {
@@ -149,5 +149,67 @@ describe( "binding", () => {
     m.on( StreamEvents.Bind, ( { name, kind } ) => seen.push( [ name, kind ] ) )
     await run( m, 'S30 L"o" M"out" S4' )
     expect( seen ).toEqual( [ [ "out", "sink" ] ] )
+  } )
+} )
+
+describe( "exact bytes", () => {
+  test( "every byte comes back out of a normalized stream as it went in", async () => {
+    const all = Uint8Array.from( { length: 256 }, ( _, i ) => i )
+    for ( const [ encoding, storage ] of [ [ "0H", "UNorm8" ], [ "0H", "Array" ], [ "0J", "Array" ], [ "0G", "Uint8" ] ] ) {
+      const m = machine()
+      m.limits.maxStream = 512
+      await run( m, `S30 L"s" M"in" S512 T"${storage}" E"${encoding}"` )
+      expect( streamPush( m, "in", all ) ).toBe( true )
+      expect( [ ...streamPull( m, "in" ) ] ).toEqual( [ ...all ] )
+    }
+  } )
+} )
+
+test( "a sink rounds as S10 E does: 3/255 printed with 6 digits is still 3", async () => {
+  const m = machine()
+  await run( m, 'S30 L"o" M"out" E"0H" S8\nS20 R"o" V0.0117647' )
+  expect( await run( m, 'S10 R"o" E"0H"' ) ).toBe( "S20 R0 V0H03\nOK\n" )
+  expect( streamPull( m, "out" ) ).toEqual( bytes( 3 ) )
+} )
+
+describe( "limits and reset", () => {
+  test( "reset drops streams and unbinds them, and the host's offers stay", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S8\nS30 L"o" M"out" S8\nS20 R"s" V1,2' )
+    m.reset()
+    expect( m.memory.used() ).toBe( 0 )
+    expect( boundStream( m, "in" ) ).toBeUndefined()
+    expect( streamPush( m, "in", "1," ) ).toBe( false )
+    expect( streamEnd( m, "in" ) ).toBe( false )
+    expect( streamPull( m, "out" ).length ).toBe( 0 )
+    expect( await run( m, "S1" ) ).toBe( "S-1; List streams\nOK\n" )
+    expect( await run( m, 'S30 L"t" M"in" S4' ) ).toBe( "OK\n" )
+    expect( streamPush( m, "in", "7," ) ).toBe( true )
+    expect( values( m, "in" ) ).toEqual( [ 7 ] )
+  } )
+
+  test( "a bind listener may reset the machine", async () => {
+    const m = machine()
+    let resets = 1
+    m.on( StreamEvents.Bind, () => { if ( resets-- > 0 ) m.reset() } )
+    await run( m, 'S30 L"s" M"in" S8\nS20 R"s" V1' )
+    expect( boundStream( m, "in" ) ).toBeUndefined()
+    expect( m.memory.used() ).toBe( 0 )
+    expect( await run( m, 'S30 L"s" M"in" S8' ) ).toBe( "OK\n" )
+  } )
+
+  test( "copying a stream is work", async () => {
+    const m = machine()
+    await run( m, 'G30 L"w" S200\nS30 L"s" S200\nS20 R"s" VK:200' )
+    m.limits.maxWork = 100
+    for ( const line of [ 'S25 R"s" W"w"', 'S10 R"s"', 'S30 L"t" S200' ] )
+      expect( await run( m, line ) ).toBe( "OK F9; too much work\n" )
+    expect( await run( m, 'S10 R"s" S2' ) ).toBe( "S20 R0 V1,2\nOK\n" )
+    expect( await run( m, 'G10 R"w" S2' ) ).toBe( "G20 R0 P0 V0,0\nOK\n" )
+  } )
+
+  test( "a name can't put a line of its own in S1's reply", async () => {
+    const m = machine()
+    expect( await run( m, 'S30 L"a\\nP10 V5" S2\nS1' ) ).toBe( 'OK\nS-1; List streams\n; 0|"a\\nP10 V5": 0/2\nOK\n' )
   } )
 } )

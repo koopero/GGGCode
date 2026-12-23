@@ -624,3 +624,61 @@
     S20 R"s" V1,2,3,300
     S10 R"s"
   values: [ 1, 2, 3, 255 ]
+
+- name: stream_long_number_name
+  description: "A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs."
+  needs: [ gggpx, gggsx ]
+  tags: [ stream, reference, failure ]
+  program: |
+    S10 R"99999999999999999999"
+    P10 V1
+  values: [ 1 ]
+  statuses: [ OZ, OK ]
+
+- name: stream_infinite_count
+  description: "S∞ means every value: S10 reads them all and S15 empties the stream. S∅ counts as 0."
+  needs: [ gggsx ]
+  tags: [ stream ]
+  program: |
+    S30 L"s" S8
+    S20 R"s" V1,2,3
+    S15 R"s" S∅
+    S10 R"s" S∞
+    S15 R"s" S∞
+    S10 R"s"
+  values: [ 1, 2, 3 ]
+  exact: true
+
+- name: stream_unknown_storage
+  description: "S30 with a T that names no storage fails with LimitExceeded (F9), as for G30."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: 'S30 L"s" T"nope"'
+  status: "OZ"
+  values: []
+
+- name: stream_source_number_forms
+  description: "Host text takes the language's own numbers, each whole: 1. is 1 and -K is -1, while 1:3 and 2x are not one number and are skipped."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, text: "1. 1:3 2x -K 0X1F\n" }
+  program: |
+    S30 L"in" M"input" S16
+    T10 L"show"
+      S10 R"in"
+    T0
+    T12 R"show" S0 G1
+  values: [ 1, -1, 31 ]
+
+- name: stream_no_capacity
+  description: "S0 opens a stream that holds nothing: any push fails with StreamOverflow (F13)."
+  needs: [ gggsx ]
+  tags: [ stream, failure ]
+  program: |
+    S30 L"s" S0
+    S20 R"s" V1
+    S10 R"s"
+  values: []
+  statuses: [ OK, OZ, OK ]

@@ -1,9 +1,11 @@
 import { isNumber, isString, toInt } from "../common/util"
 import { GGG, GGGFail, Hooks, Command, Commands, ArgType, HookArgs, CommandConvention as CC } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
+import { MemoryPool } from "../ggg/Memory"
 import { MatrixRegisterDomain, StorageDomain, EncodingDomain } from "../ggggx/Domains"
 import { ggggxEncodingOptions } from "../ggggx/GXLanguage"
-import { Stream, TStream, StreamRegisterDomain } from "./Stream"
+import { StorageTypes } from "../ggggx/Storage"
+import { Stream, TStream, StreamRegisterDomain, streamMemory } from "./Stream"
 import { bindStream, notifyStreamPush, offeredStream } from "./StreamHost"
 
 //
@@ -38,9 +40,13 @@ export enum gggsxCodes {
 
 type Ref = string | number | undefined
 
-// R selects by index or name; a number or a string from the value stream.
+// R selects by index or name; a number or a string from the value stream. NaN
+// names nothing.
 const refFrom = ( value:any ) : Ref =>
-  isString( value ) ? value : isNumber( value ) ? toInt( value ) : undefined
+  isString( value ) ? value : !isNumber( value ) ? undefined : Number.isNaN( value ) ? -1 : toInt( value )
+
+// The same encodings as G10's E. Anything unknown is decimal.
+const encodingFrom = ( value:any ) => ggggxEncodingOptions.get( value as string|number ) || ggggxEncodingOptions.get( GGG.Value )
 
 const findStream = ( machine:any, ref:Ref ) : Stream | undefined =>
   ref === undefined ? undefined : machine.getRegisterList( TStream ).get( ref ) as Stream | undefined
@@ -83,8 +89,8 @@ const OpenCommand : Command = {
       case GGG.Alias: if ( isString( value ) ) state.newName = value; break
       case GGG.Size: if ( isNumber( value ) ) state.capacity = Math.max( 0, toInt( value ) ); break
       case GGG.Storage: state.storage = value; break
-      case GGG.Encoding: state.encoding = ggggxEncodingOptions.get( value as string ); break
-      case GGG.Rate: if ( isNumber( value ) ) state.rate = Math.max( 0, value ); break
+      case GGG.Encoding: state.encoding = encodingFrom( value ); break
+      case GGG.Rate: if ( isNumber( value ) ) state.rate = value > 0 ? value : 0; break
       case GGG.Transform: if ( isString( value ) ) state.binding = value; break
     }
   },
@@ -96,6 +102,10 @@ const OpenCommand : Command = {
     if ( state.binding !== undefined && !offeredStream( machine, state.binding ) ) {
       return machine.outputFail( GGGFail.StreamNotFound, "no such host binding" )
     }
+    // T0 is a storage too: Array.
+    const storage = state.storage === undefined ? undefined
+      : state.storage === "" || Number.isNaN( state.storage ) ? null : StorageTypes.get( state.storage ) || null
+    if ( storage === null ) return machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
 
     // Select with R; with no R, by the name being assigned, so a bare
     // S30 L"s" run twice resets one stream rather than making two (as T10 does).
@@ -110,16 +120,30 @@ const OpenCommand : Command = {
       return machine.abortRun( GGGFail.LimitExceeded, "stream too large" )
     }
 
+    if ( !stream && maxRegisters && list.list.length >= maxRegisters ) {
+      return machine.abortRun( GGGFail.LimitExceeded, "too many streams" )
+    }
+
+    // Take the memory before making anything. A new ring has to fit beside the
+    // old one; a rename takes only what the name grows by.
+    const realloc = !stream || state.capacity !== undefined || state.storage !== undefined
+    const finalName = state.newName ?? stream?.name ?? ""
+    const bytes = streamMemory( capacity ?? stream?.capacity ?? 0, storage ?? stream?.storage ?? StorageTypes.get( 0 )!, finalName )
+    const more = realloc ? bytes : Math.max( 0, finalName.length - stream!.name.length )
+    if ( !machine.memory.fits( MemoryPool.Stream, more ) ) {
+      return machine.abortRun( GGGFail.LimitExceeded, "out of memory" )
+    }
+    if ( realloc && !machine.work( capacity ?? stream!.capacity ) ) return
+
     if ( stream ) {
       stream.reset( state.capacity, state.storage )
       if ( state.newName !== undefined && stream.name !== state.newName ) list.setItemName( stream, state.newName )
     } else {
-      if ( maxRegisters && list.list.length >= maxRegisters ) {
-        return machine.abortRun( GGGFail.LimitExceeded, "too many streams" )
-      }
       stream = new Stream( capacity ?? 0, state.storage )
       list.add( stream, state.newName !== undefined ? { name: state.newName } : undefined )
     }
+
+    machine.memory.charge( stream, MemoryPool.Stream, bytes )
 
     if ( state.encoding ) stream.encoding = state.encoding.encoding
     // A rate describes the stream, so it survives resets until a new J replaces it.
@@ -133,6 +157,7 @@ const OpenCommand : Command = {
 
 const PushCommand : Command = {
   description: "Push values onto the end of a stream; all or nothing",
+  keepsValues: true,
   args: {
     [GGG.Register]: { description: "stream (index or name)", domain: StreamRegisterDomain },
     [GGG.Value]: { description: "values to append, in order", type: ArgType.Number, format: "comma-list:number;one-or-more" },
@@ -153,6 +178,7 @@ const PushCommand : Command = {
   [Hooks.End]: ( { machine, state } ) => {
     const stream = findStream( machine, state.ref )
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
+    if ( !machine.work( state.values.length ) ) return
     if ( !stream.push( state.values ) ) return machine.outputFail( GGGFail.StreamOverflow )
     if ( state.end ) stream.ended = true
     if ( state.values.length ) notifyStreamPush( machine, stream )
@@ -192,6 +218,7 @@ const PeekCommand : Command = {
     const status = state.status === undefined ? undefined : findMatrix( machine, state.status )
     if ( state.status !== undefined && !status ) return machine.outputFail( GGGFail.BufferNotFound )
 
+    if ( !machine.work( stream.span( state.offset, window.size ) ) ) return
     const values = stream.peek( state.offset, window.size )
     if ( values.length ) window.write( values, 0 )
     if ( status ) {
@@ -286,12 +313,13 @@ const ReadCommand : Command = {
       case GGG.Register: state.ref = refFrom( value ); break
       case GGG.Offset: if ( isNumber( value ) ) state.offset = Math.max( 0, toInt( value ) ); break
       case GGG.Size: if ( isNumber( value ) ) state.count = Math.max( 0, toInt( value ) ); break
-      case GGG.Encoding: state.encoding = ggggxEncodingOptions.get( value as string ); break
+      case GGG.Encoding: state.encoding = encodingFrom( value ); break
     }
   },
   [Hooks.End]: ( { machine, state } ) => {
     const stream = findStream( machine, state.ref )
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
+    if ( !machine.work( stream.span( state.offset, state.count ) ) ) return
     const values = stream.peek( state.offset, state.count )
     if ( values.length ) {
       const encoding = state.encoding?.encoding || stream.storage.encoding
@@ -318,11 +346,11 @@ const ListCommand : Command = {
   },
   [Hooks.End]: ( { machine } ) => {
     machine.output( { code: gggsxCodes.ListResponse, comment: "List streams", eol: true } )
-    machine.getRegisterList( TStream ).eachPair( ( item, key ) => {
-      const stream = item as Stream
+    for ( const stream of machine.getRegisterList( TStream ).values() as Stream[] ) {
+      const key = stream.index + ( stream.name ? `|${JSON.stringify( stream.name )}` : "" )
       const ended = stream.ended ? " ended" : ""
       machine.output( { comment: `${key}: ${stream.available}/${stream.capacity}${ended}`, eol: true } )
-    } )
+    }
     machine.outputOk()
   },
 }

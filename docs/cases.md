@@ -8,7 +8,7 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-452 cases across 56 tags.
+457 cases across 56 tags.
 
 ## Tags
 
@@ -23,11 +23,11 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [edge](#edge) (6)
 - [encoding](#encoding) (13)
 - [enum](#enum) (4)
-- [failure](#failure) (41)
+- [failure](#failure) (44)
 - [flip](#flip) (3)
 - [flow](#flow) (53)
 - [hex](#hex) (29)
-- [host](#host) (7)
+- [host](#host) (8)
 - [init](#init) (16)
 - [irrational](#irrational) (3)
 - [iteration](#iteration) (6)
@@ -49,7 +49,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [ranges](#ranges) (49)
 - [read](#read) (3)
 - [readback](#readback) (7)
-- [reference](#reference) (5)
+- [reference](#reference) (6)
 - [references](#references) (57)
 - [region](#region) (8)
 - [registers](#registers) (1)
@@ -59,7 +59,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (5)
 - [signs](#signs) (3)
 - [storage](#storage) (7)
-- [stream](#stream) (46)
+- [stream](#stream) (51)
 - [string](#string) (1)
 - [strings](#strings) (9)
 - [subscript](#subscript) (30)
@@ -2455,6 +2455,45 @@ S30 L"s" M"nope"
 - status: `OZ`
 - needs: `gggsx`
 
+### stream_long_number_name
+
+A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs.
+
+```
+S10 R"99999999999999999999"
+P10 V1
+```
+
+- values: `[1]`
+- status: `OZ,OK`
+- needs: `gggpx`, `gggsx`
+
+### stream_unknown_storage
+
+S30 with a T that names no storage fails with LimitExceeded (F9), as for G30.
+
+```
+S30 L"s" T"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_no_capacity
+
+S0 opens a stream that holds nothing: any push fails with StreamOverflow (F13).
+
+```
+S30 L"s" S0
+S20 R"s" V1
+S10 R"s"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK`
+- needs: `gggsx`
+
 ### watch_missing
 
 G25 reports BufferNotFound (F5) when R does not resolve.
@@ -3809,6 +3848,21 @@ S30 L"s" M"nope"
 - values: `[]`
 - status: `OZ`
 - needs: `gggsx`
+
+### stream_source_number_forms
+
+Host text takes the language's own numbers, each whole: 1. is 1 and -K is -1, while 1:3 and 2x are not one number and are skipped.
+
+```
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[1,-1,31]`
+- needs: `gggtx`, `gggsx`
 
 ## init
 
@@ -8722,6 +8776,19 @@ S10 R"x"
 - values: `[9,7]`
 - needs: `ggggx`, `gggsx`
 
+### stream_long_number_name
+
+A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs.
+
+```
+S10 R"99999999999999999999"
+P10 V1
+```
+
+- values: `[1]`
+- status: `OZ,OK`
+- needs: `gggpx`, `gggsx`
+
 ## references
 
 ### range_count_ends_on_end
@@ -10557,6 +10624,77 @@ S10 R"s"
 ```
 
 - values: `[1,2,3,255]`
+- needs: `gggsx`
+
+### stream_long_number_name
+
+A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs.
+
+```
+S10 R"99999999999999999999"
+P10 V1
+```
+
+- values: `[1]`
+- status: `OZ,OK`
+- needs: `gggpx`, `gggsx`
+
+### stream_infinite_count
+
+S∞ means every value: S10 reads them all and S15 empties the stream. S∅ counts as 0.
+
+```
+S30 L"s" S8
+S20 R"s" V1,2,3
+S15 R"s" S∅
+S10 R"s" S∞
+S15 R"s" S∞
+S10 R"s"
+```
+
+- values: `[1,2,3]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_unknown_storage
+
+S30 with a T that names no storage fails with LimitExceeded (F9), as for G30.
+
+```
+S30 L"s" T"nope"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `gggsx`
+
+### stream_source_number_forms
+
+Host text takes the language's own numbers, each whole: 1. is 1 and -K is -1, while 1:3 and 2x are not one number and are skipped.
+
+```
+S30 L"in" M"input" S16
+T10 L"show"
+  S10 R"in"
+T0
+T12 R"show" S0 G1
+```
+
+- values: `[1,-1,31]`
+- needs: `gggtx`, `gggsx`
+
+### stream_no_capacity
+
+S0 opens a stream that holds nothing: any push fails with StreamOverflow (F13).
+
+```
+S30 L"s" S0
+S20 R"s" V1
+S10 R"s"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK`
 - needs: `gggsx`
 
 ## string

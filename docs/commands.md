@@ -16,7 +16,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `E` | `enum` | `ggggx.encoding` |  | Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself. |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +219 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +220 more
 
 ### P13
 
@@ -51,7 +51,7 @@ Arguments:
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +48 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +49 more
 
 ### T1
 
@@ -70,7 +70,7 @@ Arguments:
 | `R` | `reference` | `gggtx.procedure` |  | procedure to (re)define (index or name) |
 | `L` | `string` |  |  | name to give the procedure |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +28 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +29 more
 
 ### T11
 
@@ -96,7 +96,7 @@ Arguments:
 | `S` | `number` |  |  | interval in milliseconds |
 | `G` | `number` |  |  | run count; omit for unbounded, 0 cancels |
 
-Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown), [stream_polled](cases.md#stream_polled), [stream_source_raw_bytes](cases.md#stream_source_raw_bytes), +5 more
+Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown), [stream_polled](cases.md#stream_polled), [stream_source_raw_bytes](cases.md#stream_source_raw_bytes), +6 more
 
 ### T13
 
@@ -542,7 +542,7 @@ Responses:
 - `S20` — Replayable stream push.
 - `OK` — Stream read successfully.
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +17 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +21 more
 
 ### S15
 
@@ -555,7 +555,7 @@ Arguments:
 | `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
 | `S` | `number` |  |  | how many values to remove (default all) |
 
-Examples: [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), [stream_drain_clamps](cases.md#stream_drain_clamps), [stream_rechunk_rows](cases.md#stream_rechunk_rows), [stream_sliding_window](cases.md#stream_sliding_window), [stream_flush_partial](cases.md#stream_flush_partial), [stream_polled](cases.md#stream_polled)
+Examples: [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), [stream_drain_clamps](cases.md#stream_drain_clamps), [stream_rechunk_rows](cases.md#stream_rechunk_rows), [stream_sliding_window](cases.md#stream_sliding_window), [stream_flush_partial](cases.md#stream_flush_partial), [stream_polled](cases.md#stream_polled), [stream_infinite_count](cases.md#stream_infinite_count)
 
 ### S20
 
@@ -569,7 +569,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | values to append, in order |
 | `G` | `number` |  |  | end the stream after these values |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +24 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +26 more
 
 ### S25
 
@@ -602,7 +602,7 @@ Arguments:
 | `J` | `number` |  |  | rate in values per second for S8 to report (0: unset) |
 | `M` | `string` |  |  | host source or sink to bind |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +36 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +40 more
 
 ### S8
 

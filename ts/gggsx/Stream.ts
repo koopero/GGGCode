@@ -1,5 +1,6 @@
 import Matrix from "../ggg/Matrix"
-import { StorageProps } from "../ggggx/Storage"
+import { MemoryPerObject } from "../ggg/Memory"
+import { StorageBytes, StorageProps, StorageType } from "../ggggx/Storage"
 import {
   EnumDomainKind,
   enumDomain,
@@ -19,8 +20,9 @@ export enum GGGSXEnumGroupIndex {
 }
 
 // Register-class key for streams, like TProcedure for procedure bodies. Streams
-// share the R index/name addressing rule but have their own names.
-export const TStream = { name: "TStream" }
+// share the R index/name addressing rule but have their own names. Only
+// programs open them, so a machine reset drops the whole list.
+export const TStream = { name: "TStream", programMade: true }
 
 export const StreamRegisterDomain = enumDomain(
   GGGSXEnumGroupIndex.StreamRegister,
@@ -29,6 +31,12 @@ export const StreamRegisterDomain = enumDomain(
   machine => machine.getRegisterList( TStream ),
   "Live stream register index/name pairs.",
 )
+
+// What a stream takes from the stream pool: its ring, two objects (the stream
+// and the matrix under it) and its name. Mirrors streamBytes in
+// cxx/include/StreamCommands.h.
+export const streamMemory = ( capacity:number, storage:StorageType, name:string ) =>
+  capacity * StorageBytes( storage ) + 2 * MemoryPerObject + name.length
 
 export class Stream {
   name:string = ""
@@ -47,12 +55,9 @@ export class Stream {
   pendingText:string = ""
   pendingBytes:Uint8Array = new Uint8Array( 0 )
 
-  constructor( capacity:number, storage?:StorageProps ) {
+  // A matrix has at least one cell, so a stream that holds nothing says so here.
+  constructor( public capacity:number, storage?:StorageProps ) {
     this.ring = new Matrix( { dim: [ capacity ], storage } )
-  }
-
-  get capacity() : number {
-    return this.ring.size
   }
 
   get free() : number {
@@ -66,8 +71,9 @@ export class Stream {
   // Empty the stream and clear `ended`; a new capacity or storage reallocates.
   reset( capacity?:number, storage?:StorageProps ) {
     if ( capacity !== undefined || storage !== undefined ) {
+      this.capacity = capacity ?? this.capacity
       this.ring = new Matrix( {
-        dim: [ capacity ?? this.capacity ],
+        dim: [ this.capacity ],
         // Matrix takes a storage name or index, not the resolved type.
         storage: storage ?? this.ring.storage.index,
       } )
@@ -90,10 +96,15 @@ export class Stream {
     return true
   }
 
+  // How many values a peek of up to `count` from `offset` would give.
+  span( offset:number = 0, count:number = Infinity ) : number {
+    return Math.max( 0, Math.min( count, this.available - Math.max( 0, offset ) ) )
+  }
+
   // Up to `count` values starting `offset` after the head; never consumes.
   peek( offset:number = 0, count:number = Infinity ) : number[] {
     const start = Math.max( 0, offset )
-    const n = Math.max( 0, Math.min( count, this.available - start ) )
+    const n = this.span( offset, count )
     const out:number[] = []
     for ( let i = 0; i < n; i++ ) {
       out.push( this.ring.readIndex( ( this.head + start + i ) % this.capacity, 0 ) )

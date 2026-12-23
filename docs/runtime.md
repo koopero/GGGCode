@@ -284,7 +284,7 @@ limits. Each is in bytes, and 0 turns it off:
 | `maxMemory` | everything below, plus the running line and queued work | 256 MB | 16 MB |
 | `maxMatrixMemory` | buffers a program makes or resizes, and `G25` watches | 192 MB | 12 MB |
 | `maxProcedureMemory` | procedure and block bodies, stored or running | 16 MB | 1 MB |
-| `maxStreamMemory` | reserved for streams: nothing in the core uses it yet | 16 MB | 1 MB |
+| `maxStreamMemory` | [streams](gggsx.md) a program opens | 16 MB | 1 MB |
 
 - **Memory is checked before it is allocated**, because a small target without exceptions
   can't recover from a string or vector that fails to grow. A command that would go over
@@ -298,8 +298,9 @@ limits. Each is in bytes, and 0 turns it off:
   doesn't count either: `run()` in TypeScript collects it for the caller.
 
 `machine.reset()` puts a machine back as the host set it up. It drops the half-read line,
-open blocks, queued and scheduled work, procedures, and buffers programs made. Commands and
-limits stay. So do the host's own buffers, under their original names and shapes, with
+open blocks, queued and scheduled work, procedures, streams, and buffers programs made.
+Commands and limits stay, and so do the stream sources and sinks the host offers, bound to
+nothing. So do the host's own buffers, under their original names and shapes, with
 whatever values the program left in them. After a reset, a host must look its buffers up
 again rather than use a pointer to one a program made.
 

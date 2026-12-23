@@ -9,7 +9,7 @@ export enum MemoryPool {
   Work = "work",             // the running line, and queued work
   Matrix = "matrix",         // buffers a program made or resized, and watches on them
   Procedure = "procedure",   // procedure and block bodies, stored or running
-  Stream = "stream",         // for the host's or an extension's streams; the core uses none
+  Stream = "stream",         // gggsx streams
 }
 
 // Allowance for an object's own fields, its list slot and its name entry.

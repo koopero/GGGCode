@@ -346,6 +346,9 @@ namespace ggg_conformance {
   static const double values_stream_source_end[] = { 7.0, 8.0, 0.0, 2.0, 1.0 };
   static const double values_stream_source_all_or_nothing[] = { 1.0, 2.0 };
   static const double values_stream_reopen_resize[] = { 1.0, 2.0, 3.0, 255.0 };
+  static const double values_stream_long_number_name[] = { 1.0 };
+  static const double values_stream_infinite_count[] = { 1.0, 2.0, 3.0 };
+  static const double values_stream_source_number_forms[] = { 1.0, -1.0, 31.0 };
   static const double values_unicode_snowman[] = { 9731.0 };
   static const double values_unicode_cjk[] = { 20320.0 };
   static const double values_unicode_greek[] = { 945.0 };
@@ -394,6 +397,7 @@ namespace ggg_conformance {
   static const unsigned long polls_stream_source_decimal_split[] = { 0UL, 1UL };
   static const unsigned long polls_stream_source_end[] = { 0UL };
   static const unsigned long polls_stream_source_all_or_nothing[] = { 0UL, 1UL };
+  static const unsigned long polls_stream_source_number_forms[] = { 0UL };
   struct Push {
     unsigned long at; const char* source; const char* bytes; const char* text; bool end;
   };
@@ -417,6 +421,9 @@ namespace ggg_conformance {
   static const Push pushes_stream_source_all_or_nothing[] = {
     { 0UL, "input", "010203", nullptr, false },
     { 1UL, "input", "0102", nullptr, false }
+  };
+  static const Push pushes_stream_source_number_forms[] = {
+    { 0UL, "input", nullptr, "1. 1:3 2x -K 0X1F\n", false }
   };
   struct Case {
     const char* name; const char* program; const char* status; unsigned needs;
@@ -842,6 +849,11 @@ namespace ggg_conformance {
     { "stream_source_all_or_nothing", "S30 L\"in\" M\"input\" E\"0G\" S2\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G2\n", "OK", 18u, values_stream_source_all_or_nothing, 2, nullptr, false, polls_stream_source_all_or_nothing, 2, pushes_stream_source_all_or_nothing, 2 },
     { "stream_bind_unknown", "S30 L\"s\" M\"nope\"\n", "OZ", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_reopen_resize", "S30 L\"s\" S2 T255\nS30 L\"s\" S4\nS20 R\"s\" V1,2,3,300\nS10 R\"s\"\n", "OK", 16u, values_stream_reopen_resize, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_long_number_name", "S10 R\"99999999999999999999\"\nP10 V1\n", "OZ,OK", 17u, values_stream_long_number_name, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_infinite_count", "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS15 R\"s\" S∅\nS10 R\"s\" S∞\nS15 R\"s\" S∞\nS10 R\"s\"\n", "OK", 16u, values_stream_infinite_count, 3, "OK\nOK\nOK\nS20 R0 V1,2,3\nOK\nOK\nOK", false, nullptr, 0, nullptr, 0 },
+    { "stream_unknown_storage", "S30 L\"s\" T\"nope\"\n", "OZ", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_source_number_forms", "S30 L\"in\" M\"input\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1\n", "OK", 18u, values_stream_source_number_forms, 3, nullptr, false, polls_stream_source_number_forms, 1, pushes_stream_source_number_forms, 1 },
+    { "stream_no_capacity", "S30 L\"s\" S0\nS20 R\"s\" V1\nS10 R\"s\"\n", "OK,OZ,OK", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_snowman", "P10 V☃\n", "OK", 1u, values_unicode_snowman, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_cjk", "P10 V你\n", "OK", 1u, values_unicode_cjk, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_greek", "P10 Vα\n", "OK", 1u, values_unicode_greek, 1, nullptr, false, nullptr, 0, nullptr, 0 },
