@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-23
+
+GGGCode 0.7.0 adds streams, queues that pass values between a program and its
+host, and limits on the memory and work a program can use. C++ gains `G1`,
+`G25` and `G30`, so every conformance case now runs in both engines. A new
+fuzzer compares the two engines, and most of the fixes below come from it.
+
+Some existing programs and clients will see different output:
+
+- `G10` and `G25` read `P` and `S` per axis, not as a flat offset and count, on
+  buffers of two or more dimensions.
+- `G10` and `G25` print most byte storages in another encoding, because the old
+  one lost their values.
+- Infinity and NaN print as `∞` and `∅`, not `Infinity` and `NaN`.
+- `G1` answers with `G30` lines instead of a comment.
+- `G40` picks another cell where rounding used to make it read the one before.
+- Lines that go past the new limits fail with `F9`.
 
 ### Added
 
@@ -23,6 +39,8 @@
   (65536 characters).
 - Destroying a C++ machine frees what its programs made. It never looks at the
   host's matrices, so a host may delete them before the machine or after it.
+- `G10 E"0G"` and `G10 E"0I"` print whole numbers as hex bytes and hex digits, in
+  both engines, and `G10 E` works in C++. In TypeScript any `E` crashed `G10`.
 - `P10 E` sets the encoding that the arguments after it print in, in both
   engines. It takes the same names and indexes as `G10 E`, so `P10 E"0H" V0,1`
   prints `V0H00ff`, and applies to its own line only.
@@ -544,6 +562,7 @@ fixed-point default.
 - C++ feature-configuration probes verify documentation and math feature gates.
 - New protocol, C++ runtime, glossary, command, and case documentation.
 
+[0.7.0]: https://github.com/koopero/GGGCode/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/koopero/GGGCode/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/koopero/GGGCode/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/koopero/GGGCode/compare/v0.4.0...v0.5.0
