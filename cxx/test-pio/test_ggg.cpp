@@ -1700,6 +1700,49 @@ void test_sample() {
   TEST_ASSERT_EQUAL_FLOAT( 0.0, c[2] );
 }
 
+// A position that is a whole pixel takes that pixel on every number type: the
+// transform must not round it to just below, where the floor is the cell before.
+template <class T>
+void blitTakesWholePixels() {
+  const auto cells = []( ggg::MatrixBaseT<T> &m, int i ) { return (int) m.readScalarFloat( i, 0 ); };
+
+  for ( int n = 1; n <= 300; n++ ) {
+    ggg::Matrix<typename T::Number, false, T> from( { n } ), to( { n } );
+    from.allocate(); to.allocate();
+    for ( int i = 0; i < n; i++ ) from.writeScalarFloat( i, i );
+    ggg::BlitOptionsT<T> o;
+    o.filter = { "nearest" };
+    TEST_ASSERT_TRUE( ggg::Blit<T>( &to, &from, o ) );
+    for ( int i = 0; i < n; i++ ) TEST_ASSERT_EQUAL_INT( i, cells( to, i ) );
+  }
+
+  ggg::Matrix<typename T::Number, false, T> from( { 3, 3 } ), to( { 3, 3 } );
+  from.allocate(); to.allocate();
+  for ( int i = 0; i < 9; i++ ) from.writeScalarFloat( i + 1, i );
+  ggg::BlitOptionsT<T> o;
+  o.mode = "affine";
+  o.matrix = { 10, 11, 12, 13, 14, 15 };
+  o.filter = { "nearest" };
+  TEST_ASSERT_TRUE( ggg::Blit<T>( &to, &from, o ) );
+  const int expected[] = { 1, 5, 9, 9, 1, 5, 5, 9, 1 };
+  for ( int i = 0; i < 9; i++ ) TEST_ASSERT_EQUAL_INT( expected[i], cells( to, i ) );
+
+  // 4/3 source texels a cell, in two taps 1/3 to each side: 2 + 4/3 - 1/3 is 3.
+  ggg::Matrix<typename T::Number, false, T> thin( { 2, 3 } );
+  thin.allocate();
+  for ( int i = 0; i < 6; i++ ) thin.writeScalarFloat( i + 1, i );
+  o.matrix = { 2, 0, 1, 0, 1, 0 };
+  o.filter = { "add" };
+  TEST_ASSERT_TRUE( ggg::Blit<T>( &to, &thin, o ) );
+  const int folded[] = { 3, 4, 3, 7, 8, 7, 11, 12, 11 };
+  for ( int i = 0; i < 9; i++ ) TEST_ASSERT_EQUAL_INT( folded[i], cells( to, i ) );
+}
+void test_blit_whole_pixels() {
+  blitTakesWholePixels<ggg::DoubleTraits>();
+  blitTakesWholePixels<ggg::FloatTraits>();
+  blitTakesWholePixels<ggg::FixedTraits>();
+}
+
 // MatrixBlit (G40) end-to-end: drive the command and check the destination.
 // Expected dest data mirrors the TS MatrixBlit.test.ts cases.
 void test_blit() {
@@ -1887,6 +1930,7 @@ int main() {
   RUN_TEST(test_flow_iteration);
   RUN_TEST(test_sample);
   RUN_TEST(test_blit);
+  RUN_TEST(test_blit_whole_pixels);
   RUN_TEST(test_convolve);
   RUN_TEST(test_conformance);
   RUN_TEST(test_conformance_double);

@@ -1,6 +1,6 @@
 import { describe, test, expect } from "@jest/globals"
 import Matrix from "../ts/ggg/Matrix"
-import { Blit, buildTransform, applyHomogeneous } from "../ts/ggggx/Blit"
+import { Blit, buildTransform, applyTransform } from "../ts/ggggx/Blit"
 
 function mk( dim: number[], data?: number[] ) {
   return new Matrix( { dim, data: data ?? new Array( dim.reduce( ( a, b ) => a * b, 1 ) ).fill( 0 ) } )
@@ -132,18 +132,38 @@ describe( "Blit", () => {
     expect( d.data ).toEqual( [ 1, 3, 3, 5.5, 7.5, 7.5, 7, 9, 9 ] )
   } )
 
-  test( "buildTransform / applyHomogeneous: box maps the pixel rect to normalized source", () => {
-    // box [2,7] x [3,8] on a 10x10 source: scale 0.5, translate 0.2 / 0.3.
+  test( "buildTransform / applyTransform: box maps dest cells to the pixel rect", () => {
     const H = buildTransform( "box", [ 2, 7, 3, 8 ], 2, [ 10, 10 ] )
-    const a = applyHomogeneous( H, [ 0, 0 ], 2 )
-    expect( a[0] ).toBeCloseTo( 0.2 ); expect( a[1] ).toBeCloseTo( 0.3 )
-    const b = applyHomogeneous( H, [ 1, 1 ], 2 )
-    expect( b[0] ).toBeCloseTo( 0.7 ); expect( b[1] ).toBeCloseTo( 0.8 )
+    expect( applyTransform( H, [ 0, 0 ], [ 5, 5 ] ) ).toEqual( [ 2, 3 ] )
+    expect( applyTransform( H, [ 5, 5 ], [ 5, 5 ] ) ).toEqual( [ 7, 8 ] )
   } )
 
-  test( "buildTransform / applyHomogeneous: affine fills the matrix", () => {
-    const H = buildTransform( "affine", [ 2, 0, 0.1, 0, 2, 0.2 ], 2 )
-    const b = applyHomogeneous( H, [ 0.5, 0.5 ], 2 )
-    expect( b[0] ).toBeCloseTo( 1.1 ); expect( b[1] ).toBeCloseTo( 1.2 )
+  test( "buildTransform / applyTransform: affine is 0..1 on both sides", () => {
+    const H = buildTransform( "affine", [ 2, 0, 0.1, 0, 2, 0.2 ], 2, [ 10, 10 ] )
+    const b = applyTransform( H, [ 1, 1 ], [ 2, 2 ] )
+    expect( b[0] ).toBeCloseTo( 11 ); expect( b[1] ).toBeCloseTo( 12 )
+  } )
+
+  // Through 0..1 and back, 1/49*49 is just below 1.
+  test( "a bare nearest blit copies a buffer of any size exactly", () => {
+    for ( let n = 1; n <= 300; n++ ) {
+      const from = Array.from( { length: n }, ( _, i ) => i ), d = mk( [ n ] )
+      Blit( d, mk( [ n ], from ), { filter: [ "nearest" ] } )
+      expect( d.data ).toEqual( from )
+    }
+  } )
+
+  test( "an affine whose positions are whole pixels takes those pixels", () => {
+    const d = mk( [ 3, 3 ] )
+    Blit( d, mk( [ 3, 3 ], srcData ), { mode: "affine", matrix: [ 10, 11, 12, 13, 14, 15 ], filter: [ "nearest" ] } )
+    // x = 10i + 11j, y = 13i + 14j, both mod 3
+    expect( d.data ).toEqual( [ 1, 5, 9, 9, 1, 5, 5, 9, 1 ] )
+  } )
+
+  // 4/3 source texels a cell, in two taps 1/3 to each side: 2 + 4/3 - 1/3 is 3.
+  test( "a tap that rounding leaves just below a texel takes that texel", () => {
+    const d = mk( [ 3, 3 ] )
+    Blit( d, mk( [ 2, 3 ], [ 1, 2, 3, 4, 5, 6 ] ), { mode: "affine", matrix: [ 2, 0, 1, 0, 1, 0 ], filter: [ "add" ] } )
+    expect( d.data ).toEqual( [ 3, 4, 3, 7, 8, 7, 11, 12, 11 ] )
   } )
 } )

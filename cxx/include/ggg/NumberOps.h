@@ -7,10 +7,19 @@
 #include <limits>
 #include <sstream>
 #include <type_traits>
+#include <vector>
 #include "../Types.h"
 #include "./ScaledNumber.h"
 
 namespace ggg {
+  // value * multiplier / divisor, where the divisor is above 0.
+  template <typename N>
+  struct RatioTerm {
+    N value;
+    std::int64_t multiplier;
+    std::int64_t divisor;
+  };
+
   //
   // The numeric customization point. Everything the machine needs from its
   // NumberType that plain arithmetic and comparison cannot express lives here,
@@ -45,14 +54,22 @@ namespace ggg {
       return (N) numerator / (N) denominator;
     }
 
+    // The sum of the terms, each multiplied before it is divided. Order and
+    // rounding are those of applyTransform in ts/ggggx/Blit.ts.
+    static N sumRatios( const std::vector<RatioTerm<N>> &terms ) {
+      N sum = 0;
+      for ( const RatioTerm<N> &t : terms ) sum += t.value * (N) t.multiplier / (N) t.divisor;
+      return sum;
+    }
+
     static N floor( N value ) { return std::floor( value ); }
-    static N floorCoordinate( N value ) { return std::floor( value ); }
-    static N coordinateEpsilon() { return N( 0 ); }
+    // Rounding noise to forgive in a sampling position or footprint: as in TS,
+    // or what a float needs.
+    static N coordinateEpsilon() { return std::max( N( 1e-6 ), 64 * epsilon() ); }
+    // The floor of a position that may lie just below a whole pixel (4/3 - 1/3).
+    static N floorCoordinate( N value ) { return std::floor( value + coordinateEpsilon() ); }
     static N abs( N value ) { return std::fabs( value ); }
     static N epsilon() { return std::numeric_limits<N>::epsilon(); }
-    // Rounding noise to forgive in a footprint before it costs another tap: as
-    // in TS, or what a float needs.
-    static N footprintEpsilon() { return std::max( N( 1e-6 ), 64 * epsilon() ); }
 
     // Parse the longest valid numeric PREFIX of `begin`, setting `*end` to the
     // first character not consumed -- strtod's contract. `*end == begin` means
@@ -139,6 +156,26 @@ namespace ggg {
       return N::fromRatio( static_cast<Wide>( numerator ), static_cast<Wide>( denominator ) );
     }
 
+    // Each term is rounded once, to half a raw unit, and only the sum saturates.
+    static N sumRatios( const std::vector<RatioTerm<N>> &terms ) {
+      const std::int64_t most = std::int64_t( 1 ) << 40;   // past any Rep, with room to add
+      const auto hold = [&]( std::int64_t v ) { return v > most ? most : v < -most ? -most : v; };
+      std::int64_t sum = 0;
+      for ( const RatioTerm<N> &t : terms ) {
+        const std::int64_t raw = static_cast<std::int64_t>( t.value.raw() );
+        if ( !raw ) continue;
+        // Whole and part apart, so that the products fit: |raw| is at most 2^31,
+        // and a divisor is a buffer's side or a small count.
+        const std::int64_t whole = hold( t.multiplier / t.divisor ), part = t.multiplier % t.divisor;
+        const std::int64_t scaled = raw * part, half = t.divisor / 2;
+        const std::int64_t product = whole > most / 1024 || whole < -most / 1024
+          ? ( ( raw < 0 ) == ( whole < 0 ) ? most : -most ) : raw * whole;
+        sum += hold( product + ( scaled < 0 ? scaled - half : scaled + half ) / t.divisor );
+      }
+      const std::int64_t hi = std::numeric_limits<Rep>::max(), lo = std::numeric_limits<Rep>::lowest();
+      return N::fromRaw( static_cast<Wide>( sum > hi ? hi : sum < lo ? lo : sum ) );
+    }
+
     static N floor( N value ) {
       Wide whole = static_cast<Wide>( value.raw() ) / static_cast<Wide>( Scale );
       if ( value.raw() < 0
@@ -159,7 +196,6 @@ namespace ggg {
 
     static N abs( N value ) { return value < 0 ? -value : value; }
     static N epsilon() { return N::fromRaw( 1 ); }
-    static N footprintEpsilon() { return coordinateEpsilon(); }
 
     static N parse( const char *begin, char **end ) {
       const char *p = begin;

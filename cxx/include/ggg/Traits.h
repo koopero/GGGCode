@@ -10,7 +10,7 @@ namespace ggg {
   //   ggg::MachineT<ggg::DoubleTraits> m;
   //
   // Number is the language/register value. Coordinate is the sampler/blitter's
-  // normalized working type: it may trade range for precision independently,
+  // working type for positions: it may trade range for precision independently,
   // while still using the same primitive in a fixed-only build. Index / Int /
   // Char / String / DimType stay global.
   //

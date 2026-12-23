@@ -105,6 +105,12 @@
 
 ### Fixed
 
+- `G40` takes the right cell when a position is a whole pixel, in both engines.
+  Rounding could leave it just below, and `F"nearest"` or a fold then read the
+  cell before: a plain `G40 F1` copy of 49 numbers got seven of them wrong, and the
+  fixed-point build picked other cells than the rest. Positions are now worked out
+  in pixels, and one within a millionth below a pixel counts as that pixel, which
+  also goes for the table lookups of `G42`.
 - **Malformed values read the same in both engines.** A character that means
   nothing only separates values (`V1#2` is `1,2`). TypeScript dropped the rest of
   the argument and C++ folded it into the number. `2.` is a number, the `e` of
