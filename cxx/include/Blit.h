@@ -19,7 +19,10 @@
 // the ts/ggggx/MatrixBlit.ts command. Sampling is delegated to Sample.h.
 //
 // The transform is affine, selected by `mode`, which says how the flat M
-// coefficients fill the internal (rank+1)x(rank+1) homogeneous matrix. The rank
+// coefficients fill the internal rank x (rank+1) matrix, which takes a dest cell
+// to a source PIXEL. It multiplies before it divides, so a position that is a
+// whole pixel comes out as one: going through 0..1 and back lands just below it,
+// and the sampler's floor then takes the cell before. The rank
 // is the destination's spatial rank ( dim.size() - dimension ). Modes (M reused
 // per mode): box (default) = a source min,max rectangle in pixel coords stretched
 // to fill the dest (omitted -> full source [0,dim] = identity copy); affine = the
@@ -48,38 +51,37 @@ namespace ggg {
     return value.empty() ? blitOptionByIndex( group, 0 ) : value;
   }
 
-  // Row-major flat (rank+1)x(rank+1) homogeneous transform from mode + M coeffs.
-  // `srcDims` (source spatial dims) is used by `box` to normalize the pixel
-  // rectangle and default omitted bounds to the full source extent.
   template <typename N>
-  inline std::vector<N> blitBuildTransform( const String &mode, const std::vector<N> &M, int rank,
+  struct BlitTransformT {
+    int rank = 0;
+    std::vector<N> rows;        // rank rows x (rank+1): a factor per dest axis, then the translation
+    std::vector<Index> scale;   // per source axis: what turns the row's result into pixels
+    N &at( int r, int c ) { return rows[ (size_t) r * ( rank + 1 ) + c ]; }
+    const N &at( int r, int c ) const { return rows[ (size_t) r * ( rank + 1 ) + c ]; }
+  };
+
+  // The transform from mode + M coeffs. `srcDims` (source spatial dims) turns
+  // `affine`, which speaks of 0..1 on both sides, into pixels, and gives `box`
+  // its omitted bounds: the full source extent.
+  template <typename N>
+  inline BlitTransformT<N> blitBuildTransform( const String &mode, const std::vector<N> &M, int rank,
       const std::vector<Index> &srcDims ) {
-    int n = rank + 1;
-    std::vector<N> H( (size_t) n * n, N( 0 ) );
-    for ( int r = 0; r < n; r++ ) H[ (size_t) r * n + r ] = 1;
+    BlitTransformT<N> H;
+    H.rank = rank;
+    H.rows.assign( (size_t) rank * ( rank + 1 ), N( 0 ) );
+    H.scale.assign( (size_t) rank, 1 );
+    std::vector<Index> dims( (size_t) rank, 1 );
+    for ( int i = 0; i < rank; i++ )
+      if ( i < (int) srcDims.size() && srcDims[i] > 0 ) dims[i] = srcDims[i];
 
     if ( mode == "affine" ) {
-      if ( M.empty() ) return H;
       // M = rank rows x (rank+1) cols (linear part + translation), row-major.
       for ( int r = 0; r < rank; r++ )
         for ( int c = 0; c < rank + 1; c++ ) {
           size_t idx = (size_t)( r * ( rank + 1 ) + c );
-          if ( idx < M.size() ) H[ (size_t) r * n + c ] = M[idx];
+          H.at( r, c ) = idx < M.size() ? M[idx] : N( r == c ? 1 : 0 );
         }
-      return H;
-    }
-
-    if ( mode == "box" ) {
-      // M = [ min_0, max_0, min_1, max_1, ... ] in source PIXEL coords. Each axis
-      // maps dest-normalized c -> source-normalized ( min + c*(max-min) ) / dim.
-      // Omitted min/max default to [0, dim] (full source) => identity copy.
-      for ( int i = 0; i < rank; i++ ) {
-        N dim = ( i < (int) srcDims.size() && srcDims[i] > 0 ) ? N( srcDims[i] ) : N( 1 );
-        N lo = ( 2 * i     < (int) M.size() ) ? M[ 2 * i ]     : N( 0 );
-        N hi = ( 2 * i + 1 < (int) M.size() ) ? M[ 2 * i + 1 ] : dim;
-        H[ (size_t) i * n + i ]    = ( hi - lo ) / dim;
-        H[ (size_t) i * n + rank ] = lo / dim;
-      }
+      H.scale = dims;
       return H;
     }
 
@@ -87,45 +89,46 @@ namespace ggg {
       // M = [ srcAxis, min, max, srcAxis, min, max, ... ], positional by DEST axis:
       // triple k says destination axis k samples SOURCE axis srcAxis over [min,max].
       // Re-pointing a dest axis at a different source axis SWAPS axes -> transpose /
-      // rotation; generalizes box. Built from zero so a remapped axis drops its
-      // identity diagonal; unspecified dest axes stay identity.
-      std::fill( H.begin(), H.end(), N( 0 ) );
-      H[ (size_t) rank * n + rank ] = 1;
+      // rotation; generalizes box. Unspecified dest axes stay identity.
       int triples = (int) M.size() / 3;
       for ( int i = 0; i < rank; i++ ) {
         int a = ( i < triples ) ? (int) refIndex( NumberOps<N>::floor( M[ 3 * i ] ) ) : -1;   // NaN is no axis
         if ( a >= 0 && a < rank ) {
-          N dim = ( a < (int) srcDims.size() && srcDims[a] > 0 ) ? N( srcDims[a] ) : N( 1 );
           N lo = M[ 3 * i + 1 ];
           N hi = M[ 3 * i + 2 ];
-          H[ (size_t) a * n + i ]    = ( hi - lo ) / dim;   // dest axis i drives source axis a
-          H[ (size_t) a * n + rank ] = lo / dim;
+          H.at( a, i )    = hi - lo;        // dest axis i drives source axis a
+          H.at( a, rank ) = lo;
         } else {
-          H[ (size_t) i * n + i ] = 1;                      // unspecified / invalid -> identity
+          H.at( i, i ) = N( dims[i] );      // unspecified / invalid -> identity
         }
       }
       return H;
     }
 
-    // Offset bypasses the homogeneous transform in Blit().
-    if ( mode == "offset" ) return H;
-
-    // unknown / unset mode -> identity passthrough (the default box covers identity)
+    // box: M = [ min_0, max_0, min_1, max_1, ... ] in source PIXEL coords.
+    // Omitted min/max default to [0, dim] (full source) => identity copy, and so
+    // is an unknown mode.
+    const size_t given = mode == "box" ? M.size() : 0;
+    for ( int i = 0; i < rank; i++ ) {
+      N lo = ( (size_t) 2 * i     < given ) ? M[ 2 * i ]     : N( 0 );
+      N hi = ( (size_t) 2 * i + 1 < given ) ? M[ 2 * i + 1 ] : N( dims[i] );
+      H.at( i, i )    = hi - lo;
+      H.at( i, rank ) = lo;
+    }
     return H;
   }
 
-  // Apply the homogeneous transform to a normalized coord (perspective divide;
-  // affine modes leave w == 1).
+  // The source position, in pixels, of a destination cell.
   template <typename N>
-  inline std::vector<N> blitApplyHomogeneous( const std::vector<N> &H, const std::vector<N> &c, int rank ) {
-    int n = rank + 1;
-    N w = H[ (size_t) rank * n + rank ];
-    for ( int k = 0; k < rank; k++ ) w += H[ (size_t) rank * n + k ] * c[k];
-    std::vector<N> out( (size_t) rank );
-    for ( int r = 0; r < rank; r++ ) {
-      N v = H[ (size_t) r * n + rank ];
-      for ( int k = 0; k < rank; k++ ) v += H[ (size_t) r * n + k ] * c[k];
-      out[r] = v / ( w != 0 ? w : N( 1 ) );
+  inline std::vector<N> blitApplyTransform( const BlitTransformT<N> &H, const std::vector<Index> &cell,
+      const std::vector<Index> &destDims ) {
+    std::vector<N> out( (size_t) H.rank );
+    std::vector<RatioTerm<N>> terms( (size_t) H.rank + 1 );
+    for ( int r = 0; r < H.rank; r++ ) {
+      terms[0] = { H.at( r, H.rank ), H.scale[r], 1 };
+      for ( int k = 0; k < H.rank; k++ )
+        terms[ (size_t) k + 1 ] = { H.at( r, k ), (std::int64_t) H.scale[r] * cell[k], destDims[k] };
+      out[r] = NumberOps<N>::sumRatios( terms );
     }
     return out;
   }
@@ -145,26 +148,16 @@ namespace ggg {
   };
   using BlitOptions = BlitOptionsT<>;
 
-  // Footprint (source texels, per spatial axis) covered by one dest texel, via a
-  // numerical Jacobian (step one dest texel per dest axis, measure the source
-  // displacement, max over directions). Mirrors ts/ggggx/Blit.ts footprintOf.
+  // Footprint (source texels, per spatial axis) covered by one dest texel: how
+  // far a step of one dest texel moves in the source, max over the dest axes.
   template <typename N>
-  inline std::vector<N> blitFootprint( const std::vector<N> &H, const std::vector<N> &c,
-      const std::vector<Index> &destSpatial, const std::vector<Index> &srcSpatial, int rank ) {
-    std::vector<N> src = blitApplyHomogeneous( H, c, rank );
-    std::vector<N> fp( (size_t) rank, N( 0 ) );
-    for ( int a = 0; a < rank; a++ ) {
-      std::vector<N> cc = c;
-      Index ds = ( a < (int) destSpatial.size() ) ? destSpatial[a] : 1;
-      if ( ds < 1 ) ds = 1;
-      cc[a] += N( 1 ) / N( ds );
-      std::vector<N> src2 = blitApplyHomogeneous( H, cc, rank );
-      for ( int b = 0; b < rank; b++ ) {
-        Index ss = ( b < (int) srcSpatial.size() ) ? srcSpatial[b] : 1;
-        N d = NumberOps<N>::abs( src2[b] - src[b] ) * N( ss ? ss : 1 );
-        if ( d > fp[b] ) fp[b] = d;
+  inline std::vector<N> blitFootprint( const BlitTransformT<N> &H, const std::vector<Index> &destDims ) {
+    std::vector<N> fp( (size_t) H.rank, N( 0 ) );
+    for ( int r = 0; r < H.rank; r++ )
+      for ( int k = 0; k < H.rank; k++ ) {
+        const N d = NumberOps<N>::abs( NumberOps<N>::sumRatios( { { H.at( r, k ), H.scale[r], destDims[k] } } ) );
+        if ( d > fp[r] ) fp[r] = d;
       }
-    }
     return fp;
   }
 
@@ -195,8 +188,12 @@ namespace ggg {
     for ( int a = 0; a < rank; a++ )
       srcSpatial.push_back( ( dimension + a < (int) source->dim.size() ) ? source->dim[ dimension + a ] : 1 );
 
-    std::vector<Coordinate> H = blitBuildTransform( o.mode, o.matrix, rank, srcSpatial );
-    const bool pixelCoordinates = o.mode == "offset";
+    const bool offsetOnly = o.mode == "offset";
+    BlitTransformT<Coordinate> H;
+    if ( !offsetOnly ) H = blitBuildTransform( o.mode, o.matrix, rank, srcSpatial );
+    // The footprint drives magnify vs minify, and is the same for every cell.
+    const std::vector<Coordinate> fp = offsetOnly
+      ? std::vector<Coordinate>( (size_t) rank, Coordinate( 1 ) ) : blitFootprint( H, destSpatial );
 
     std::vector<Index> offset, size;
     if ( !ClipBox( destSpatial, o.offset, o.size, offset, size ) ) return true;
@@ -207,44 +204,28 @@ namespace ggg {
     // Odometer over the dest region; runs once for rank 0 (a single cell).
     bool more = true;
     while ( more ) {
-      std::vector<Coordinate> destCoord( (size_t) rank );
-      std::vector<Coordinate> cNorm( (size_t) rank );
-      for ( int a = 0; a < rank; a++ ) {
-        Index dc = cell[a] + offset[a];
-        destCoord[a] = dc;
-        cNorm[a] = destSpatial[a]
-          ? Coordinate( dc ) / Coordinate( destSpatial[a] ) : Coordinate( 0 );
-      }
+      std::vector<Index> destCell( (size_t) rank );
+      for ( int a = 0; a < rank; a++ ) destCell[a] = cell[a] + offset[a];
 
-      // Offset is deliberately evaluated in pixel space. This avoids a
-      // normalized divide/multiply round trip moving an exact integer below a
-      // texel boundary, especially with fixed-point Coordinate types.
-      std::vector<Coordinate> src( (size_t) rank );
-      if ( pixelCoordinates ) {
-        for ( int a = 0; a < rank; a++ ) {
-          Coordinate delta = a < (int) o.matrix.size()
-            ? o.matrix[a] : Coordinate( 0 );
-          src[a] = destCoord[a] + delta;
-        }
-      } else {
-        src = blitApplyHomogeneous( H, cNorm, rank );
-      }
+      std::vector<Coordinate> src;
+      if ( offsetOnly )
+        for ( int a = 0; a < rank; a++ )
+          src.push_back( Coordinate( destCell[a] )
+            + ( a < (int) o.matrix.size() ? o.matrix[a] : Coordinate( 0 ) ) );
+      else src = blitApplyTransform( H, destCell, destSpatial );
 
       std::vector<Coordinate> pos( (size_t) dimension, Coordinate( 0 ) );
       pos.insert( pos.end(), src.begin(), src.end() );
 
       // Sample per-axis: filter (I) interpolates the point; a fold (F) reduces the
-      // footprint when minifying. The Jacobian footprint drives magnify vs minify.
-      std::vector<Coordinate> fp = pixelCoordinates
-        ? std::vector<Coordinate>( (size_t) rank, Coordinate( 1 ) )
-        : blitFootprint( H, cNorm, destSpatial, srcSpatial, rank );
+      // footprint when minifying.
       std::vector<Number> sampled = Sample(
-        source, pos, dimension, o.filter, o.edges, fp, pixelCoordinates, meter
+        source, pos, dimension, o.filter, o.edges, fp, true, meter
       );
       if ( !spendWork( meter ) ) return true;
 
       std::vector<Coordinate> destPos( (size_t) dimension, Coordinate( 0 ) );
-      destPos.insert( destPos.end(), destCoord.begin(), destCoord.end() );
+      destPos.insert( destPos.end(), destCell.begin(), destCell.end() );
       for ( int ch = 0; ch < (int) sampled.size(); ch++ ) {
         if ( dimension > 0 ) destPos[0] = ch;   // single leading channel axis
         Index off = sampleOffset( dest->dim, destPos );

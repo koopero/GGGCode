@@ -105,52 +105,31 @@ namespace ggg {
   template <typename N>
   inline typename std::enable_if<!std::is_floating_point<N>::value, N>::type reachable( N value ) { return value; }
 
+  // The texel an edge mode reads for an index that may be outside. -1 reads zero.
+  inline Index sampleEdgeIndex( Index index, Index size, const String &edge ) {
+    if ( edge == SampleOpt::Zero ) return index < 0 || index >= size ? -1 : index;
+    if ( edge == SampleOpt::Hold ) return std::max( 0, std::min( size - 1, index ) );
+    const Index within = sampleMod( index, size );
+    if ( edge == SampleOpt::Mirror && ( ( index - within ) / size ) % 2 != 0 ) return size - 1 - within;
+    return within;   // Repeat (loop)
+  }
+
   // Resolve a normalized (default) or pixel-space axis position to texel
-  // index(es). `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps.
+  // index(es). `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps. A position
+  // that rounding left just below a whole texel (4/3 - 1/3) counts as that texel.
   template <typename N>
   inline ResolvedAxisT<N> resolveAxis( N val, Index size, const String &filter,
       const String &edge, bool pixelCoordinates = false ) {
-    ResolvedAxisT<N> axis { 0, 0, 0 };
-
     if ( size < 1 ) size = 1;
     if ( !pixelCoordinates ) val *= N( size );
     val = reachable( val );
-    axis.index0 = toInteger<Index>( NumberOps<N>::floorCoordinate( val ) );
-
-    if ( edge == SampleOpt::Zero ) {
-      if ( axis.index0 < 0 || axis.index0 >= size ) axis.index0 = -1;
-    } else if ( edge == SampleOpt::Hold ) {
-      axis.index0 = std::max( 0, std::min( size - 1, axis.index0 ) );
-    } else if ( edge == SampleOpt::Mirror ) {
-      bool mirrored = toInteger<long>( NumberOps<N>::floorCoordinate( val / N( size ) ) ) % 2 == 0;
-      axis.index0 = mirrored ? sampleMod( axis.index0, size ) : size - 1 - sampleMod( axis.index0, size );
-    } else { // Repeat (loop)
-      axis.index0 = sampleMod( axis.index0, size );
-    }
-
-    if ( filter == SampleOpt::Nearest ) {
-      axis.index1 = axis.index0;
-      axis.fraction = 0;
-    } else {
-      axis.fraction = val - NumberOps<N>::floorCoordinate( val );
-      if ( axis.fraction < 0 ) axis.fraction = 0;
-      if ( NumberOps<N>::abs( axis.fraction ) <= NumberOps<N>::coordinateEpsilon() )
-        axis.fraction = 0;
-      axis.index1 = toInteger<Index>( NumberOps<N>::floorCoordinate( val + 1 ) );
-      if ( edge == SampleOpt::Zero ) {
-        if ( axis.index1 < 0 || axis.index1 >= size ) axis.index1 = -1;
-      } else if ( edge == SampleOpt::Hold ) {
-        axis.index1 = std::max( 0, std::min( size - 1, axis.index1 ) );
-      } else if ( edge == SampleOpt::Mirror ) {
-        bool mirrored = toInteger<long>( NumberOps<N>::floorCoordinate( ( val + 1 ) / N( size ) ) ) % 2 == 0;
-        axis.index1 = mirrored ? sampleMod( axis.index1, size ) : size - 1 - sampleMod( axis.index1, size );
-      } else { // Repeat (loop)
-        axis.index1 = sampleMod( axis.index1, size );
-        if ( axis.index1 < 0 ) axis.index1 += size;
-      }
-    }
-
-    return axis;
+    const N floored = NumberOps<N>::floorCoordinate( val );
+    const Index whole = toInteger<Index>( floored );
+    const Index index0 = sampleEdgeIndex( whole, size, edge );
+    if ( filter == SampleOpt::Nearest ) return { index0, index0, N( 0 ) };
+    const N fraction = val - floored;
+    return { index0, sampleEdgeIndex( whole + 1, size, edge ),
+      fraction <= NumberOps<N>::coordinateEpsilon() ? N( 0 ) : fraction };
   }
 
   // Read `length` contiguous channel scalars from the flat offset of `pos`
@@ -207,7 +186,7 @@ namespace ggg {
     static const String dfltFilter = SampleOpt::Linear;
     static const String dfltEdge = SampleOpt::Repeat;
     const int MAX_TAPS = 8;
-    const Coordinate coordEpsilon = NumberOps<Coordinate>::footprintEpsilon();
+    const Coordinate coordEpsilon = NumberOps<Coordinate>::coordinateEpsilon();
 
     int a = (int) dimIndex - (int) dimension;
     const String &op = samplePick( filter, a, dfltFilter );
@@ -244,12 +223,12 @@ namespace ggg {
                           : isMax ? -NumberOps<Number>::infinity() : Number( 0 );
       std::vector<Number> acc( (size_t) length, init );
       for ( int t = 0; t < taps && !( meter && meter->over() ); t++ ) {
-        Coordinate offset = taps > 1
-          ? NumberOps<Coordinate>::ratio( 2 * t + 1, 2 * taps )
-            - NumberOps<Coordinate>::ratio( 1, 2 )
-          : Coordinate( 0 );
+        // The middle of slice t, from the centre. Multiplied before it is
+        // divided, so that a whole texel comes out as one.
+        const Coordinate offset = NumberOps<Coordinate>::sumRatios(
+          { { fpStep, 2 * t + 1 - taps, 2 * taps } } );
         if ( dimIndex >= 0 ) pos[dimIndex] = resolveAxis(
-          center + fpStep * offset, size, SampleOpt::Nearest, edge,
+          center + offset, size, SampleOpt::Nearest, edge,
           pixelCoordinates
         ).index0;
         std::vector<Number> s = inner();

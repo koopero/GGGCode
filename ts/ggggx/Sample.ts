@@ -1,7 +1,7 @@
 type FloatT = number
 type IntT = number
 
-import { floor, ceil, mod, max, min, fract, toVector } from "../common/math"
+import { floor, ceil, mod, max, min, toVector } from "../common/math"
 import Matrix from "../ggg/Matrix"
 import type { WorkMeter } from "../ggg/Work"
 import { VecArg } from "../ggg/Language"
@@ -46,6 +46,8 @@ export const EdgeList = new NamedList<EnumValue>( [
 
 // Cap on taps per spatial axis, so a huge footprint stays deterministic + bounded.
 const MAX_TAPS = 8
+// Rounding noise to forgive, in texels: in a position, and in a footprint before
+// it costs another tap.
 const EPS = 1e-6
 
 function isFold( op: string ): boolean {
@@ -125,9 +127,11 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
       const init = op === "min" ? Infinity : op === "max" ? -Infinity : 0
       const acc = new Array( channels ).fill( init )
       for ( let t = 0; t < taps && !meter?.over; t++ ) {
-        const offset = taps > 1 ? ( t + 0.5 ) / taps - 0.5 : 0
+        // The middle of slice t, from the centre. Multiplied before it is
+        // divided, so that a whole texel comes out as one.
+        const offset = fpStep * ( 2 * t + 1 - taps ) / ( 2 * taps )
         pos[dimIndex] = resolveAxis(
-          center + fpStep * offset, size, Filter.Nearest, edge, pixelCoordinates
+          center + offset, size, Filter.Nearest, edge, pixelCoordinates
         ).index0
         const s = inner()
         for ( let i = 0; i < channels; i++ ) {
@@ -166,59 +170,36 @@ export default function Sample( buffer:Matrix, position:VecArg = 0, options:Samp
 
 const FAR = 2 ** 30
 
+// The texel an edge mode reads for an index that may be outside. -1 reads zero.
+function edgeIndex( index: IntT, size: IntT, edge: string ): IntT {
+  switch ( edge ) {
+    case Edge.Zero:
+      return index < 0 || index >= size ? -1 : index
+    case Edge.Hold:
+      return max( 0, min( size - 1, index ) )
+    case Edge.Mirror: {
+      const within = mod( index, size )
+      return floor( index / size ) % 2 === 0 ? within : size - 1 - within
+    }
+    default: // Edge.Repeat (loop)
+      return mod( index, size )
+  }
+}
+
 // Resolve a normalized (default) or pixel-space axis position to texel index(es).
-// `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps out-of-range.
+// `filter` only chooses 1 vs 2 taps; `edge` clamps/wraps out-of-range. A position
+// that rounding left just below a whole texel (4/3 - 1/3) counts as that texel.
 function resolveAxis(
   val: FloatT, size: IntT, filter: string, edge: string,
   pixelCoordinates:boolean = false
 ): ResolvedAxis {
-  const axis: ResolvedAxis = { index0: 0, index1: 0, fraction: 0 }
-
   size = max( 1, size )
   if ( !pixelCoordinates ) val *= size
   // Infinity is a place far off the edge, and NaN the start, as in C++.
   val = max( -FAR, min( FAR, val || 0 ) )
-  axis.index0 = floor( val )
-
-  switch ( edge ) {
-    case Edge.Zero:
-      if ( axis.index0 < 0 || axis.index0 >= size ) axis.index0 = -1
-      break
-    case Edge.Hold:
-      axis.index0 = max( 0, min( size - 1, axis.index0 ) )
-      break
-    case Edge.Mirror: {
-      const mirrored = floor( val / size ) % 2 === 0
-      axis.index0 = mirrored ? mod( axis.index0, size ) : size - 1 - mod( axis.index0, size )
-      break
-    }
-    default: // Edge.Repeat (loop)
-      axis.index0 = mod( axis.index0, size )
-  }
-
-  if ( filter === Filter.Nearest ) {
-    axis.index1 = axis.index0
-    axis.fraction = 0
-  } else {
-    axis.fraction = fract( val )
-    axis.index1 = floor( val + 1 )
-    switch ( edge ) {
-      case Edge.Zero:
-        if ( axis.index1 < 0 || axis.index1 >= size ) axis.index1 = -1
-        break
-      case Edge.Hold:
-        axis.index1 = max( 0, min( size - 1, axis.index1 ) )
-        break
-      case Edge.Mirror: {
-        const mirrored = floor( ( val + 1 ) / size ) % 2 === 0
-        axis.index1 = mirrored ? mod( axis.index1, size ) : size - 1 - mod( axis.index1, size )
-        break
-      }
-      default: // Edge.Repeat (loop)
-        axis.index1 = mod( axis.index1, size )
-        if ( axis.index1 < 0 ) axis.index1 += size
-    }
-  }
-
-  return axis
+  const whole = floor( val + EPS )
+  const index0 = edgeIndex( whole, size, edge )
+  if ( filter === Filter.Nearest ) return { index0, index1: index0, fraction: 0 }
+  const fraction = val - whole
+  return { index0, index1: edgeIndex( whole + 1, size, edge ), fraction: fraction <= EPS ? 0 : fraction }
 }

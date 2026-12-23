@@ -16,8 +16,11 @@ import { EnumValue } from "../ggg/EnumRepository"
 // channels) is delegated to Sample (./Sample.ts).
 //
 // The general transform path is affine: `mode` says how the flat `matrix` (M)
-// coefficients fill the internal (rank+1)x(rank+1) homogeneous matrix. `offset`
-// deliberately bypasses that path and maps exact pixel coordinates. The rank is
+// coefficients fill the internal rank x (rank+1) matrix, which takes a
+// destination cell to a source PIXEL. It multiplies before it divides, so a
+// position that is a whole pixel comes out as one: going through 0..1 and back
+// lands just below it, and the sampler's floor then takes the cell before.
+// `offset` only adds, so it bypasses that path. The rank is
 // the destination's spatial rank ( dim.length - dimension ); `dimension` is the
 // count of leading channel dims (0 = single-channel, all axes spatial).
 //
@@ -34,12 +37,9 @@ import { EnumValue } from "../ggg/EnumRepository"
 //   affine        -- M = the general rank x (rank+1) matrix (rotation/shear/...).
 //   offset        -- M = a per-axis SOURCE lookup offset in PIXEL coords:
 //                    source[a] = dest[a] + M[a]. No scale; omitted axes are zero.
-//                    This bypasses normalized transform math so integer offsets
-//                    remain exact (important for stencil operations).
 //
 // (An identity copy is just the default box, so there is no separate identity
-// mode.) Non-affine / arbitrary warp is a separate (future) command; the
-// homogeneous form here leaves room for a projective mode later.
+// mode.) Non-affine / arbitrary warp is a separate (future) command.
 //
 
 export type BlitMode = "box" | "affine" | "map" | "offset"
@@ -68,45 +68,28 @@ export interface BlitOptions {
   meter?: WorkMeter               // the machine's work limit; past it the blit stops part way
 }
 
-// Row-major (rank+1) x (rank+1) identity.
-function identity( n: number ): number[][] {
-  const H: number[][] = []
-  for ( let r = 0; r < n; r++ ) {
-    H[r] = new Array( n ).fill( 0 )
-    H[r][r] = 1
-  }
-  return H
+export interface Transform {
+  // Per source axis: a factor for each dest axis, then the translation.
+  rows: number[][]
+  // Per source axis: what the row's result is multiplied by to be pixels.
+  scale: number[]
 }
 
-// Build the homogeneous transform from the mode + flat M coefficients. `srcDims`
-// (source spatial dims) is needed by `box` to normalize the pixel rectangle and
-// to default omitted bounds to the full source extent.
-export function buildTransform( mode: BlitMode, M: number[], rank: number, srcDims: number[] = [] ): number[][] {
-  const H = identity( rank + 1 )
+// Build the transform from the mode + flat M coefficients. `srcDims` (source
+// spatial dims) turns `affine`, which speaks of 0..1 on both sides, into pixels,
+// and gives `box` its omitted bounds: the full source extent.
+export function buildTransform( mode: BlitMode, M: number[], rank: number, srcDims: number[] = [] ): Transform {
+  const dims = Array.from( { length: rank }, ( _, a ) => srcDims[a] || 1 )
+  const zero = () => dims.map( () => new Array( rank + 1 ).fill( 0 ) as number[] )
 
   if ( mode === "affine" ) {
-    if ( !M.length ) return H
     // M = rank rows x (rank+1) cols, row-major (linear part + translation).
-    for ( let r = 0; r < rank; r++ )
-      for ( let c = 0; c < rank + 1; c++ )
-        H[r][c] = M[ r * ( rank + 1 ) + c ] ?? H[r][c]
-    return H
+    const rows = zero().map( ( row, r ) => row.map( ( _, c ) => M[ r * ( rank + 1 ) + c ] ?? ( r === c ? 1 : 0 ) ) )
+    return { rows, scale: dims }
   }
 
-  if ( mode === "box" ) {
-    // M = [ min_0, max_0, min_1, max_1, ... ] in source PIXEL coords. Each axis
-    // maps dest-normalized c -> source-normalized ( min + c*(max-min) ) / dim, an
-    // axis-aligned scale+translate. Omitted min/max default to [0, dim] (full
-    // source), so a bare box is an identity copy.
-    for ( let i = 0; i < rank; i++ ) {
-      const dim = srcDims[i] || 1
-      const lo = M[ 2 * i ] ?? 0
-      const hi = M[ 2 * i + 1 ] ?? dim
-      H[i][i]    = ( hi - lo ) / dim
-      H[i][rank] = lo / dim
-    }
-    return H
-  }
+  const rows = zero()
+  const scale = dims.map( () => 1 )
 
   if ( mode === "map" ) {
     // M = [ srcAxis, min, max, srcAxis, min, max, ... ], positional by DEST axis:
@@ -114,64 +97,57 @@ export function buildTransform( mode: BlitMode, M: number[], rank: number, srcDi
     // (pixel coords). Re-pointing a dest axis at a different source axis SWAPS axes
     // -> transpose / rotation (a reversed range on a swapped axis = rotate). Dest
     // axes with no triple stay identity. Generalizes box (box == srcAxis at its own
-    // position). Built from zero so a remapped axis drops its identity diagonal.
-    for ( let r = 0; r <= rank; r++ )
-      for ( let c = 0; c <= rank; c++ ) H[r][c] = 0
-    H[rank][rank] = 1
+    // position).
     const triples = Math.floor( M.length / 3 )
     for ( let i = 0; i < rank; i++ ) {
       const a = i < triples ? Math.floor( M[ 3 * i ] ) : -1
       if ( a >= 0 && a < rank ) {
-        const dim = srcDims[a] || 1
         const lo = M[ 3 * i + 1 ]
         const hi = M[ 3 * i + 2 ]
-        H[a][i]    = ( hi - lo ) / dim   // dest axis i drives source axis a
-        H[a][rank] = lo / dim
+        rows[a][i]    = hi - lo          // dest axis i drives source axis a
+        rows[a][rank] = lo
       } else {
-        H[i][i] = 1                      // unspecified / invalid -> identity
+        rows[i][i] = dims[i]             // unspecified / invalid -> identity
       }
     }
-    return H
+    return { rows, scale }
   }
 
-  // Offset bypasses the homogeneous transform in Blit().
-  if ( mode === "offset" ) return H
-
-  // unknown / unset mode -> identity passthrough (the default box covers identity)
-  return H
+  // box: M = [ min_0, max_0, min_1, max_1, ... ] in source PIXEL coords, an
+  // axis-aligned scale+translate. Omitted min/max default to [0, dim] (full
+  // source), so a bare box is an identity copy, and so is an unknown mode.
+  const box = mode === "box" ? M : []
+  for ( let i = 0; i < rank; i++ ) {
+    const lo = box[ 2 * i ] ?? 0
+    const hi = box[ 2 * i + 1 ] ?? dims[i]
+    rows[i][i]    = hi - lo
+    rows[i][rank] = lo
+  }
+  return { rows, scale }
 }
 
-// Apply the homogeneous transform to a normalized coordinate (with perspective
-// divide; affine modes leave w == 1).
-export function applyHomogeneous( H: number[][], c: number[], rank: number ): number[] {
-  let w = H[rank][rank]
-  for ( let k = 0; k < rank; k++ ) w += H[rank][k] * c[k]
-  const out: number[] = new Array( rank )
-  for ( let r = 0; r < rank; r++ ) {
-    let v = H[r][rank]
-    for ( let k = 0; k < rank; k++ ) v += H[r][k] * c[k]
-    out[r] = v / ( w || 1 )
-  }
-  return out
+// The source position, in pixels, of a destination cell.
+export function applyTransform( { rows, scale }: Transform, cell: number[], destDims: number[] ): number[] {
+  return rows.map( ( row, r ) => {
+    let v = row[cell.length] * scale[r]
+    for ( let k = 0; k < cell.length; k++ ) v += row[k] * ( scale[r] * cell[k] ) / destDims[k]
+    return v
+  } )
 }
 
 // Footprint (in source texels, per spatial axis) covered by one destination
-// texel, via a numerical Jacobian: step one dest texel along each dest axis and
-// measure the resulting source displacement (max over dest-axis directions).
-// Drives minification reduction; <= 1 means no aliasing (point sample suffices).
-function footprintOf( H: number[][], c: number[], destSpatial: number[], srcSpatial: number[], rank: number ): number[] {
-  const src = applyHomogeneous( H, c, rank )
-  const fp = new Array( rank ).fill( 0 )
-  for ( let a = 0; a < rank; a++ ) {
-    const cc = c.slice()
-    cc[a] += 1 / ( destSpatial[a] || 1 )
-    const src2 = applyHomogeneous( H, cc, rank )
-    for ( let b = 0; b < rank; b++ ) {
-      const d = Math.abs( src2[b] - src[b] ) * ( srcSpatial[b] || 1 )
-      if ( d > fp[b] ) fp[b] = d
+// texel: how far a step of one dest texel moves in the source, max over the dest
+// axes. Drives minification reduction; <= 1 means no aliasing (point sample
+// suffices).
+function footprintOf( { rows, scale }: Transform, destDims: number[] ): number[] {
+  return rows.map( ( row, r ) => {
+    let fp = 0
+    for ( let k = 0; k < destDims.length; k++ ) {
+      const d = Math.abs( row[k] * scale[r] / destDims[k] )
+      if ( d > fp ) fp = d
     }
-  }
-  return fp
+    return fp
+  } )
 }
 
 export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ): void {
@@ -191,8 +167,9 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   const destSpatial = dest.dim.slice( dimension )
   // The source may have fewer axes than the destination; a missing one is 1.
   const srcSpatial = destSpatial.map( ( _, a ) => source.dim[ dimension + a ] ?? 1 )
-  const H = buildTransform( mode, M, rank, srcSpatial )
-  const pixelCoordinates = mode === "offset"
+  const transform = mode === "offset" ? undefined : buildTransform( mode, M, rank, srcSpatial )
+  // The footprint drives magnify vs minify, and is the same for every cell.
+  const footprint = transform ? footprintOf( transform, destSpatial ) : new Array( rank ).fill( 1 )
 
   const region = ClipBox( destSpatial, options.offset, options.size )
   if ( !region ) return
@@ -203,23 +180,14 @@ export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ):
   for ( const cell of DimIterate( size ) ) {
     // Destination spatial coordinate (region offset applied).
     const destCoord = cell.map( ( v, a ) => v + ( offset[a] || 0 ) )
-    // Normalized [0,1] destination coordinate.
-    const c = destCoord.map( ( v, a ) => destSpatial[a] ? v / destSpatial[a] : 0 )
-    // Offset is deliberately evaluated in pixel space. Besides being clearer
-    // for one-cell stencil shifts, this avoids normalized floating/fixed-point
-    // round trips moving an exact integer just below a texel boundary.
-    const src = pixelCoordinates
-      ? destCoord.map( ( v, a ) => v + ( M[a] ?? 0 ) )
-      : applyHomogeneous( H, c, rank )
+    const src = transform
+      ? applyTransform( transform, destCoord, destSpatial )
+      : destCoord.map( ( v, a ) => v + ( M[a] ?? 0 ) )
 
     // Sample per-axis: the filter (F) op samples/combines (linear/nearest point, or
-    // mean/min/max/add fold the footprint when minifying). The Jacobian footprint
-    // drives magnify vs minify.
-    const footprint = pixelCoordinates
-      ? new Array( rank ).fill( 1 )
-      : footprintOf( H, c, destSpatial, srcSpatial, rank )
+    // mean/min/max/add fold the footprint when minifying).
     const sampled = Sample( source, channelPrefix.concat( src ), {
-      dimension, filter, edges, footprint, pixelCoordinates, meter
+      dimension, filter, edges, footprint, pixelCoordinates: true, meter
     } )
     if ( meter && !meter.spend() ) return
 

@@ -240,7 +240,7 @@ const LAWS:Record<string, Law> = {
   precision: {
     engines: [ "float", "fixed" ],
     shrink: true,
-    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d|M\S*\/))/i ),   // M1:2/4 lands on the edge between two cells
+    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d|M\S*\/))/i ),   // 1/3 in an M is not a fixed number, and may land in the cell before
     check: async ( lines, engine, all ) => {
       const program = [ ...PROLOGUE, MARK, ...lines, "T0", "T0", ...READ ]
       const a = await run( all.double, program ), b = await run( engine, program )
