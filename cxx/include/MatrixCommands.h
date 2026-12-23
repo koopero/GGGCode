@@ -565,6 +565,13 @@ namespace ggg {
     return m;
   }
 
+  // What one scalar of a storage takes in memory.
+  template <typename Number>
+  inline size_t storageScalarBytes( const StorageDescriptor * d ) {
+    if ( d->index == 0 ) return sizeof( Number );
+    return String( d->cxxStorage ).find( "16" ) != String::npos ? 2 : 1;
+  }
+
   // G30 -- create a matrix register, or reshape / restore / rename one (mirrors
   // ts/ggggx/MatrixInit.ts). R selects (index or name); with no R, L is the
   // name to create or find. S gives the size per axis, component-first (a
@@ -697,7 +704,7 @@ namespace ggg {
         if ( !machine->work( size ) ) return;
         const StorageDescriptor * kind = storage ? storage : &StorageDescriptors[0];
         const String & finalName = hasNewName ? newName : selectName;
-        if ( !reserve( size, scalarBytes( kind ), finalName ) ) return;
+        if ( !reserve( size, storageScalarBytes<Number>( kind ), finalName ) ) return;
         MatrixBaseT<T> * m = newStoredMatrix<T>( kind, dim );
         if ( !m ) {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
@@ -721,7 +728,7 @@ namespace ggg {
         const bool resizes = !sameStorage || !sameDim;
         if ( resizes && !machine->work( (std::int64_t) size + reg->sizeScalar() ) ) return;
         if ( resizes || ( renames && reg->machineCreated ) ) {
-          const size_t scalar = sameStorage ? (size_t) reg->scalarSize : scalarBytes( storage );
+          const size_t scalar = sameStorage ? (size_t) reg->scalarSize : storageScalarBytes<Number>( storage );
           if ( !reserve( resizes ? size : 0, scalar, hasNewName ? newName : reg->name ) ) return;
         }
         if ( resizes || renames ) reg->keepHostState();
@@ -767,11 +774,6 @@ namespace ggg {
 
   private:
     MemoryCharge reserved;           // for the buffer being made
-
-    static size_t scalarBytes( const StorageDescriptor * d ) {
-      if ( d->index == 0 ) return sizeof( Number );
-      return String( d->cxxStorage ).find( "16" ) != String::npos ? 2 : 1;
-    }
 
     // Take a buffer's memory from the budget before making it; reports when
     // there is too little.

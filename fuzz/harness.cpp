@@ -17,6 +17,37 @@
 
 static const unsigned long pollTimes[] = { 0, 100, 1000, 5000 };
 
+// What the host pushes into the stream bound to "in" before each poll.
+static const char *pushes[] = { "1,2.5 3\n", "K 4", "0G0a80 ,", "\xE2\x88\x85 1. -7e-1\n" };
+
+template <class T>
+void offerStreams( ggg::MachineT<T> &machine ) {
+  ggg::offerStream( &machine, "in", false );
+  ggg::offerStream( &machine, "out", true );
+}
+
+template <class T>
+void pollAll( ggg::MachineT<T> &machine, int polls ) {
+  for ( int i = 0; i < polls && i < 4; i++ ) {
+    ggg::streamPushText<T>( &machine, "in", pushes[i] );
+    machine.poll( pollTimes[i] );
+  }
+}
+
+// What the host reads from the stream bound to "out", as a P10 line.
+template <class T>
+std::string pulled( ggg::MachineT<T> &machine ) {
+  auto *stream = ggg::boundStream<T>( &machine, "out" );
+  const bool text = stream && !ggg::streamEncodingLetter( stream );
+  std::vector<uint8_t> bytes;
+  ggg::streamPull<T>( &machine, "out", bytes );
+  if ( bytes.empty() ) return "";
+  std::string line = "\nP10 V";
+  if ( text ) for ( size_t i = 0; i + 1 < bytes.size(); i++ ) line += bytes[i] == '\n' ? ',' : (char) bytes[i];
+  else for ( size_t i = 0; i < bytes.size(); i++ ) line += ( i ? "," : "" ) + std::to_string( (int) bytes[i] );
+  return line + "\n";
+}
+
 // Output past this is cut off, so a program that prints without end shows up as
 // a hang (time) rather than as the harness eating all memory.
 static const size_t maxOutput = 8u << 20;
@@ -45,7 +76,8 @@ static void onFree( const volatile void *p ) {
 // Prints the machine's whole state as far as a program can see it.
 static const char *probe =
   "P10 V1\nG1\nT13\nT0\nT1\nT20 L\"x\"\nG30 L\"probe\" S3 V1,2,3\nP10 V$probe\nG25 R\"probe\"\n"
-  "T10 L\"probe\"\nP10 V7\nT0\nT11 R\"probe\"\nT13\nT9 V1,2 R\"it\"\nP10 V$it\nT0\nG1\n";
+  "T10 L\"probe\"\nP10 V7\nT0\nT11 R\"probe\"\nT13\nT9 V1,2 R\"it\"\nP10 V$it\nT0\nG1\n"
+  "S1\nS30 L\"probe\" S4 M\"in\"\nS20 R\"probe\" V1,2\nS10 R0\nS25 R0 W\"probe\"\nS8 R0 W\"probe\"\nG10 R\"probe\"\n";
 
 // The promises about limits: whatever a program does, it stays inside its
 // memory, and a reset gives back a machine that can't be told from a new one.
@@ -77,9 +109,12 @@ void checkLimits( const std::string &program, int polls ) {
   typename T::Number other[4] = { 1, 2, 3, 4 };
   addHost( machine, cells );
   addHost( fresh, other );
+  offerStreams<T>( machine );
+  offerStreams<T>( fresh );
   machine.limits.maxMemory = 64 << 10;
   machine.limits.maxMatrixMemory = 32 << 10;
   machine.limits.maxProcedureMemory = 16 << 10;
+  machine.limits.maxStreamMemory = 8 << 10;
   machine.limits.maxWork = 50000;
 
   // Once to the end, once with a reset from inside the output, and once with
@@ -90,7 +125,7 @@ void checkLimits( const std::string &program, int polls ) {
     const size_t before = liveBytes;
     peakBytes = liveBytes;
     machine.run( program );     // left without its last End
-    for ( int i = 0; i < polls && i < 4; i++ ) machine.poll( pollTimes[i] );
+    pollAll<T>( machine, polls );
     // Room for buffers being doubled and for what each is rounded up to.
     // run() takes a copy of the text, which is the host's.
     if ( peakBytes > before + program.size() + 2 * (size_t) machine.limits.maxMemory )
@@ -118,10 +153,11 @@ void checkLimits( const std::string &program, int polls ) {
 template <class T>
 std::string runProgram( const std::string &program, int polls ) {
   FuzzRuntime<T> machine;
+  offerStreams<T>( machine );
   machine.run( program );
   machine.run( "\n" );
-  for ( int i = 0; i < polls && i < 4; i++ ) machine.poll( pollTimes[i] );
-  return machine.out;
+  pollAll<T>( machine, polls );
+  return machine.out + pulled<T>( machine );
 }
 
 int main( int argc, char **argv ) {

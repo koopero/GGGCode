@@ -105,6 +105,23 @@ const LAWS:Record<string, Law> = {
       }
     },
   },
+  // An S10 answer fills another stream of the same storage with the same values.
+  stream: {
+    engines: [ "ts", "double" ],
+    make: rnd => [
+      `S30 L"q" S256 T"${rnd.pick( [ "Array", "UNorm8", "Uint8", "Norm8", "Int8", "UNorm4", "Norm4", "Norm16" ] )}"`,
+      `S20 R"q" V${rnd.times( 1, 40, () => ( ( rnd.next() * 2.4 - 1.2 ) * rnd.pick( [ 1, 1, 20, 200 ] ) ).toFixed( rnd.int( 0, 6 ) ) ).join()}`,
+    ],
+    check: async ( [ open, push ], engine, all ) => {
+      const first = data( after( await run( engine, [ ...PROLOGUE, open, push, MARK, "S10 R\"q\"" ] ) ) )
+      if ( first.length !== 1 ) return `${engine.name}: ${first.length} lines from S10`
+      for ( const other of [ all.ts, all.double ] ) {
+        const again = data( after( await run( other, [ ...PROLOGUE, open, ...first, MARK, "S10 R\"q\"" ] ) ) )
+        const d = compare( first, again, `${engine.name} replayed on ${other.name}` )
+        if ( d ) return d
+      }
+    },
+  },
   // G25 answers keep a mirror in step, however the polls and writes interleave.
   watch: {
     engines: [ "ts", "double" ],
@@ -231,7 +248,8 @@ const LAWS:Record<string, Law> = {
     make: rnd => [ generator( rnd ).list() ],
     check: async ( [ list ], engine ) => {
       const [ line ] = data( after( await run( engine, [ ...PROLOGUE, MARK, `P10 V${list}` ] ) ) )
-      if ( !line || line.length > 4000 ) return
+      // What follows a space can be another argument: V1 2.5e-1 is V1, then E-1.
+      if ( !line || line.length > 4000 || !/^V\S*$/.test( line ) ) return
       const [ again ] = data( after( await run( engine, [ MARK, `P10 ${line}` ] ) ) )
       if ( again !== line && numbers( again ).join() !== numbers( line ).join() ) return `${engine.name}: first ${line.slice( 0, 150 )} | second ${again?.slice( 0, 150 )}`
     },

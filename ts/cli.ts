@@ -10,6 +10,7 @@ import Format from "./ggg/Format"
 import gggWebSocketServer from "./websocket/gggWebSocketServer"
 import { MatrixEvents } from "./ggggx/GXLanguage"
 import SavePNG from "./ggggx/SavePNG"
+import { offerStream, boundStream, streamPush, streamEnd, streamPull, StreamEvents } from "./gggsx/StreamHost"
 
 type OptionSpec = {
   alias: string
@@ -35,6 +36,7 @@ export const CLI_OPTIONS : Record<string, OptionSpec> = {
   ok:          { alias: "k", describe: "Print 'OK' commands",              type: "boolean" },
   output:      { alias: "o", describe: "PNG output path (%d or %04d per G13)", type: "string" },
   tick:        { alias: "t", describe: "Async poll interval, ms (default 10)", type: "string" },
+  pipe:        { alias: "p", describe: "Offer stdin/stdout as gggsx streams; protocol output goes to stderr", type: "boolean" },
 }
 
 // Parse argv into the shape the rest of runCLI expects: named options plus `_`
@@ -89,7 +91,7 @@ export function attachPNGOutput( machine:Machine, template:string ) {
 
 // Canonical names of every built-in extension, in load order. Used by the
 // `--all` / `-a` option to load them all.
-const builtinExtensions = [ "gggpx", "ggggx", "gggtx", "gggdx" ]
+const builtinExtensions = [ "gggpx", "ggggx", "gggtx", "gggsx", "gggdx" ]
 
 function loadCommandsFromBuiltinExtension( name:string ) {
   switch( name ) {
@@ -108,6 +110,10 @@ function loadCommandsFromBuiltinExtension( name:string ) {
     case "p":
     case "gggpx":
       return require("./gggpx/PrintCommands").default
+
+    case "s":
+    case "gggsx":
+      return require("./gggsx/gggsxCommands").default
   }
 
   throw new Error(`Built-in extension not found: ${name}`)
@@ -175,12 +181,16 @@ export function runCLI() {
 
   const machine = machineGenerator()
 
+  // With --pipe, stdout carries stream bytes (S30 M"stdout"), so protocol
+  // output goes to stderr to keep the pipe clean.
+  const protocolOut:NodeJS.WriteStream = options.pipe ? process.stderr : process.stdout
+
   machine.on( "output", token => {
     if ( options.quiet )
       return
     // Newline termination is intrinsic to the token (eol flag, handled by
     // Format) — complete-line tokens self-terminate, string fragments don't.
-    process.stdout.write( Format( token ) )
+    protocolOut.write( Format( token ) )
   })
 
   if ( options.output ) {
@@ -200,6 +210,16 @@ export function runCLI() {
 
     inputStream = concatenateStreams(streams)
   }
+
+  if ( options.pipe && !files.length ) {
+    console.error( "; --pipe needs the program as a file: stdin carries stream data" )
+    process.exit(1)
+  }
+  if ( options.pipe && options.interpreter ) {
+    console.error( "; --pipe and --interpreter both want stdin" )
+    process.exit(1)
+  }
+  const streams = attachStdStreams( machine, { pipe: !!options.pipe } )
 
   const rl = readline.createInterface({
     input: inputStream,
@@ -234,7 +254,11 @@ export function runCLI() {
       .catch( e => console.error( "; " + e.message ) )
       .then( () => {
         polling = false
-        if ( inputEnded && !machine.schedule.length ) clearInterval( ticker )
+        streams.tick()
+        if ( inputEnded && streams.done() ) {
+          clearInterval( ticker )
+          streams.close()
+        }
       } )
   }, tickMs )
 
@@ -258,6 +282,79 @@ export function runCLI() {
 }
 
 
+
+// gggsx host binding for the CLI (docs/gggsx.md#host-binding). With --pipe it
+// offers `stdin` as a source and `stdout` as a sink. Reading stdin starts only
+// once a program binds it. Pushes are all or nothing, so a chunk that doesn't
+// fit is split; what still doesn't fit waits (with stdin paused) and is
+// retried after each poll.
+export function attachStdStreams( machine:Machine, options:{ pipe:boolean } ) {
+  let pending:Uint8Array = new Uint8Array( 0 )
+  let stdinBound = false
+  let stdinEof = false
+  let stdinEnded = false
+  // stdin's stream size after the last poll, to see when a poll changes nothing.
+  let lastAvailable = -1
+
+  if ( options.pipe ) {
+    offerStream( machine, "stdin", "source" )
+    offerStream( machine, "stdout", "sink" )
+  }
+
+  // Push as much of `pending` as fits, halving a refused slice until it fits.
+  const feed = () => {
+    while ( pending.length ) {
+      let n = pending.length
+      while ( n > 0 && !streamPush( machine, "stdin", pending.subarray( 0, n ) ) ) n = Math.floor( n / 2 )
+      if ( n === 0 ) break
+      pending = pending.subarray( n )
+    }
+    if ( pending.length ) process.stdin.pause()
+    else if ( !stdinEof ) process.stdin.resume()
+    if ( stdinEof && !pending.length && !stdinEnded ) stdinEnded = streamEnd( machine, "stdin" )
+  }
+
+  const flush = () => {
+    const bytes = streamPull( machine, "stdout" )
+    if ( bytes.length ) process.stdout.write( bytes )
+  }
+
+  machine.on( StreamEvents.Bind, ( { name } ) => {
+    if ( name === "stdin" && !stdinBound ) {
+      stdinBound = true
+      process.stdin.on( "data", ( chunk:Buffer ) => {
+        pending = pending.length ? Buffer.concat( [ pending, chunk ] ) : new Uint8Array( chunk )
+        feed()
+      } )
+      process.stdin.on( "end", () => { stdinEof = true; feed() } )
+    }
+  } )
+  machine.on( StreamEvents.Sink, flush )
+
+  return {
+    // After each poll: the program may have made room, or produced output.
+    tick() {
+      if ( stdinBound ) feed()
+      flush()
+    },
+    // The CLI may exit once nothing scheduled is left. With stdin bound it
+    // waits for stdin to end, then stops when the stream is drained or a poll
+    // leaves it unchanged: a tail too short for the program's frames would
+    // otherwise keep an unbounded T12 polling forever.
+    done() : boolean {
+      if ( !stdinBound ) return !machine.schedule.length
+      if ( !stdinEnded ) return false
+      const available = boundStream( machine, "stdin" )?.available ?? 0
+      const stalled = available === lastAvailable
+      lastAvailable = available
+      return !machine.schedule.length || !available || stalled
+    },
+    close() {
+      flush()
+      if ( stdinBound ) process.stdin.pause()
+    },
+  }
+}
 
 // Function to concatenate streams
 function concatenateStreams(streams: ReadStream[]): Readable {

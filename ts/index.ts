@@ -23,6 +23,8 @@ export type { KitchenSinkMachineProps } from "./KitchenSinkMachine"
 import { gggtxFlowCommands, gggtxCodes } from "./gggtx/gggtxCommands"
 export { gggtxFlowCommands, gggtxCodes }
 import { GXCommands } from "./ggggx/GXCommands"
+import { gggsxCommands, gggsxCodes, Stream, TStream, StreamRegisterDomain } from "./gggsx/gggsxCommands"
+export { gggsxCommands, gggsxCodes, Stream, TStream, StreamRegisterDomain }
 export { GXCommands }
 
 import { GGG, Hooks } from "./ggg/Language"

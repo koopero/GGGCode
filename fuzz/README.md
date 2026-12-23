@@ -52,6 +52,7 @@ A bug both engines share gives no difference, so the search above can't see it.
 | law | promise |
 | --- | --- |
 | `replay`, `encoded` | `G1` and `G10` answers rebuild the same buffers, on either engine |
+| `stream` | an `S10` answer fills another stream with the same values, on either engine |
 | `watch` | running each `G25` answer keeps a copy in step |
 | `list` | a value list means the same in `P10`, `G30`, `G20`, `T9` and a procedure |
 | `print` | what `P10` prints, printed again, is the same |

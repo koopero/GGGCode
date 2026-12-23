@@ -5983,6 +5983,8 @@
       9,
       10,
       11,
+      12,
+      13,
       0,
       1,
       -20,
@@ -5997,7 +5999,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "D-20 L\"line.command\" T\"form\" V\"command arguments\" A\"A source line contains one command followed by its arguments.\"\nD-20 L\"line.end\" T\"delimiter\" V\"\\\\n\" A\"A newline terminates the current command.\"\nD-20 L\"argument.form\" T\"form\" V\"glyph+data\" A\"An argument is one glyph immediately followed by its data, for example R0 or L\\\"name\\\".\"\nD-20 L\"argument.separator\" T\"delimiter\" V\" \" A\"Whitespace separates arguments.\"\nD-20 L\"list.separator\" T\"delimiter\" V\",\" A\"A comma separates values in one argument.\"\nD-20 L\"list.grouping\" T\"constraint\" V\"no-parentheses\" A\"Lists have no wrapper punctuation: write P0,0, never P(0,0).\"\nD-20 L\"comment.line\" T\"delimiter\" V\";\" A\"Outside a quoted string, a semicolon starts a comment through newline; the comment is discarded.\"\nD-20 L\"comment.alternatives\" T\"constraint\" V\"#,//\" A\"Hash and double slash are not comment delimiters.\"\nD-20 L\"string.quote\" T\"delimiter\" V\"\\\"\" A\"Double quotes delimit a string and preserve spaces, commas, and semicolons.\"\nD-20 L\"string.quote-escape\" T\"form\" V\"\\\\\\\"\" A\"Backslash followed by a double quote embeds a quote in a quoted string.\"\nD-20 L\"string.to-eol\" T\"delimiter\" V\"`\" A\"Backtick begins an unquoted string that continues through newline.\"\nD-20 L\"number.decimal\" T\"form\" V\"sign?digits(.digits)?(e sign?digits)?\" A\"Numbers are decimal with optional sign, fraction, and base-10 exponent.\"\nD-20 L\"range.inclusive\" T\"delimiter\" V\":\" A\"Between bounds, colon forms an inclusive range.\"\nD-20 L\"range.exclusive\" T\"delimiter\" V\">\" A\"Between bounds, greater-than forms an end-exclusive range.\"\nD-20 L\"range.count\" T\"delimiter\" V\"/\" A\"A slash followed by a number selects the range sample count.\"\nD-20 L\"range.multiplier\" T\"delimiter\" V\"*\" A\"An asterisk followed by a number multiplies the resolved value.\"\nD-20 L\"axis.separator\" T\"delimiter\" V\"|\" A\"A vertical bar separates axes inside one value expression.\"\nD-20 L\"reference.form\" T\"form\" V\"$name\" A\"Dollar followed by a register name reads that reference.\"\nD-20 L\"reference.subscript\" T\"form\" V\"$name[expression]\" A\"Square brackets select values from a reference; brackets are not list wrappers.\"\nD-20 L\"reference.offset\" T\"form\" V\"$name@[coordinates]\" A\"At before a subscript resolves coordinates to flat offsets instead of values.\"\nD-20 L\"response.ok\" T\"control\" V\"OK|O<id>\" A\"OK is the default successful terminator; O followed by an id is its correlated form.\"\nD-20 L\"response.failure\" T\"control\" V\"O<id> F<code>\" A\"A terminator carrying F is a failure; F selects the published failure domain.\"\nD-20 L\"result.record\" T\"control\" V\"D<negative>\" A\"Negative D records are emitted output and are never executable requests.\"\nD-20 L\"case.glyph\" T\"constraint\" V\"case-insensitive\" A\"Command and argument glyph letters are normalized to uppercase.\"\nD-20 L\"case.name\" T\"constraint\" V\"case-sensitive\" A\"Quoted names and string values preserve case.\"\nD-21 T\"valid\" V\"; comment-only line\" A\"A semicolon may begin a comment-only line.\"\nD-21 T\"valid\" V\"G20 R0 P0,0 Q1 V1,0.5 ; trailing comment\" A\"Lists use commas without wrappers; a trailing semicolon begins a comment.\"\nD-21 T\"valid\" V\"P13 A\\\"semicolon ; inside string\\\"\" A\"A semicolon inside a quoted string is data, not a comment.\"\nD-21 T\"valid\" V\"P10 V$r[0:2]\" A\"Square brackets belong to reference subscripts.\"\nD-21 T\"valid\" V\"T12 R0 S1000\" A\"Arguments use glyph+data with whitespace between arguments.\"\nD-21 T\"invalid\" V\"# comment\" A\"Hash does not begin a comment.\"\nD-21 T\"invalid\" V\"// comment\" A\"Double slash does not begin a comment.\"\nD-21 T\"invalid\" V\"G20 R0 P(0,0) V1\" A\"Parentheses are not list syntax; write P0,0.\"\nD-21 T\"invalid\" V\"G20 R0 V[1,2]\" A\"Square brackets are reserved for reference subscripts.\"\nD-21 T\"invalid\" V\"G30 R0 S4 G20 R0 V1\" A\"A line contains only one command.\"\nD-21 T\"invalid\" V\"D-40 B\\\"T10\\\" T\\\"command\\\" S2\" A\"D-40 is a non-executable result record, not a request.\"\nD-40 B\"D1\" T\"command\" S0 A\"Describe the language.\"\nD-42 B\"D1\" W\"D-20\" A\"Stable core grammar rule.\"\nD-42 B\"D1\" W\"D-21\" A\"Valid or invalid complete source example.\"\nD-42 B\"D1\" W\"D-40\" A\"Command or result-record schema.\"\nD-42 B\"D1\" W\"D-41\" A\"Argument schema.\"\nD-42 B\"D1\" W\"D-42\" A\"Command-to-command return relation.\"\nD-42 B\"D1\" W\"D-45\" A\"Command-relative source example.\"\nD-42 B\"D1\" W\"D-50\" A\"Enum/reference group.\"\nD-42 B\"D1\" W\"D-51\" A\"Enum/reference entry.\"\nD-42 B\"D1\" W\"D-60\" A\"Self-contained JSON UI control description.\"\nD-42 B\"D1\" W\"OK\" A\"Language described successfully.\"\nD-40 B\"D2\" T\"command\" S0 A\"Describe stable core syntax and wire examples.\"\nD-42 B\"D2\" W\"D-20\" A\"Stable core grammar rule.\"\nD-42 B\"D2\" W\"D-21\" A\"Valid or invalid complete source example.\"\nD-42 B\"D2\" W\"OK\" A\"Language basics described successfully.\"\nD-40 B\"D-20\" T\"result\" S4 A\"Describes one stable core grammar rule.\"\nD-41 B\"D-20\" U\"L\" T\"string\" A\"Stable rule name.\"\nD-41 B\"D-20\" U\"T\" T\"enum\" R\"GrammarRuleKind\" A\"Grammar rule kind.\"\nD-41 B\"D-20\" U\"V\" T\"string\" A\"Literal token or canonical non-literal form.\"\nD-41 B\"D-20\" U\"A\" T\"string\" A\"Rule meaning.\"\nD-40 B\"D-21\" T\"result\" S3 A\"Provides one complete valid or invalid GGG source line.\"\nD-41 B\"D-21\" U\"T\" T\"enum\" R\"GrammarExampleKind\" A\"Valid or invalid example.\"\nD-41 B\"D-21\" U\"V\" T\"string\" A\"Complete source line; copy valid examples exactly.\"\nD-41 B\"D-21\" U\"A\" T\"string\" A\"Explanation.\"\nD-40 B\"D4\" T\"command\" S0 A\"List command and result-record schemas.\"\nD-42 B\"D4\" W\"D-40\" A\"Command or result-record schema.\"\nD-42 B\"D4\" W\"D-41\" A\"Argument schema.\"\nD-42 B\"D4\" W\"D-42\" A\"Command-to-command return relation.\"\nD-42 B\"D4\" W\"D-45\" A\"Command-relative source example.\"\nD-42 B\"D4\" W\"OK\" A\"Command schemas listed successfully.\"\nD-40 B\"D-40\" T\"result\" S4 A\"Describes one command or result-record schema.\"\nD-41 B\"D-40\" U\"B\" T\"string\" A\"Command or record code.\"\nD-41 B\"D-40\" U\"T\" T\"enum\" R\"MessageKind\" A\"Executable command or non-executable result record.\"\nD-41 B\"D-40\" U\"S\" T\"number\" A\"Number of described arguments.\"\nD-41 B\"D-40\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-41\" T\"result\" S7 A\"Describes one argument in a command or result record.\"\nD-41 B\"D-41\" U\"B\" T\"string\" A\"Owning command or record code.\"\nD-41 B\"D-41\" U\"U\" T\"string\" A\"Argument glyph.\"\nD-41 B\"D-41\" U\"T\" T\"enum\" R\"ArgumentKind\" A\"Argument semantic kind.\"\nD-41 B\"D-41\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Named enum/reference domain.\"\nD-41 B\"D-41\" U\"M\" T\"string\" A\"Canonical non-literal shape label; never copy it as wire punctuation.\"\nD-41 B\"D-41\" U\"G\" T\"boolean\" A\"Required flag.\"\nD-41 B\"D-41\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-42\" T\"result\" S3 A\"Describes one command returned by another command.\"\nD-41 B\"D-42\" U\"B\" T\"string\" A\"Originating command code.\"\nD-41 B\"D-42\" U\"W\" T\"string\" A\"Returned command code.\"\nD-41 B\"D-42\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-45\" T\"result\" S3 A\"Provides one command-relative GGG source example.\"\nD-41 B\"D-45\" U\"B\" T\"string\" A\"Owning command or record code.\"\nD-41 B\"D-45\" U\"V\" T\"string\" A\"Source snippet interpreted in the owning command's context.\"\nD-41 B\"D-45\" U\"A\" T\"string\" A\"Explanation.\"\nD-40 B\"D5\" T\"command\" S0 A\"List named enum and reference domains.\"\nD-42 B\"D5\" W\"D-50\" A\"Enum/reference group.\"\nD-42 B\"D5\" W\"D-51\" A\"Enum/reference entry.\"\nD-42 B\"D5\" W\"OK\" A\"Enum domains listed successfully.\"\nD-40 B\"D-50\" T\"result\" S5 A\"Describes one enum/reference group.\"\nD-41 B\"D-50\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Enum group.\"\nD-41 B\"D-50\" U\"L\" T\"string\" A\"Stable group name.\"\nD-41 B\"D-50\" U\"S\" T\"number\" A\"Number of populated entries.\"\nD-41 B\"D-50\" U\"T\" T\"enum\" R\"EnumDomainKind\" A\"Fixed enum or live reference table.\"\nD-41 B\"D-50\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-51\" T\"result\" S4 A\"Describes one value in an enum/reference group.\"\nD-41 B\"D-51\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Owning enum group.\"\nD-41 B\"D-51\" U\"V\" T\"number\" A\"Actual wire value or reference index.\"\nD-41 B\"D-51\" U\"L\" T\"string\" A\"Stable value name.\"\nD-41 B\"D-51\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D6\" T\"command\" S0 A\"List self-contained JSON UI control descriptions.\"\nD-42 B\"D6\" W\"D-60\" A\"Self-contained JSON UI control description.\"\nD-42 B\"D6\" W\"OK\" A\"Control descriptions listed successfully.\"\nD-40 B\"D-60\" T\"result\" S1 A\"Provides one self-contained JSON UI control description.\"\nD-41 B\"D-60\" U\"V\" T\"string\" M\"json-object\" A\"Opaque JSON object whose schema and semantics are defined externally.\"\nD-50 R0 L\"EnumGroup\" S11 T\"reference\" A\"Enum groups available on this machine.\"\nD-51 R0 V0 L\"EnumGroup\" A\"Enum groups available on this machine.\"\nD-51 R0 V1 L\"CommandResultRecord\" A\"Record types emitted by D1 and D4.\"\nD-51 R0 V2 L\"EnumResultRecord\" A\"Record types emitted by D1 and D5.\"\nD-51 R0 V3 L\"ArgumentKind\" A\"Semantic command argument kinds.\"\nD-51 R0 V4 L\"EnumDomainKind\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R0 V5 L\"ggg.failure\" A\"Failure codes carried by the universal F argument.\"\nD-51 R0 V6 L\"MessageKind\" A\"Whether a described message is executable or emitted output.\"\nD-51 R0 V7 L\"BasicsResultRecord\" A\"Record types emitted by D1 and D2.\"\nD-51 R0 V8 L\"GrammarRuleKind\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R0 V9 L\"GrammarExampleKind\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R0 V17 L\"ControlResultRecord\" A\"Record types emitted by D1 and D6.\"\nD-50 R1 L\"CommandResultRecord\" S4 T\"enum\" A\"Record types emitted by D1 and D4.\"\nD-51 R1 V-40 L\"command\" A\"D1/D4 command or record schema.\"\nD-51 R1 V-41 L\"argument\" A\"D1/D4 argument schema.\"\nD-51 R1 V-42 L\"return\" A\"D1/D4 command-to-command return relation.\"\nD-51 R1 V-45 L\"example\" A\"D1/D4 command-relative source example.\"\nD-50 R2 L\"EnumResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D5.\"\nD-51 R2 V-50 L\"group\" A\"D1/D5 enum group.\"\nD-51 R2 V-51 L\"entry\" A\"D1/D5 enum entry.\"\nD-50 R3 L\"ArgumentKind\" S6 T\"enum\" A\"Semantic command argument kinds.\"\nD-51 R3 V0 L\"data\"\nD-51 R3 V1 L\"number\"\nD-51 R3 V2 L\"string\"\nD-51 R3 V3 L\"boolean\"\nD-51 R3 V4 L\"enum\"\nD-51 R3 V5 L\"reference\"\nD-50 R4 L\"EnumDomainKind\" S2 T\"enum\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R4 V0 L\"enum\"\nD-51 R4 V1 L\"reference\"\nD-50 R5 L\"ggg.failure\" S11 T\"enum\" A\"Failure codes carried by the universal F argument.\"\nD-51 R5 V1 L\"CommandNotFound\"\nD-51 R5 V2 L\"QueueOverflow\"\nD-51 R5 V3 L\"LoopOverflow\"\nD-51 R5 V4 L\"StackError\"\nD-51 R5 V5 L\"BufferNotFound\"\nD-51 R5 V6 L\"ProcedureNotFound\"\nD-51 R5 V7 L\"BadOperator\"\nD-51 R5 V8 L\"BlitFailed\"\nD-51 R5 V9 L\"LimitExceeded\"\nD-51 R5 V10 L\"LabelNotFound\"\nD-51 R5 V11 L\"CommandFailed\"\nD-50 R6 L\"MessageKind\" S2 T\"enum\" A\"Whether a described message is executable or emitted output.\"\nD-51 R6 V0 L\"command\" A\"Executable request command.\"\nD-51 R6 V1 L\"result\" A\"Non-executable result record emitted by a command.\"\nD-50 R7 L\"BasicsResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D2.\"\nD-51 R7 V-20 L\"rule\" A\"D1/D2 core grammar rule.\"\nD-51 R7 V-21 L\"example\" A\"D1/D2 valid or invalid source example.\"\nD-50 R8 L\"GrammarRuleKind\" S4 T\"enum\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R8 V0 L\"delimiter\"\nD-51 R8 V1 L\"form\"\nD-51 R8 V2 L\"constraint\"\nD-51 R8 V3 L\"control\"\nD-50 R9 L\"GrammarExampleKind\" S2 T\"enum\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R9 V0 L\"valid\"\nD-51 R9 V1 L\"invalid\"\nD-50 R17 L\"ControlResultRecord\" S1 T\"enum\" A\"Record types emitted by D1 and D6.\"\nD-51 R17 V-60 L\"description\" A\"D1/D6 self-contained JSON control description.\"\nOK"
+    "expected": "D-20 L\"line.command\" T\"form\" V\"command arguments\" A\"A source line contains one command followed by its arguments.\"\nD-20 L\"line.end\" T\"delimiter\" V\"\\\\n\" A\"A newline terminates the current command.\"\nD-20 L\"argument.form\" T\"form\" V\"glyph+data\" A\"An argument is one glyph immediately followed by its data, for example R0 or L\\\"name\\\".\"\nD-20 L\"argument.separator\" T\"delimiter\" V\" \" A\"Whitespace separates arguments.\"\nD-20 L\"list.separator\" T\"delimiter\" V\",\" A\"A comma separates values in one argument.\"\nD-20 L\"list.grouping\" T\"constraint\" V\"no-parentheses\" A\"Lists have no wrapper punctuation: write P0,0, never P(0,0).\"\nD-20 L\"comment.line\" T\"delimiter\" V\";\" A\"Outside a quoted string, a semicolon starts a comment through newline; the comment is discarded.\"\nD-20 L\"comment.alternatives\" T\"constraint\" V\"#,//\" A\"Hash and double slash are not comment delimiters.\"\nD-20 L\"string.quote\" T\"delimiter\" V\"\\\"\" A\"Double quotes delimit a string and preserve spaces, commas, and semicolons.\"\nD-20 L\"string.quote-escape\" T\"form\" V\"\\\\\\\"\" A\"Backslash followed by a double quote embeds a quote in a quoted string.\"\nD-20 L\"string.to-eol\" T\"delimiter\" V\"`\" A\"Backtick begins an unquoted string that continues through newline.\"\nD-20 L\"number.decimal\" T\"form\" V\"sign?digits(.digits)?(e sign?digits)?\" A\"Numbers are decimal with optional sign, fraction, and base-10 exponent.\"\nD-20 L\"range.inclusive\" T\"delimiter\" V\":\" A\"Between bounds, colon forms an inclusive range.\"\nD-20 L\"range.exclusive\" T\"delimiter\" V\">\" A\"Between bounds, greater-than forms an end-exclusive range.\"\nD-20 L\"range.count\" T\"delimiter\" V\"/\" A\"A slash followed by a number selects the range sample count.\"\nD-20 L\"range.multiplier\" T\"delimiter\" V\"*\" A\"An asterisk followed by a number multiplies the resolved value.\"\nD-20 L\"axis.separator\" T\"delimiter\" V\"|\" A\"A vertical bar separates axes inside one value expression.\"\nD-20 L\"reference.form\" T\"form\" V\"$name\" A\"Dollar followed by a register name reads that reference.\"\nD-20 L\"reference.subscript\" T\"form\" V\"$name[expression]\" A\"Square brackets select values from a reference; brackets are not list wrappers.\"\nD-20 L\"reference.offset\" T\"form\" V\"$name@[coordinates]\" A\"At before a subscript resolves coordinates to flat offsets instead of values.\"\nD-20 L\"response.ok\" T\"control\" V\"OK|O<id>\" A\"OK is the default successful terminator; O followed by an id is its correlated form.\"\nD-20 L\"response.failure\" T\"control\" V\"O<id> F<code>\" A\"A terminator carrying F is a failure; F selects the published failure domain.\"\nD-20 L\"result.record\" T\"control\" V\"D<negative>\" A\"Negative D records are emitted output and are never executable requests.\"\nD-20 L\"case.glyph\" T\"constraint\" V\"case-insensitive\" A\"Command and argument glyph letters are normalized to uppercase.\"\nD-20 L\"case.name\" T\"constraint\" V\"case-sensitive\" A\"Quoted names and string values preserve case.\"\nD-21 T\"valid\" V\"; comment-only line\" A\"A semicolon may begin a comment-only line.\"\nD-21 T\"valid\" V\"G20 R0 P0,0 Q1 V1,0.5 ; trailing comment\" A\"Lists use commas without wrappers; a trailing semicolon begins a comment.\"\nD-21 T\"valid\" V\"P13 A\\\"semicolon ; inside string\\\"\" A\"A semicolon inside a quoted string is data, not a comment.\"\nD-21 T\"valid\" V\"P10 V$r[0:2]\" A\"Square brackets belong to reference subscripts.\"\nD-21 T\"valid\" V\"T12 R0 S1000\" A\"Arguments use glyph+data with whitespace between arguments.\"\nD-21 T\"invalid\" V\"# comment\" A\"Hash does not begin a comment.\"\nD-21 T\"invalid\" V\"// comment\" A\"Double slash does not begin a comment.\"\nD-21 T\"invalid\" V\"G20 R0 P(0,0) V1\" A\"Parentheses are not list syntax; write P0,0.\"\nD-21 T\"invalid\" V\"G20 R0 V[1,2]\" A\"Square brackets are reserved for reference subscripts.\"\nD-21 T\"invalid\" V\"G30 R0 S4 G20 R0 V1\" A\"A line contains only one command.\"\nD-21 T\"invalid\" V\"D-40 B\\\"T10\\\" T\\\"command\\\" S2\" A\"D-40 is a non-executable result record, not a request.\"\nD-40 B\"D1\" T\"command\" S0 A\"Describe the language.\"\nD-42 B\"D1\" W\"D-20\" A\"Stable core grammar rule.\"\nD-42 B\"D1\" W\"D-21\" A\"Valid or invalid complete source example.\"\nD-42 B\"D1\" W\"D-40\" A\"Command or result-record schema.\"\nD-42 B\"D1\" W\"D-41\" A\"Argument schema.\"\nD-42 B\"D1\" W\"D-42\" A\"Command-to-command return relation.\"\nD-42 B\"D1\" W\"D-45\" A\"Command-relative source example.\"\nD-42 B\"D1\" W\"D-50\" A\"Enum/reference group.\"\nD-42 B\"D1\" W\"D-51\" A\"Enum/reference entry.\"\nD-42 B\"D1\" W\"D-60\" A\"Self-contained JSON UI control description.\"\nD-42 B\"D1\" W\"OK\" A\"Language described successfully.\"\nD-40 B\"D2\" T\"command\" S0 A\"Describe stable core syntax and wire examples.\"\nD-42 B\"D2\" W\"D-20\" A\"Stable core grammar rule.\"\nD-42 B\"D2\" W\"D-21\" A\"Valid or invalid complete source example.\"\nD-42 B\"D2\" W\"OK\" A\"Language basics described successfully.\"\nD-40 B\"D-20\" T\"result\" S4 A\"Describes one stable core grammar rule.\"\nD-41 B\"D-20\" U\"L\" T\"string\" A\"Stable rule name.\"\nD-41 B\"D-20\" U\"T\" T\"enum\" R\"GrammarRuleKind\" A\"Grammar rule kind.\"\nD-41 B\"D-20\" U\"V\" T\"string\" A\"Literal token or canonical non-literal form.\"\nD-41 B\"D-20\" U\"A\" T\"string\" A\"Rule meaning.\"\nD-40 B\"D-21\" T\"result\" S3 A\"Provides one complete valid or invalid GGG source line.\"\nD-41 B\"D-21\" U\"T\" T\"enum\" R\"GrammarExampleKind\" A\"Valid or invalid example.\"\nD-41 B\"D-21\" U\"V\" T\"string\" A\"Complete source line; copy valid examples exactly.\"\nD-41 B\"D-21\" U\"A\" T\"string\" A\"Explanation.\"\nD-40 B\"D4\" T\"command\" S0 A\"List command and result-record schemas.\"\nD-42 B\"D4\" W\"D-40\" A\"Command or result-record schema.\"\nD-42 B\"D4\" W\"D-41\" A\"Argument schema.\"\nD-42 B\"D4\" W\"D-42\" A\"Command-to-command return relation.\"\nD-42 B\"D4\" W\"D-45\" A\"Command-relative source example.\"\nD-42 B\"D4\" W\"OK\" A\"Command schemas listed successfully.\"\nD-40 B\"D-40\" T\"result\" S4 A\"Describes one command or result-record schema.\"\nD-41 B\"D-40\" U\"B\" T\"string\" A\"Command or record code.\"\nD-41 B\"D-40\" U\"T\" T\"enum\" R\"MessageKind\" A\"Executable command or non-executable result record.\"\nD-41 B\"D-40\" U\"S\" T\"number\" A\"Number of described arguments.\"\nD-41 B\"D-40\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-41\" T\"result\" S7 A\"Describes one argument in a command or result record.\"\nD-41 B\"D-41\" U\"B\" T\"string\" A\"Owning command or record code.\"\nD-41 B\"D-41\" U\"U\" T\"string\" A\"Argument glyph.\"\nD-41 B\"D-41\" U\"T\" T\"enum\" R\"ArgumentKind\" A\"Argument semantic kind.\"\nD-41 B\"D-41\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Named enum/reference domain.\"\nD-41 B\"D-41\" U\"M\" T\"string\" A\"Canonical non-literal shape label; never copy it as wire punctuation.\"\nD-41 B\"D-41\" U\"G\" T\"boolean\" A\"Required flag.\"\nD-41 B\"D-41\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-42\" T\"result\" S3 A\"Describes one command returned by another command.\"\nD-41 B\"D-42\" U\"B\" T\"string\" A\"Originating command code.\"\nD-41 B\"D-42\" U\"W\" T\"string\" A\"Returned command code.\"\nD-41 B\"D-42\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-45\" T\"result\" S3 A\"Provides one command-relative GGG source example.\"\nD-41 B\"D-45\" U\"B\" T\"string\" A\"Owning command or record code.\"\nD-41 B\"D-45\" U\"V\" T\"string\" A\"Source snippet interpreted in the owning command's context.\"\nD-41 B\"D-45\" U\"A\" T\"string\" A\"Explanation.\"\nD-40 B\"D5\" T\"command\" S0 A\"List named enum and reference domains.\"\nD-42 B\"D5\" W\"D-50\" A\"Enum/reference group.\"\nD-42 B\"D5\" W\"D-51\" A\"Enum/reference entry.\"\nD-42 B\"D5\" W\"OK\" A\"Enum domains listed successfully.\"\nD-40 B\"D-50\" T\"result\" S5 A\"Describes one enum/reference group.\"\nD-41 B\"D-50\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Enum group.\"\nD-41 B\"D-50\" U\"L\" T\"string\" A\"Stable group name.\"\nD-41 B\"D-50\" U\"S\" T\"number\" A\"Number of populated entries.\"\nD-41 B\"D-50\" U\"T\" T\"enum\" R\"EnumDomainKind\" A\"Fixed enum or live reference table.\"\nD-41 B\"D-50\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D-51\" T\"result\" S4 A\"Describes one value in an enum/reference group.\"\nD-41 B\"D-51\" U\"R\" T\"reference\" R\"EnumGroup\" A\"Owning enum group.\"\nD-41 B\"D-51\" U\"V\" T\"number\" A\"Actual wire value or reference index.\"\nD-41 B\"D-51\" U\"L\" T\"string\" A\"Stable value name.\"\nD-41 B\"D-51\" U\"A\" T\"string\" A\"Description.\"\nD-40 B\"D6\" T\"command\" S0 A\"List self-contained JSON UI control descriptions.\"\nD-42 B\"D6\" W\"D-60\" A\"Self-contained JSON UI control description.\"\nD-42 B\"D6\" W\"OK\" A\"Control descriptions listed successfully.\"\nD-40 B\"D-60\" T\"result\" S1 A\"Provides one self-contained JSON UI control description.\"\nD-41 B\"D-60\" U\"V\" T\"string\" M\"json-object\" A\"Opaque JSON object whose schema and semantics are defined externally.\"\nD-50 R0 L\"EnumGroup\" S11 T\"reference\" A\"Enum groups available on this machine.\"\nD-51 R0 V0 L\"EnumGroup\" A\"Enum groups available on this machine.\"\nD-51 R0 V1 L\"CommandResultRecord\" A\"Record types emitted by D1 and D4.\"\nD-51 R0 V2 L\"EnumResultRecord\" A\"Record types emitted by D1 and D5.\"\nD-51 R0 V3 L\"ArgumentKind\" A\"Semantic command argument kinds.\"\nD-51 R0 V4 L\"EnumDomainKind\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R0 V5 L\"ggg.failure\" A\"Failure codes carried by the universal F argument.\"\nD-51 R0 V6 L\"MessageKind\" A\"Whether a described message is executable or emitted output.\"\nD-51 R0 V7 L\"BasicsResultRecord\" A\"Record types emitted by D1 and D2.\"\nD-51 R0 V8 L\"GrammarRuleKind\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R0 V9 L\"GrammarExampleKind\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R0 V17 L\"ControlResultRecord\" A\"Record types emitted by D1 and D6.\"\nD-50 R1 L\"CommandResultRecord\" S4 T\"enum\" A\"Record types emitted by D1 and D4.\"\nD-51 R1 V-40 L\"command\" A\"D1/D4 command or record schema.\"\nD-51 R1 V-41 L\"argument\" A\"D1/D4 argument schema.\"\nD-51 R1 V-42 L\"return\" A\"D1/D4 command-to-command return relation.\"\nD-51 R1 V-45 L\"example\" A\"D1/D4 command-relative source example.\"\nD-50 R2 L\"EnumResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D5.\"\nD-51 R2 V-50 L\"group\" A\"D1/D5 enum group.\"\nD-51 R2 V-51 L\"entry\" A\"D1/D5 enum entry.\"\nD-50 R3 L\"ArgumentKind\" S6 T\"enum\" A\"Semantic command argument kinds.\"\nD-51 R3 V0 L\"data\"\nD-51 R3 V1 L\"number\"\nD-51 R3 V2 L\"string\"\nD-51 R3 V3 L\"boolean\"\nD-51 R3 V4 L\"enum\"\nD-51 R3 V5 L\"reference\"\nD-50 R4 L\"EnumDomainKind\" S2 T\"enum\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R4 V0 L\"enum\"\nD-51 R4 V1 L\"reference\"\nD-50 R5 L\"ggg.failure\" S13 T\"enum\" A\"Failure codes carried by the universal F argument.\"\nD-51 R5 V1 L\"CommandNotFound\"\nD-51 R5 V2 L\"QueueOverflow\"\nD-51 R5 V3 L\"LoopOverflow\"\nD-51 R5 V4 L\"StackError\"\nD-51 R5 V5 L\"BufferNotFound\"\nD-51 R5 V6 L\"ProcedureNotFound\"\nD-51 R5 V7 L\"BadOperator\"\nD-51 R5 V8 L\"BlitFailed\"\nD-51 R5 V9 L\"LimitExceeded\"\nD-51 R5 V10 L\"LabelNotFound\"\nD-51 R5 V11 L\"CommandFailed\"\nD-51 R5 V12 L\"StreamNotFound\"\nD-51 R5 V13 L\"StreamOverflow\"\nD-50 R6 L\"MessageKind\" S2 T\"enum\" A\"Whether a described message is executable or emitted output.\"\nD-51 R6 V0 L\"command\" A\"Executable request command.\"\nD-51 R6 V1 L\"result\" A\"Non-executable result record emitted by a command.\"\nD-50 R7 L\"BasicsResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D2.\"\nD-51 R7 V-20 L\"rule\" A\"D1/D2 core grammar rule.\"\nD-51 R7 V-21 L\"example\" A\"D1/D2 valid or invalid source example.\"\nD-50 R8 L\"GrammarRuleKind\" S4 T\"enum\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R8 V0 L\"delimiter\"\nD-51 R8 V1 L\"form\"\nD-51 R8 V2 L\"constraint\"\nD-51 R8 V3 L\"control\"\nD-50 R9 L\"GrammarExampleKind\" S2 T\"enum\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R9 V0 L\"valid\"\nD-51 R9 V1 L\"invalid\"\nD-50 R17 L\"ControlResultRecord\" S1 T\"enum\" A\"Record types emitted by D1 and D6.\"\nD-51 R17 V-60 L\"description\" A\"D1/D6 self-contained JSON control description.\"\nOK"
   },
   {
     "name": "d2_language_basics",
@@ -6082,6 +6084,8 @@
       9,
       10,
       11,
+      12,
+      13,
       0,
       1,
       -20,
@@ -6096,7 +6100,7 @@
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "D-50 R0 L\"EnumGroup\" S11 T\"reference\" A\"Enum groups available on this machine.\"\nD-51 R0 V0 L\"EnumGroup\" A\"Enum groups available on this machine.\"\nD-51 R0 V1 L\"CommandResultRecord\" A\"Record types emitted by D1 and D4.\"\nD-51 R0 V2 L\"EnumResultRecord\" A\"Record types emitted by D1 and D5.\"\nD-51 R0 V3 L\"ArgumentKind\" A\"Semantic command argument kinds.\"\nD-51 R0 V4 L\"EnumDomainKind\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R0 V5 L\"ggg.failure\" A\"Failure codes carried by the universal F argument.\"\nD-51 R0 V6 L\"MessageKind\" A\"Whether a described message is executable or emitted output.\"\nD-51 R0 V7 L\"BasicsResultRecord\" A\"Record types emitted by D1 and D2.\"\nD-51 R0 V8 L\"GrammarRuleKind\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R0 V9 L\"GrammarExampleKind\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R0 V17 L\"ControlResultRecord\" A\"Record types emitted by D1 and D6.\"\nD-50 R1 L\"CommandResultRecord\" S4 T\"enum\" A\"Record types emitted by D1 and D4.\"\nD-51 R1 V-40 L\"command\" A\"D1/D4 command or record schema.\"\nD-51 R1 V-41 L\"argument\" A\"D1/D4 argument schema.\"\nD-51 R1 V-42 L\"return\" A\"D1/D4 command-to-command return relation.\"\nD-51 R1 V-45 L\"example\" A\"D1/D4 command-relative source example.\"\nD-50 R2 L\"EnumResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D5.\"\nD-51 R2 V-50 L\"group\" A\"D1/D5 enum group.\"\nD-51 R2 V-51 L\"entry\" A\"D1/D5 enum entry.\"\nD-50 R3 L\"ArgumentKind\" S6 T\"enum\" A\"Semantic command argument kinds.\"\nD-51 R3 V0 L\"data\"\nD-51 R3 V1 L\"number\"\nD-51 R3 V2 L\"string\"\nD-51 R3 V3 L\"boolean\"\nD-51 R3 V4 L\"enum\"\nD-51 R3 V5 L\"reference\"\nD-50 R4 L\"EnumDomainKind\" S2 T\"enum\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R4 V0 L\"enum\"\nD-51 R4 V1 L\"reference\"\nD-50 R5 L\"ggg.failure\" S11 T\"enum\" A\"Failure codes carried by the universal F argument.\"\nD-51 R5 V1 L\"CommandNotFound\"\nD-51 R5 V2 L\"QueueOverflow\"\nD-51 R5 V3 L\"LoopOverflow\"\nD-51 R5 V4 L\"StackError\"\nD-51 R5 V5 L\"BufferNotFound\"\nD-51 R5 V6 L\"ProcedureNotFound\"\nD-51 R5 V7 L\"BadOperator\"\nD-51 R5 V8 L\"BlitFailed\"\nD-51 R5 V9 L\"LimitExceeded\"\nD-51 R5 V10 L\"LabelNotFound\"\nD-51 R5 V11 L\"CommandFailed\"\nD-50 R6 L\"MessageKind\" S2 T\"enum\" A\"Whether a described message is executable or emitted output.\"\nD-51 R6 V0 L\"command\" A\"Executable request command.\"\nD-51 R6 V1 L\"result\" A\"Non-executable result record emitted by a command.\"\nD-50 R7 L\"BasicsResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D2.\"\nD-51 R7 V-20 L\"rule\" A\"D1/D2 core grammar rule.\"\nD-51 R7 V-21 L\"example\" A\"D1/D2 valid or invalid source example.\"\nD-50 R8 L\"GrammarRuleKind\" S4 T\"enum\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R8 V0 L\"delimiter\"\nD-51 R8 V1 L\"form\"\nD-51 R8 V2 L\"constraint\"\nD-51 R8 V3 L\"control\"\nD-50 R9 L\"GrammarExampleKind\" S2 T\"enum\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R9 V0 L\"valid\"\nD-51 R9 V1 L\"invalid\"\nD-50 R17 L\"ControlResultRecord\" S1 T\"enum\" A\"Record types emitted by D1 and D6.\"\nD-51 R17 V-60 L\"description\" A\"D1/D6 self-contained JSON control description.\"\nOK"
+    "expected": "D-50 R0 L\"EnumGroup\" S11 T\"reference\" A\"Enum groups available on this machine.\"\nD-51 R0 V0 L\"EnumGroup\" A\"Enum groups available on this machine.\"\nD-51 R0 V1 L\"CommandResultRecord\" A\"Record types emitted by D1 and D4.\"\nD-51 R0 V2 L\"EnumResultRecord\" A\"Record types emitted by D1 and D5.\"\nD-51 R0 V3 L\"ArgumentKind\" A\"Semantic command argument kinds.\"\nD-51 R0 V4 L\"EnumDomainKind\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R0 V5 L\"ggg.failure\" A\"Failure codes carried by the universal F argument.\"\nD-51 R0 V6 L\"MessageKind\" A\"Whether a described message is executable or emitted output.\"\nD-51 R0 V7 L\"BasicsResultRecord\" A\"Record types emitted by D1 and D2.\"\nD-51 R0 V8 L\"GrammarRuleKind\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R0 V9 L\"GrammarExampleKind\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R0 V17 L\"ControlResultRecord\" A\"Record types emitted by D1 and D6.\"\nD-50 R1 L\"CommandResultRecord\" S4 T\"enum\" A\"Record types emitted by D1 and D4.\"\nD-51 R1 V-40 L\"command\" A\"D1/D4 command or record schema.\"\nD-51 R1 V-41 L\"argument\" A\"D1/D4 argument schema.\"\nD-51 R1 V-42 L\"return\" A\"D1/D4 command-to-command return relation.\"\nD-51 R1 V-45 L\"example\" A\"D1/D4 command-relative source example.\"\nD-50 R2 L\"EnumResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D5.\"\nD-51 R2 V-50 L\"group\" A\"D1/D5 enum group.\"\nD-51 R2 V-51 L\"entry\" A\"D1/D5 enum entry.\"\nD-50 R3 L\"ArgumentKind\" S6 T\"enum\" A\"Semantic command argument kinds.\"\nD-51 R3 V0 L\"data\"\nD-51 R3 V1 L\"number\"\nD-51 R3 V2 L\"string\"\nD-51 R3 V3 L\"boolean\"\nD-51 R3 V4 L\"enum\"\nD-51 R3 V5 L\"reference\"\nD-50 R4 L\"EnumDomainKind\" S2 T\"enum\" A\"Whether a named domain is a fixed enum or a live reference table.\"\nD-51 R4 V0 L\"enum\"\nD-51 R4 V1 L\"reference\"\nD-50 R5 L\"ggg.failure\" S13 T\"enum\" A\"Failure codes carried by the universal F argument.\"\nD-51 R5 V1 L\"CommandNotFound\"\nD-51 R5 V2 L\"QueueOverflow\"\nD-51 R5 V3 L\"LoopOverflow\"\nD-51 R5 V4 L\"StackError\"\nD-51 R5 V5 L\"BufferNotFound\"\nD-51 R5 V6 L\"ProcedureNotFound\"\nD-51 R5 V7 L\"BadOperator\"\nD-51 R5 V8 L\"BlitFailed\"\nD-51 R5 V9 L\"LimitExceeded\"\nD-51 R5 V10 L\"LabelNotFound\"\nD-51 R5 V11 L\"CommandFailed\"\nD-51 R5 V12 L\"StreamNotFound\"\nD-51 R5 V13 L\"StreamOverflow\"\nD-50 R6 L\"MessageKind\" S2 T\"enum\" A\"Whether a described message is executable or emitted output.\"\nD-51 R6 V0 L\"command\" A\"Executable request command.\"\nD-51 R6 V1 L\"result\" A\"Non-executable result record emitted by a command.\"\nD-50 R7 L\"BasicsResultRecord\" S2 T\"enum\" A\"Record types emitted by D1 and D2.\"\nD-51 R7 V-20 L\"rule\" A\"D1/D2 core grammar rule.\"\nD-51 R7 V-21 L\"example\" A\"D1/D2 valid or invalid source example.\"\nD-50 R8 L\"GrammarRuleKind\" S4 T\"enum\" A\"Kinds of core grammar rules emitted by D2.\"\nD-51 R8 V0 L\"delimiter\"\nD-51 R8 V1 L\"form\"\nD-51 R8 V2 L\"constraint\"\nD-51 R8 V3 L\"control\"\nD-50 R9 L\"GrammarExampleKind\" S2 T\"enum\" A\"Whether a D2 source example is valid or invalid.\"\nD-51 R9 V0 L\"valid\"\nD-51 R9 V1 L\"invalid\"\nD-50 R17 L\"ControlResultRecord\" S1 T\"enum\" A\"Record types emitted by D1 and D6.\"\nD-51 R17 V-60 L\"description\" A\"D1/D6 self-contained JSON control description.\"\nOK"
   },
   {
     "name": "d6_control_catalog",
@@ -7989,6 +7993,1087 @@
     "exact": false,
     "requiresFloat": true,
     "expected": "OK\nV3,3,4,5\nOK"
+  },
+  {
+    "name": "stream_push_read",
+    "description": "S20 appends values; S10 emits them as a replayable S20 R0 V1,2,3 without consuming.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_push_string",
+    "description": "A string in V pushes its characters' code points, as P10 prints them.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V\"hé\",33\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      104,
+      233,
+      33
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V104,233,33\nOK"
+  },
+  {
+    "name": "stream_list",
+    "description": "S1 lists each stream as a comment line: key, available/capacity, and ended.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2 G1\nS30 S4\nS1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS-1; List streams\n; 0|\"s\": 2/8 ended\n; 1: 0/4\nOK"
+  },
+  {
+    "name": "stream_read_does_not_consume",
+    "description": "Reading twice gives the same values twice: only S15 removes values.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS10 R\"s\"\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V1,2,3\nOK\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_push_appends",
+    "description": "Pushes append in order; the stream joins chunks of any size.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2\nS20 R\"s\" V3\nS20 R\"s\" V4,5,6\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V1,2,3,4,5,6\nOK"
+  },
+  {
+    "name": "stream_read_offset_size",
+    "description": "S10 P is an offset from the head and S a count, as for G10.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3,4,5\nS10 R\"s\" P1 S2",
+    "status": "OK",
+    "values": [
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V2,3\nOK"
+  },
+  {
+    "name": "stream_read_encoding",
+    "description": "S10 E picks the output encoding, as G10 E does: E\"0G\" emits S20 R0 V0G010fc8.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "encoding"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,15,200\nS10 R\"s\" E\"0G\"",
+    "status": "OK",
+    "values": [
+      1,
+      15,
+      200
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V0G010fc8\nOK"
+  },
+  {
+    "name": "stream_push_encoded",
+    "description": "S20 V is decoded by the line parser, so V0G0102 pushes the same values as V1,2.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "encoding"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V0G0102\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V1,2\nOK"
+  },
+  {
+    "name": "stream_read_empty",
+    "description": "S10 on an empty stream emits no S20 line.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS10 R\"s\"",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK"
+  },
+  {
+    "name": "stream_drain",
+    "description": "S15 S<n> removes n values from the head.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3,4,5\nS15 R\"s\" S2\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS20 R0 V3,4,5\nOK"
+  },
+  {
+    "name": "stream_drain_all",
+    "description": "S15 with no S empties the stream.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS15 R\"s\"\nS10 R\"s\"",
+    "status": "OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK"
+  },
+  {
+    "name": "stream_drain_clamps",
+    "description": "Draining more than the stream holds empties it; it is not an error.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS15 R\"s\" S99\nS20 R\"s\" V4\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V4\nOK"
+  },
+  {
+    "name": "stream_by_index",
+    "description": "R selects a stream by index or name; streams count from 0 in their own class.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "reference"
+    ],
+    "program": "S30 L\"a\" S4\nS30 L\"b\" S4\nS20 R1 V7\nS10 R\"b\"",
+    "status": "OK",
+    "values": [
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS20 R1 V7\nOK"
+  },
+  {
+    "name": "stream_names_separate_from_buffers",
+    "description": "A stream and a buffer may share a name: each register class has its own names.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "reference"
+    ],
+    "program": "G30 L\"x\" S1\nS30 L\"x\" S4\nG20 R\"x\" V9\nS20 R\"x\" V7\nG10 R\"x\"\nS10 R\"x\"",
+    "status": "OK",
+    "values": [
+      9,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V9\nOK\nS20 R0 V7\nOK"
+  },
+  {
+    "name": "stream_reopen_clears",
+    "description": "S30 on an existing stream empties it rather than making a second one.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S4\nS20 R\"s\" V1,2\nS30 L\"s\"\nS20 R\"s\" V3\nS10 R\"s\"\nS10 R1",
+    "status": "OK,OK,OK,OK,OK,OZ",
+    "values": [
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V3\nOK\nOK F12"
+  },
+  {
+    "name": "stream_peek_full",
+    "description": "S25 copies the head into the window; the status reads ready 1, copied 3, ended 0.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S3\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3,4\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"w\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      1,
+      3,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V1,2,3\nOK\nG20 R15 P0 V1,3,0\nOK"
+  },
+  {
+    "name": "stream_peek_partial",
+    "description": "With fewer values than the window holds, S25 copies what there is and reports ready 0.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S3\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"w\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      0,
+      0,
+      2,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V1,2,0\nOK\nG20 R15 P0 V0,2,0\nOK"
+  },
+  {
+    "name": "stream_peek_keeps_stale_cells",
+    "description": "Window cells past the copied count keep their old values.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S3\nG20 R\"w\" V7,8,9\nS30 L\"s\" S8\nS20 R\"s\" V1\nS25 R\"s\" W\"w\"\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      8,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V1,8,9\nOK"
+  },
+  {
+    "name": "stream_peek_offset",
+    "description": "S25 P starts the copy P values after the head.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S3\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3,4,5\nS25 R\"s\" W\"w\" H\"ok\" P2\nG10 R\"w\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      3,
+      4,
+      5,
+      1,
+      3,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V3,4,5\nOK\nG20 R15 P0 V1,3,0\nOK"
+  },
+  {
+    "name": "stream_peek_does_not_consume",
+    "description": "Peeking leaves the stream as it was.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S2\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS25 R\"s\" W\"w\"\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_peek_small_status",
+    "description": "S25 writes only as many status cells as the status buffer has: one cell holds just ready.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S2\nG30 L\"ok\" S1\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R15 P0 V1\nOK"
+  },
+  {
+    "name": "stream_peek_ended",
+    "description": "Status cell 2 reports that the stream has ended (S20 G1).",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek"
+    ],
+    "program": "G30 L\"w\" S3\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2 G1\nS25 R\"s\" W\"w\" H\"ok\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      0,
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R15 P0 V0,2,1\nOK"
+  },
+  {
+    "name": "stream_describe",
+    "description": "S8 writes available, capacity, ended and rate into the buffer; S30 J sets the rate.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS20 R\"s\" V1,2 G1\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      2,
+      4,
+      1,
+      8000
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V2,4,1,8000\nOK"
+  },
+  {
+    "name": "stream_describe_unset_rate",
+    "description": "A stream with no J reports rate 0.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      0,
+      4,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V0,4,0,0\nOK"
+  },
+  {
+    "name": "stream_describe_small_buffer",
+    "description": "S8 writes only as many cells as the buffer has: two cells hold available and capacity.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S2\nS30 L\"s\" S4 J100\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V3,4\nOK"
+  },
+  {
+    "name": "stream_describe_does_not_consume",
+    "description": "Describing leaves the stream as it was.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4\nS20 R\"s\" V1,2,3\nS8 R\"s\" W\"d\"\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_describe_rate_survives_reset",
+    "description": "A reset keeps the rate unless S30 gives a new J; a new J replaces it.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe"
+    ],
+    "program": "G30 L\"d\" S4\nS30 L\"s\" S4 J8000\nS30 L\"s\"\nS8 R\"s\" W\"d\"\nG10 R\"d\"\nS30 L\"s\" J16000\nS8 R\"s\" W\"d\"\nG10 R\"d\"",
+    "status": "OK",
+    "values": [
+      0,
+      4,
+      0,
+      8000,
+      0,
+      4,
+      0,
+      16000
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V0,4,0,8000\nOK\nOK\nOK\nG20 R14 P0 V0,4,0,16000\nOK"
+  },
+  {
+    "name": "stream_rechunk_rows",
+    "description": "Pushes of 3 and then 5 values come out as rows of 4; the T21 loop takes every row waiting.",
+    "needs": [
+      "ggggx",
+      "gggpx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "pattern"
+    ],
+    "program": "G30 L\"row\" S4\nG30 L\"ok\" S3\nS30 L\"s\" S16\nT10 L\"drain\"\n  T20 L\"top\"\n  S25 R\"s\" W\"row\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$row\n    S15 R\"s\" S4\n  T0\n  T21 R\"top\" A$ok[0]\nT0\nS20 R\"s\" V1,2,3\nT11 R\"drain\"\nS20 R\"s\" V4,5,6,7,8\nT11 R\"drain\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK\nV1,2,3,4\nOK\nOK\nOK\nV5,6,7,8\nOK\nOK\nOK"
+  },
+  {
+    "name": "stream_sliding_window",
+    "description": "Peek three rows of two, drain one row: each window overlaps the last by two rows, as a 3-tap G41 over streamed rows would need.",
+    "needs": [
+      "ggggx",
+      "gggpx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "pattern"
+    ],
+    "program": "G30 L\"w\" S2,3\nG30 L\"ok\" S3\nS30 L\"s\" S16\nT10 L\"slide\"\n  T20 L\"top\"\n  S25 R\"s\" W\"w\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$w\n    S15 R\"s\" S2\n  T0\n  T21 R\"top\" A$ok[0]\nT0\nS20 R\"s\" V1,2,3,4,5,6,7,8\nT11 R\"slide\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nV1,2,3,4,5,6\nOK\nOK\nOK\nV3,4,5,6,7,8\nOK\nOK\nOK"
+  },
+  {
+    "name": "stream_flush_partial",
+    "description": "After the last full frame of an ended stream, the copied count reads out the partial tail.",
+    "needs": [
+      "ggggx",
+      "gggpx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "pattern"
+    ],
+    "program": "G30 L\"w\" S2\nG30 L\"ok\" S3\nS30 L\"s\" S8\nS20 R\"s\" V1,2,3,4,5 G1\nT10 L\"drain\"\n  T20 L\"top\"\n  S25 R\"s\" W\"w\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$w\n    S15 R\"s\" S2\n  T0\n  T21 R\"top\" A$ok[0]\n  T9 A$ok[2]\n    T9 A$ok[1]\n      P10 V$w[0>$ok[1]]\n      S15 R\"s\"\n    T0\n  T0\nT0\nT11 R\"drain\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nV1,2\nOK\nOK\nOK\nV3,4\nOK\nOK\nOK\nV5\nOK\nOK"
+  },
+  {
+    "name": "stream_polled",
+    "description": "A procedure exported with T12 drains on every host poll; values pushed between polls wait their turn.",
+    "needs": [
+      "ggggx",
+      "gggpx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "pattern",
+      "async"
+    ],
+    "program": "G30 L\"w\" S2\nG30 L\"ok\" S3\nS30 L\"s\" S8\nT10 L\"drain\"\n  S25 R\"s\" W\"w\" H\"ok\"\n  T9 A$ok[0]\n    P10 V$w\n    S15 R\"s\" S2\n  T0\nT0\nS20 R\"s\" V1,2,3,4\nT12 R\"drain\" S0 G2",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nV1,2\nOK\nOK\nOK\nV3,4\nOK\nOK"
+  },
+  {
+    "name": "stream_not_found",
+    "description": "R that names no stream fails with StreamNotFound (F12).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S20 R\"nope\" V1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F12"
+  },
+  {
+    "name": "stream_capacity_limit",
+    "description": "A capacity above limits.maxStream fails with LimitExceeded (F9).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S100000",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; stream too large"
+  },
+  {
+    "name": "stream_overflow_atomic",
+    "description": "A push that does not fit appends nothing and fails with StreamOverflow (F13).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S4\nS20 R\"s\" V1,2,3\nS20 R\"s\" V4,5\nS10 R\"s\"",
+    "status": "OK,OK,OZ,OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK F13\nS20 R0 V1,2,3\nOK"
+  },
+  {
+    "name": "stream_push_after_end",
+    "description": "An ended stream takes no more values: the push fails with StreamOverflow (F13).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S4\nS20 R\"s\" V1 G1\nS20 R\"s\" V2\nS10 R\"s\"",
+    "status": "OK,OK,OZ,OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK F13\nS20 R0 V1\nOK"
+  },
+  {
+    "name": "stream_peek_missing_window",
+    "description": "S25 with a window that names no buffer fails with BufferNotFound (F5).",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S4\nS25 R\"s\" W\"nope\"",
+    "status": "OK,OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F5"
+  },
+  {
+    "name": "stream_describe_missing_stream",
+    "description": "S8 with an R that names no stream fails with StreamNotFound (F12).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe",
+      "failure"
+    ],
+    "program": "S8 R\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F12"
+  },
+  {
+    "name": "stream_describe_missing_buffer",
+    "description": "S8 with a W that names no buffer fails with BufferNotFound (F5).",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "describe",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S4\nS8 R\"s\" W\"nope\"",
+    "status": "OK,OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F5"
+  },
+  {
+    "name": "stream_source_raw_bytes",
+    "description": "With E\"0G\" each source byte is one value, as written: bytes 01 0f c8 arrive as 1, 15, 200.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"in\" M\"input\" E\"0G\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1",
+    "status": "OK",
+    "values": [
+      1,
+      15,
+      200
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V1,15,200\nOK"
+  },
+  {
+    "name": "stream_source_raw_nibbles",
+    "description": "With E\"0I\" each byte gives two values, high nibble first: byte 5a arrives as 5, 10.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"in\" M\"input\" E\"0I\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1",
+    "status": "OK",
+    "values": [
+      5,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V5,10\nOK"
+  },
+  {
+    "name": "stream_source_normalized",
+    "description": "E\"0H\" divides each byte by 255 and E\"0J\" each nibble by 15: bytes 80 ff give 128/255 and 1; byte 8f gives 8/15 and 1.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"h\" M\"wide\" E\"0H\" S16\nS30 L\"j\" M\"narrow\" E\"0J\" S16\nT10 L\"show\"\n  S10 R\"h\"\n  S10 R\"j\"\nT0\nT12 R\"show\" S0 G1",
+    "status": "OK",
+    "values": [
+      0.5019608,
+      1,
+      0.5333333,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V0.5019607843137255,1\nOK\nS20 R1 V0.5333333333333333,1\nOK"
+  },
+  {
+    "name": "stream_source_decimal_split",
+    "description": "Decimal text keeps a number cut off at the end of a push for the next one: \"0.5,1\" then \"2,3\" arrive as 0.5, then 12 and 3.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"in\" M\"input\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G2",
+    "status": "OK",
+    "values": [
+      0.5,
+      0.5,
+      12,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V0.5\nOK\nS20 R0 V0.5,12,3\nOK"
+  },
+  {
+    "name": "stream_source_end",
+    "description": "When the host ends a decimal source, a number still waiting for a delimiter is read and the stream is marked ended.",
+    "needs": [
+      "ggggx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "G30 L\"w\" S4\nG30 L\"ok\" S3\nS30 L\"in\" M\"input\" S16\nT10 L\"show\"\n  S10 R\"in\"\n  S25 R\"in\" W\"w\" H\"ok\"\n  G10 R\"ok\"\nT0\nT12 R\"show\" S0 G1",
+    "status": "OK",
+    "values": [
+      7,
+      8,
+      0,
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS20 R0 V7,8\nOK\nOK\nG20 R15 P0 V0,2,1\nOK"
+  },
+  {
+    "name": "stream_source_all_or_nothing",
+    "description": "A host push that does not fit is refused whole, like S20: three bytes into room for two take nothing, and two bytes later go in.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"in\" M\"input\" E\"0G\" S2\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G2",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V1,2\nOK"
+  },
+  {
+    "name": "stream_bind_unknown",
+    "description": "S30 M naming a source or sink the host does not offer fails with StreamNotFound (F12).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host",
+      "failure"
+    ],
+    "program": "S30 L\"s\" M\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F12; no such host binding"
+  },
+  {
+    "name": "stream_reopen_resize",
+    "description": "S30 with a new capacity on an existing stream reallocates it, keeping its storage type.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S2 T255\nS30 L\"s\" S4\nS20 R\"s\" V1,2,3,300\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      255
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS20 R0 V0G010203ff\nOK"
+  },
+  {
+    "name": "stream_long_number_name",
+    "description": "A name of more digits than any index names no stream: StreamNotFound (F12), and the next line runs.",
+    "needs": [
+      "gggpx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "reference",
+      "failure"
+    ],
+    "program": "S10 R\"99999999999999999999\"\nP10 V1",
+    "status": "OZ,OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F12\nV1\nOK"
+  },
+  {
+    "name": "stream_infinite_count",
+    "description": "S∞ means every value: S10 reads them all and S15 empties the stream. S∅ counts as 0.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream"
+    ],
+    "program": "S30 L\"s\" S8\nS20 R\"s\" V1,2,3\nS15 R\"s\" S∅\nS10 R\"s\" S∞\nS15 R\"s\" S∞\nS10 R\"s\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nS20 R0 V1,2,3\nOK\nOK\nOK"
+  },
+  {
+    "name": "stream_unknown_storage",
+    "description": "S30 with a T that names no storage fails with LimitExceeded (F9), as for G30.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" T\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; unknown storage"
+  },
+  {
+    "name": "stream_source_number_forms",
+    "description": "Host text takes the language's own numbers, each whole: 1. is 1 and -K is -1, while 1:3 and 2x are not one number and are skipped.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host"
+    ],
+    "program": "S30 L\"in\" M\"input\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1",
+    "status": "OK",
+    "values": [
+      1,
+      -1,
+      31
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V1,-1,31\nOK"
+  },
+  {
+    "name": "stream_no_capacity",
+    "description": "S0 opens a stream that holds nothing: any push fails with StreamOverflow (F13).",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "failure"
+    ],
+    "program": "S30 L\"s\" S0\nS20 R\"s\" V1\nS10 R\"s\"",
+    "status": "OK,OZ,OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F13\nOK"
   },
   {
     "name": "unicode_snowman",

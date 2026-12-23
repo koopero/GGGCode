@@ -3,6 +3,7 @@ import { basename, dirname, resolve } from "path"
 import Format from "../ts/ggg/Format"
 import Machine from "../ts/ggg/Machine"
 import { commandsFor } from "../ts/cxx/conformance"
+import { offerStream, streamPush, streamEnd, streamPull, StreamEvents } from "../ts/gggsx/StreamHost"
 
 const root = resolve( __dirname, ".." )
 const handWritten = [
@@ -143,21 +144,51 @@ describe( "documentation", () => {
   } )
 
   test( "published GGG example files execute without a failure response", async () => {
-    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx" ] )
+    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx" ] )
     const examples = readdirSync( resolve( root, "example" ) )
       .filter( name => /\.gggx?$/.test( name ) )
 
     expect( examples.length ).toBeGreaterThanOrEqual( 3 )
     for ( const name of examples ) {
       const machine = new Machine( { commands } )
+      // Stream examples bind the CLI's --pipe names; offer them so the
+      // binding succeeds. Examples that never bind are unaffected.
+      offerStream( machine, "stdin", "source" )
+      offerStream( machine, "stdout", "sink" )
       const source = readFileSync( resolve( root, "example", name ), "utf8" )
-      const output = await machine.run( source )
-      const wire = output.map( token => Format( token ) ).join( "" )
+      let wire = ""
+      const onOutput = ( line: any ) => { wire += Format( line ) }
+      machine.on( "output", onOutput )
+      // Drain the sink as the CLI does, on every push, so a small sink never
+      // overflows while a program synthesizes a burst into it (F13).
+      const chunks:Uint8Array[] = []
+      const onSink = () => {
+        const bytes = streamPull( machine, "stdout" )
+        if ( bytes.length ) chunks.push( bytes )
+      }
+      machine.on( StreamEvents.Sink, onSink )
+      await machine.run( source )
+      // Feed an example that streams like the CLI does: a few bytes through
+      // the source, ended, then a host clock so T12 exports run. speak.ggg's
+      // documented phrase is "a i u . o e" -- every byte a phoneme code.
+      const streams = /M"stdin"/.test( source )
+      if ( streams ) {
+        streamPush( machine, "stdin", Buffer.from( "a i u . o e" ) )
+        streamEnd( machine, "stdin" )
+      }
+      for ( let now = 0; now < 14; now++ ) await machine.poll( now )
+      machine.off( "output", onOutput )
+      machine.off( StreamEvents.Sink, onSink )
       expect( {
         name,
         wire,
         failed: /^O\S*\s+F-?\d+/m.test( wire ),
       } ).toMatchObject( { failed: false } )
+      // A program that binds the pipe must have synthesized something.
+      if ( streams ) {
+        const audio = Buffer.concat( chunks )
+        expect( { name, silent: audio.length === 0 } ).toEqual( { name: name, silent: false } )
+      }
     }
   }, 60_000 )
 

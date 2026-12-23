@@ -76,6 +76,7 @@ All gates are numeric preprocessor definitions and default to enabled:
 | `GGGGX_ENABLE` | C++ matrix read, write, blit, sampling, storage, and operator support. |
 | `GGGTX_ENABLE` | Blocks, bounded iteration, procedures, async export, and their machine state. |
 | `GGGDX_ENABLE` | D commands, message metadata, enum descriptors, and machine enum-domain state. |
+| `GGGSX_ENABLE` | S stream commands, stream registers, and host stream binding. Defaults to `GGGGX_ENABLE`, and requires it. |
 | `GGGGX_TRIG_ENABLE` | Circular trigonometric operator semantics. Requires `GGGGX_ENABLE`. |
 | `GGGGX_CORDIC_ENABLE` | Fixed-point CORDIC implementation. Requires `GGGGX_TRIG_ENABLE`. |
 
@@ -97,10 +98,11 @@ The gates remove storage as well as dispatch:
   generated enum descriptors, machine enum-domain state, and all D handlers.
 - `GGGTX_ENABLE=0` removes procedure registers, capture frames, the pending
   work queue, and the async schedule.
+- `GGGSX_ENABLE=0` removes stream registers and host stream bindings.
 - Disabled graphics/trig features are also absent from a D5 response when
   documentation remains enabled.
 
-The six supported feature combinations are compile-tested by
+The seven supported feature combinations are compile-tested by
 `npm run test:cxx-config`.
 
 ## Host matrices

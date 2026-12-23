@@ -1,6 +1,6 @@
 # Where the safety work stands
 
-Notes for whoever picks up the `safety` branch next. Last updated 2026-12-22.
+Notes for whoever picks up this work next. Last updated 2026-12-23.
 
 The goal: a host stays in control of the language. Memory and work are limited,
 and no input may put a machine into a state that `reset()` can't undo. Both
@@ -28,6 +28,12 @@ to run the fuzzers is in the [README](README.md).
   and only the first can be reached by name.
 - **The fixed build has no NaN**: 0/0 is ∞ there. Modulo by 0 also differs, and
   the functions it doesn't support fail with `F7`.
+
+## Open
+
+- **The fixed build picks other cells for some `G40` maps** with a nearest filter:
+  `G40 R2 W"bd" T1 M$1*F1` after the usual prologue. Double and float agree with each
+  other. With `F0` (linear) all three agree, but for precision. Not looked into yet.
 
 ## What the fuzzers don't look at
 

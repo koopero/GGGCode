@@ -39,7 +39,9 @@ namespace ggg { typedef enum {
   NextAxis = '|',
   At = '@',
   Target = 'W',
-  Transform = 'M'
+  Transform = 'M',
+  Status = 'H',
+  Rate = 'J'
 } GGG; };
 
 namespace ggg { typedef enum {
@@ -66,7 +68,9 @@ namespace ggg { enum class GGGFail : int {
   BlitFailed = 8,
   LimitExceeded = 9,
   LabelNotFound = 10,
-  CommandFailed = 11
+  CommandFailed = 11,
+  StreamNotFound = 12,
+  StreamOverflow = 13
 }; };
 
 // Strings

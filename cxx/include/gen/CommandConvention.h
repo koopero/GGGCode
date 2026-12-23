@@ -3,12 +3,13 @@
 namespace ggg {
   enum class CommandConvention : int {
     List = 1,
+    Describe = 8,
     Init = 30,
     Write = 20,
     Read = 10,
     ReadResponse = -10,
     ListResponse = -1,
-    Output = 15,
+    Drain = 15,
     Watch = 25,
     Blit = 40,
     Convolve = 41,

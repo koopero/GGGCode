@@ -1,6 +1,6 @@
 import { readFileSync } from "fs"
 import { resolve } from "path"
-import { loadCases, decodeOutput, valuesMatch } from "../ts/cxx/cases"
+import { loadCases, decodeOutput, valuesMatch, statusMatches } from "../ts/cxx/cases"
 import { golden } from "../ts/cxx/conformance"
 
 //
@@ -34,7 +34,7 @@ describe( "conformance", () => {
 
   for ( const c of cases ) {
     test( `TS reference: ${c.name}`, async () => {
-      const out = await golden( c.program, c.needs, c.polls )
+      const out = await golden( c.program, c.needs, c.polls, c.pushes )
       const { values, statuses } = decodeOutput( out )
 
       // value-tolerance contract (the hand-authored ground truth)
@@ -42,12 +42,10 @@ describe( "conformance", () => {
         throw new Error( `values ${JSON.stringify( values )} != authored ${JSON.stringify( c.values )}` )
       }
 
-      // control status: "" => no response; else every response equals status
-      if ( c.status === "" ) {
-        expect( statuses ).toEqual( [] )
-      } else {
-        expect( statuses.length ).toBeGreaterThan( 0 )
-        expect( statuses.every( s => s === c.status ) ).toBe( true )
+      // control status: "" => no response; a comma list => each response in
+      // order; else every response equals status
+      if ( !statusMatches( c.status, statuses ) ) {
+        throw new Error( `statuses ${JSON.stringify( statuses )} != authored ${JSON.stringify( c.status )}` )
       }
 
       // opt-in byte exactness, where formatting itself is the test

@@ -14,6 +14,9 @@
 #if GGGTX_ENABLE
 #include "./FlowCommands.h"
 #endif
+#if GGGSX_ENABLE
+#include "./StreamCommands.h"
+#endif
 #if GGGDX_ENABLE
 #include "./DocCommands.h"
 #endif
@@ -50,6 +53,16 @@ namespace ggg {
     machine->addCommand( new ProcedureReadT<T>() );
     machine->addCommand( new LabelT<T>() );
     machine->addCommand( new JumpT<T>() );
+    #endif
+
+    #if GGGSX_ENABLE
+    machine->addCommand( new StreamListT<T>() );
+    machine->addCommand( new StreamReadT<T>() );
+    machine->addCommand( new StreamDrainT<T>() );
+    machine->addCommand( new StreamPushT<T>() );
+    machine->addCommand( new StreamPeekT<T>() );
+    machine->addCommand( new StreamDescribeT<T>() );
+    machine->addCommand( new StreamOpenT<T>() );
     #endif
 
     #if GGGDX_ENABLE

@@ -30,11 +30,16 @@ export const PROLOGUE = [
   "G30 L\"k\" S3,3 GK V1",
   "G30 L\"cs\" S2,3 V1:6",
   "G30 L\"u8\" S4 T\"UNorm8\" V0,0.25,0.5,1",
+  "S30 L\"s\" S8",
+  "S30 L\"t\" S16 T\"UNorm8\"",
+  "S20 R\"s\" V1,2,3",
 ]
-// Close any open block, then print every buffer, so a wrong write shows up.
-export const EPILOGUE = [ "T0", "T0", "T0", "G1", ...[ 0, 1, 2, 3, 4, 5, 6, 7, 8 ].map( i => `G10 R${i}` ) ]
+// Close any open block, then print every buffer and stream, so a wrong write
+// shows up.
+export const EPILOGUE = [ "T0", "T0", "T0", "G1", "S1", ...[ 0, 1, 2, 3 ].flatMap( i => [ `S10 R${i}`, `S8 R${i} W"r"`, "G10 R\"r\"" ] ), ...[ 0, 1, 2, 3, 4, 5, 6, 7, 8 ].map( i => `G10 R${i}` ) ]
 
 const NAMES = [ "r", "m", "bs", "bd", "i", "k", "cs", "u8", "new", "it", "p" ]
+const STREAMS = [ "s", "t", "u", "m" ]
 const ODD_NAMES = [ "", "0", "3", "99", "constructor", "__proto__", "toString", "a b", "é", "a\\\"b", "x;y", "99999999999", "1x", "-1" ]
 const NORMAL = [ "0", "1", "2", "3", "4", "5", "-1", "-2", "0.5", "1.5", ".5", "-0.25", "10", "255", "1e1", "2.5e-1", "K", "Z", "N", "-K", "0X1F", "0I5A", "0G0A", "0JF", "0H80", "-0X2", "-0I12", "π", "-τ", "φ", "☃", "+3", "∞", "-∞", "∅" ]
 const HOSTILE = [ "1e9", "-1e9", "1e30", "1e308", "1e999", "2147483647", "2147483648", "-2147483649", "4294967296", "99999999999", "0XFFFFFFFF", "0XFFFFFFF", "0X", "0G", "0G0", "0G0A0", "00", "007", "1.", "1.2.3", "1e", "5e-", "1e-30", "--1", "+-1", "-", ".", "0.1e1.5", "💩", "-é", "NaN", "0b1", "1_0", "1#2", "2.:4", "(3)", "1e:2", "1e+,3", "5\"a\"", "-:2", "1:#3", "]", "$r[1", "$r[0 2]", "$r@@[1]", "0G0A:5", "1..2" ]
@@ -122,6 +127,25 @@ export class Generator {
   operator() { return this.rnd.chance( 0.2 ) ? String( this.rnd.int( -1, 50 ) ) : `"${this.rnd.pick( OPERATORS )}"` }
   options_( list:readonly string[] ) { return this.rnd.times( 1, 3, () => this.rnd.pick( list ) ).join( "," ) }
 
+  // The harnesses offer "in", with text to push before each poll, and "out",
+  // which they read at the end.
+  stream():string[] {
+    const { rnd } = this
+    const reg = () => rnd.chance( 0.3 ) ? this.small() : rnd.chance( 0.03 ) ? this.number() : this.string( rnd.pick( rnd.chance( this.options.hostile * 2 ) ? ODD_NAMES : STREAMS ) )
+    const buffer = () => this.register()
+    const count = () => rnd.chance( 0.15 ) ? this.number() : this.small()
+    const encoding = () => rnd.pick( [ ...ENCODINGS, "4", "8", "23", "24", "\"H\"" ] )
+    switch ( rnd.int( 0, 9 ) ) {
+      case 0: case 1: return [ this.command( "S30", [ [ "R", 0.3, reg ], [ "L", 0.7, () => this.string( rnd.pick( STREAMS ) ) ], [ "S", 0.6, () => rnd.chance( 0.2 ) ? this.number() : rnd.pick( [ "0", "1", "3", "16", "256", "257" ] ) ], [ "T", 0.3, () => rnd.pick( STORAGES ) ], [ "E", 0.3, encoding ], [ "J", 0.2, () => this.number() ], [ "M", 0.4, () => rnd.pick( [ "\"in\"", "\"in\"", "\"out\"", "\"out\"", "\"nope\"" ] ) ] ] ) ]
+      case 2: case 3: case 4: return [ this.command( "S20", [ [ "R", 0.97, reg ], [ "V", 0.95, () => rnd.chance( 0.1 ) ? this.string() : this.list() ], [ "G", 0.1, () => rnd.pick( [ "K", "1", "0" ] ) ] ] ) ]
+      case 5: return [ this.command( "S10", [ [ "R", 0.97, reg ], [ "P", 0.3, count ], [ "S", 0.3, count ], [ "E", 0.4, encoding ] ] ) ]
+      case 6: return [ this.command( "S15", [ [ "R", 0.97, reg ], [ "S", 0.8, count ] ] ) ]
+      case 7: return [ this.command( "S25", [ [ "R", 0.97, reg ], [ "W", 0.97, buffer ], [ "H", 0.5, buffer ], [ "P", 0.3, count ] ] ) ]
+      case 8: return [ this.command( "S8", [ [ "R", 0.97, reg ], [ "W", 0.97, buffer ] ] ) ]
+      default: return [ "S1" ]
+    }
+  }
+
   // `parts` with some left out and, now and then, out of order or doubled.
   command( code:string, parts:[ string, number, () => string ][] ):string {
     const { rnd } = this
@@ -135,6 +159,7 @@ export class Generator {
 
   statement( depth:number ):string[] {
     const { rnd } = this
+    if ( rnd.chance( 0.15 ) ) return this.stream()
     const list = () => this.list()
     const reg = () => this.register()
     const box:[ string, number, () => string ][] = [ [ "P", 0.25, () => this.coordinates() ], [ "S", 0.25, () => this.coordinates() ] ]
