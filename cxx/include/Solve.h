@@ -45,6 +45,9 @@ namespace ggg {
     // OPEN range, which runs to the dimension it resolves against. Distinguishes
     // those from a lone axis value, which parses identically otherwise.
     bool open = false;
+    // NaN once any slot was written as NaN, even one written over since: such an
+    // axis is one NaN, as in TS.
+    Number nan = 0;
   };
   using RangeAxis = RangeAxisT<>;
 
@@ -91,6 +94,7 @@ namespace ggg {
         for ( int f = 0; f < AxisFieldCount; f++ ) source[f] = -1;
       }
       const int from = (int) i;
+      if ( !isBlank && !( numbers[i] == numbers[i] ) ) axis.nan = numbers[i];
 
       if ( isBlank ) {
         // A written-but-blank component: the slot exists so the symbol routing
@@ -150,7 +154,7 @@ namespace ggg {
       if ( trailing == Range ) {
         axis.open = true;
         axis.inclusive = true;
-      } else if ( trailing == Uninclusive ) {
+      } else if ( trailing == Uninclusive || trailing == '<' ) {
         axis.open = true;
         axis.inclusive = false;
       }
@@ -170,14 +174,28 @@ namespace ggg {
   // start/end/step/count derivation (ts/ggg/Solve.ts); the register-less
   // compound path always passes dimension = stride = 1.
   //
-  // solveRangeAxis yields ( start + i*step ) * multiplier, so we fold the
-  // multiplier into the cached first/step values:
-  //   first = start * multiplier,  delta = step * multiplier.
+  // solveRangeAxis yields ( start + i*step ) * multiplier. The multiplier is kept
+  // apart as `scale`: folded into first and delta, an infinite one gives NaN.
+  // `last` is the final value. For a counted range that is the end as written:
+  // (n - 1) * (1 / (n - 1)) is a hair under 1 for some n, and further under in
+  // fixed point, enough to name the cell before.
   template <class T = DefaultTraits>
   inline void resolveAxis( const RangeAxisT<T> &in, typename T::Number dimension, typename T::Number stride,
-                           typename T::Number &first, typename T::Number &delta, long &count ) {
+                           typename T::Number &first, typename T::Number &delta, typename T::Number &last,
+                           typename T::Number &scale, long &count ) {
     using Number = typename T::Number;
     const bool inclusive = in.inclusive;
+
+    // A slot given as NaN makes the axis one NaN, as in TS.
+    const Number given[] = { in.hasStart ? in.start : Number( 0 ), in.hasEnd ? in.end : Number( 0 ), in.hasStep ? in.step : Number( 0 ),
+                             in.hasCount ? in.count : Number( 0 ), in.hasMultiplier ? in.multiplier : Number( 0 ), in.nan };
+    for ( const Number &g : given ) if ( !( g == g ) ) {
+      first = last = g;
+      delta = 0;
+      scale = 1;
+      count = 1;
+      return;
+    }
 
     Number start = in.hasStart ? in.start : 0;              // start = start || 0
 
@@ -193,11 +211,13 @@ namespace ggg {
     Number c = in.count;
     const bool hasCount = in.hasCount;
 
+    bool endsOnEnd = false;
     // Blank OR zero: a written step of 0 is as unusable as an absent one, which
     // is what the reference's falsy !step test meant.
     if ( !hasStep || step == 0 ) {
       if ( hasCount && c != 0 ) {                              // count (truthy)
         step = ( end - start ) / ( c - ( inclusive ? 1 : 0 ) );
+        endsOnEnd = inclusive && c > 1 && c == NumberOps<Number>::floor( c );
       } else {
         step = 1;
       }
@@ -215,9 +235,19 @@ namespace ggg {
       }
     }
 
-    first = start * multiplier;
-    delta = step * multiplier;
-    count = c < 0 ? 0 : (long) c;
+    first = start;
+    delta = step;
+    scale = multiplier;
+    // A fractional count rounds up, as in TS. NaN gives no values, and no count
+    // is let past what a long holds; the machine's limits stop a long one.
+    const long most = 0x3fffffff;
+    if ( !( c > 0 ) ) count = 0;
+    else if ( c >= Number( (int) most ) ) count = most;
+    else {
+      count = toInteger<long>( c );
+      if ( Number( (int) count ) < c ) count++;
+    }
+    last = endsOnEnd ? end : count > 1 ? first + Number( (int) ( count - 1 ) ) * delta : first;
   }
 
   //
@@ -238,11 +268,16 @@ namespace ggg {
   struct CompoundExpansionT {
     using Number = typename T::Number;
 
-    std::vector<Number> first;       // resolved start*mult per axis
-    std::vector<Number> delta;       // resolved step*mult per axis
+    std::vector<Number> first;       // resolved start per axis
+    std::vector<Number> delta;       // resolved step per axis
+    std::vector<Number> last;        // final value per axis
+    std::vector<Number> scale;       // multiplier per axis
     std::vector<long>       count;   // resolved count per axis
     std::vector<long>       idx;     // odometer: current step per axis
     bool done = false;
+    // Steps left to the line being solved (Machine.h), if anyone counts them.
+    // Skipped coordinates count too: they yield nothing but still take time.
+    long *fuel = nullptr;
     // Coordinate mode (dims + strides): first/delta are per-axis COORDINATES,
     // and a combination with any coordinate outside [0, dim) is skipped.
     bool coordinate = false;
@@ -284,6 +319,8 @@ namespace ggg {
       const size_t n = axes.size();
       first.resize( n );
       delta.resize( n );
+      last.resize( n );
+      scale.resize( n );
       count.resize( n );
       idx.assign( n, 0 );
       for ( size_t k = 0; k < n; k++ ) {
@@ -303,7 +340,7 @@ namespace ggg {
           axis.hasEnd = axis.hasStart;
           axis.inclusive = true;
         }
-        resolveAxis<T>( axis, useDim, stride, first[k], delta[k], count[k] );
+        resolveAxis<T>( axis, useDim, stride, first[k], delta[k], last[k], scale[k], count[k] );
         // Product semantics: any empty axis means the whole expansion is empty
         // (mirrors solveAxes looping zero times at that level).
         if ( count[k] == 0 ) done = true;
@@ -313,10 +350,16 @@ namespace ggg {
 
     bool next( Number &out ) {
       while ( !done ) {
+        if ( fuel ) {
+          *fuel -= *fuel < 0 ? 0 : 1 + (long) ( idx.size() / 8 );
+          if ( *fuel < 0 ) { done = true; return false; }
+        }
         Number value = 0;
         bool inside = true;
         for ( size_t k = 0; k < idx.size(); k++ ) {
-          const Number v = first[k] + (Number) idx[k] * delta[k];
+          // Step 0 is the start itself: a count of 1 leaves the step infinite.
+          const Number v = ( !idx[k] ? first[k]
+            : idx[k] == count[k] - 1 ? last[k] : first[k] + (Number) idx[k] * delta[k] ) * scale[k];
           if ( coordinate ) {
             if ( !( v >= 0 ) || !( v < dimOf[k] ) ) inside = false;
             value += v * strideOf[k];

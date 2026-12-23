@@ -44,10 +44,9 @@ ParseLines  -> split source into lines               (ParseLines.ts)
 unitary constants, strings, ranges (`:`, `>`, `/`, `*`), multi-axis (`|`), lists (`,`), and
 references (`$name`, subscripts, `@` offsets) into a flat `Primitive[]`.
 
-There are two front ends over the same grammar: batch `ParseLines`, and a character-by-
-character `StreamParser`
-([StreamParser.ts](https://github.com/koopero/GGGCode/blob/main/ts/ggg/StreamParser.ts))
-for incremental or REPL input. Both produce the same `Token` shape.
+`StreamParser`
+([StreamParser.ts](https://github.com/koopero/GGGCode/blob/main/ts/ggg/StreamParser.ts)),
+a character-by-character front end, is deprecated. Nothing uses it and it no longer compiles.
 
 ## Value expansion: `Solve`
 
@@ -214,6 +213,7 @@ block may jump back to its own label, so both engines bound such work — and bo
   in the queue either.
 - On exhaustion the queued work is dropped and `QueueOverflow` (`F2`) is emitted. The
   machine stays responsive.
+- A block the dropped work left open is closed, so it can't swallow the host's next lines.
 - **The defaults are live.** The guards read `if ( limits.maxQueue && … )`, so an absent
   limit disables them — TS therefore ships real defaults matching the generated C++ ones
   rather than an empty object.
@@ -242,6 +242,74 @@ Its ticker also decides when the process ends: polling continues while anything 
 scheduled and stops once input has ended and the schedule is empty. A script with a
 bounded export finishes its runs and exits; an unbounded one keeps going until you stop
 it, which is the host-owns-halting property made concrete.
+
+## The work limit
+
+`maxWork` bounds how long a program can keep the machine busy. It covers one line of the
+host's with everything that line sets running, or one `poll()`. The default is 8388608 in
+TypeScript and 4194304 in C++; 0 turns it off.
+
+A unit is about one value: read, written, sampled or stepped over. A `G41` costs a unit per
+kernel cell for every cell it writes, and text costs a unit per 8 characters. Going over
+stops the line, drops what it queued, and fails with `OK F9; too much work`. The next line
+starts with a full allowance. A buffer command that is stopped has already written some of
+its cells.
+
+Units aren't seconds. On a desktop, the slowest programs we tried stop within about 10
+seconds in TypeScript and 2 in C++; a microcontroller takes far longer, so set a lower limit
+there. For a limit in time, override `shouldStop()` (or pass it to the TypeScript
+constructor). The machine asks about every 1024 units, and stops the line when it returns
+true:
+
+```typescript
+let deadline = 0
+const machine = new KitchenSinkMachine( { shouldStop: () => Date.now() > deadline } )
+deadline = Date.now() + 100
+await machine.run( program )
+```
+
+In TypeScript this is the only way for a host to interrupt a program, since no timer or event
+fires while one runs. `shouldStop()` can also call `machine.reset()`.
+
+A custom command that loops should call `machine.work( units )` as it goes, and return when
+that is false. The machine then reports why.
+
+## Memory limits and reset
+
+A host decides how much memory a program may hold. No command reads or changes these
+limits. Each is in bytes, and 0 turns it off:
+
+| Limit | Covers | TypeScript | C++ |
+| --- | --- | --- | --- |
+| `maxMemory` | everything below, plus the running line and queued work | 256 MB | 16 MB |
+| `maxMatrixMemory` | buffers a program makes or resizes, and `G25` watches | 192 MB | 12 MB |
+| `maxProcedureMemory` | procedure and block bodies, stored or running | 16 MB | 1 MB |
+| `maxStreamMemory` | reserved for streams: nothing in the core uses it yet | 16 MB | 1 MB |
+
+- **Memory is checked before it is allocated**, because a small target without exceptions
+  can't recover from a string or vector that fails to grow. A command that would go over
+  fails with `OK F9; out of memory`, and the machine carries on.
+- **A body that doesn't fit is refused whole.** The lines up to its `T0` are passed over,
+  never run as commands.
+- **The figures are close, not exact**: the sizes of what is stored, plus an allowance per
+  object. Leave headroom; the fuzzer checks C++ stays under twice `maxMemory`. A device
+  should set its own limits, below what it has free.
+- A host's own buffers don't count until a program resizes them. What a program prints
+  doesn't count either: `run()` in TypeScript collects it for the caller.
+
+`machine.reset()` puts a machine back as the host set it up. It drops the half-read line,
+open blocks, queued and scheduled work, procedures, and buffers programs made. Commands and
+limits stay. So do the host's own buffers, under their original names and shapes, with
+whatever values the program left in them. After a reset, a host must look its buffers up
+again rather than use a pointer to one a program made.
+
+Only the host can call it, at any time, including from an output listener or `write()`.
+While a line is running, it breaks into it at the next unit of work, even in the middle of a
+long `G41`. Only a host's own command that never returns, and never calls `work()`, can hold
+it up.
+
+An extension with memory of its own reserves it from `machine.memory`, and frees it on the
+`"reset"` event (TypeScript) or in `onReset()` (C++).
 
 ## Subsystems and the C++ port
 

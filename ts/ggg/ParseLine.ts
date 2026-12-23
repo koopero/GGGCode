@@ -14,8 +14,12 @@ function formatCommand( token:Token ) {
   return `${code}${valueStr}`
 }
 
+// Quotes and backticks open a string only in a value. Where an argument's letter
+// is due they mean nothing, as in C++, and don't hide a comment.
 function commentIndexOutsideString( str:string ) {
   let quoted = false
+  let inValue = false
+  let depth = 0
   let escaped = false
   for ( let i = 0; i < str.length; i++ ) {
     const char = str[i]
@@ -27,12 +31,20 @@ function commentIndexOutsideString( str:string ) {
       escaped = true
       continue
     }
-    if ( char === GGG.Quote ) {
-      quoted = !quoted
+    if ( quoted ) {
+      quoted = char !== GGG.Quote
       continue
     }
-    if ( !quoted && char === GGG.StringToEOL ) return -1
-    if ( !quoted && char === GGG.Comment ) return i
+    if ( char === GGG.Comment ) return i
+    // Nor is there a string inside a subscript.
+    if ( char === GGG.Subscript && /\$\w*@?$/.test( str.substring( 0, i ) ) ) depth++
+    else if ( char === GGG.SubscriptEnd && depth ) depth--
+    if ( depth ) continue
+    if ( char === " " ) inValue = false
+    else if ( /[a-z]/i.test( char ) ) inValue = true
+    else if ( !inValue ) continue
+    else if ( char === GGG.Quote ) quoted = true
+    else if ( char === GGG.StringToEOL ) return -1
   }
   return -1
 }
@@ -72,9 +84,14 @@ export default function ParseLine( str:string, options:ParseOptions = {} ) : [ T
       args.push( token )
       col += str.length - tokenRemain.length 
       str = tokenRemain
-    } else {
-      break
+      continue
     }
+    // Text that starts no argument ("V1, 2 R3") is passed over up to the next
+    // letter or space, not the rest of the line with it. A line that starts with one is no command at all.
+    const stray = args.length && /^\s*[^a-z\s]+/i.exec( str )
+    if ( !stray ) break
+    col += stray[0].length
+    str = str.substring( stray[0].length )
   }
 
   if ( args.length ) {

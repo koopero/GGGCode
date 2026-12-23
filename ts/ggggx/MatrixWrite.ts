@@ -1,3 +1,4 @@
+import type { WorkMeter } from "../ggg/Work"
 import { isArray, isNumber, isString, isUndefined } from "../common/util"
 import { GGG, GGGFail, Hooks, HookArgs, VecArg } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
@@ -20,6 +21,7 @@ function MatrixWriteHookCommand( arg:HookArgs ) {
   state.data = []
   state.writingData = false
   state.operatorInvalid = false
+  state.dropped = false
 }
 
 function MatrixWriteHookCode( arg:HookArgs ) {
@@ -70,8 +72,10 @@ function MatrixWriteHookValue( arg:HookArgs ) {
       if ( !buffer )
         break
 
-      if ( state.operatorInvalid )
+      if ( state.operatorInvalid ) {
+        state.dropped = true            // a good Q after this V doesn't bring it back
         break
+      }
 
       if ( repeat ) {
         state.data.push( value as number )
@@ -107,9 +111,9 @@ function MatrixWriteHookEndArg( arg:HookArgs ) {
   const { repeat } = state
   switch ( code ) {
     case GGG.Value:
-      if ( repeat && state.buffer && !state.operatorInvalid ) {
+      if ( repeat && state.buffer && !state.operatorInvalid && state.data.length ) {
         const { data, operator, buffer, offset, dim } = state
-        MatrixWrite( buffer, { data, operator, offset, size: dim, fill: true } )
+        MatrixWrite( buffer, { data, operator, offset, size: dim, fill: true, meter: machine.meter } )
       }
       break
   }
@@ -117,11 +121,14 @@ function MatrixWriteHookEndArg( arg:HookArgs ) {
 
 function MatrixWriteHookEnd( arg:HookArgs ) {
   const { machine, state } = arg
+  // The target is looked up when V arrives. With no V there is nothing to
+  // write, but a target that exists is still no error.
+  if ( !state.writingData ) TargetResolveNumbers( arg )
   const { buffer } = state
 
   if ( !buffer ) {
     machine.outputFail( GGGFail.BufferNotFound )
-  } else if ( state.operatorInvalid ) {
+  } else if ( state.operatorInvalid || state.dropped ) {
     machine.outputFail( GGGFail.BadOperator )
   } else {
     machine.outputOk()
@@ -142,6 +149,9 @@ export type MatrixWriteOptions = {
   operator?: number | string,
   data?: number | number[],
   fill?: boolean
+  // The machine's work limit; past it the write stops part way. Without one, a
+  // million cells is the most a write covers.
+  meter?: WorkMeter
 }
 
 export type MatrixWriteArg = number | number[] | MatrixWriteOptions
@@ -153,9 +163,10 @@ export type MatrixWriteResult = {
 
 function SizeDefault( size:number[] | null, defaultSize:number[], offset:number[] ) : number[] {
   const sized = []
-  for ( let i = 0; i < defaultSize.length; i ++ ) {
+  // An axis P gives past the buffer's own is 1 long, as in C++.
+  for ( let i = 0; i < Math.max( defaultSize.length, offset.length ); i ++ ) {
     const o = offset[i] || 0
-    const s = size?.[i] || Math.max( 0, defaultSize[i] - o )
+    const s = size?.[i] || Math.max( 0, ( defaultSize[i] ?? 1 ) - o )
     sized[i] = s
   }
   return sized
@@ -166,7 +177,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
     options = { data: options as number | number[] }
   }
 
-  const { operator = Ops.set, fill = false } = options
+  const { operator = Ops.set, fill = false, meter } = options
   let { offset = 0, size, data } = options
 
   if ( isUndefined( data ) ) {
@@ -197,6 +208,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
 
   let count = 1000000
   while ( coord ) {
+    if ( meter && !meter.spend() ) break
     const value = data[dataIndex]
     const matrixIndex = DimOffset( matrix.dim, coord )
 
@@ -217,7 +229,7 @@ export function MatrixWrite( matrix?:Matrix, options:MatrixWriteArg = {} ) : Mat
 
     coord = DimNext( coord, size as number[], offset )
 
-    if ( count -- <= 0 ) {
+    if ( !meter && count -- <= 0 ) {
       console.warn( "MatrixWrite: Too many iterations, breaking loop to prevent infinite loop", { coord, size, offset } )
       break
     }

@@ -86,6 +86,17 @@ describe( "Machine limits", () => {
     expect( seen ).toEqual( [ 3 ] )
   } )
 
+  test( "a repeat over a missing buffer lets the host's later lines run", async () => {
+    const { seen, out } = await run( "T9 V4 R8\nB2 V1\nT0\nB2 V2" )
+    expect( out[0] ).toMatch( /F5/ )
+    expect( seen ).toEqual( [ 2 ] )
+  } )
+
+  test( "thousands of axes in one value don't overflow the stack", async () => {
+    const { seen } = await run( `B2 V${ "0|".repeat( 7000 ) }1` )
+    expect( seen ).toEqual( [ 1 ] )
+  } )
+
   test( "a buffer past maxRegisterSize is refused", async () => {
     const { out, machine } = await run( 'G30 L"big" S100000,100000', { maxRegisterSize: 1000 } )
     expect( stopped( out ) ).toBe( true )
@@ -116,8 +127,25 @@ describe( "Machine limits", () => {
 
   test( "the defaults are finite", () => {
     const { limits } = new Machine()
-    for ( const key of [ "maxQueue", "maxAsync", "maxRegisters", "maxRegisterSize", "maxValues", "maxLines", "maxLineLength" ] ) {
+    for ( const key of [ "maxQueue", "maxAsync", "maxRegisters", "maxRegisterSize", "maxValues", "maxLines", "maxLineLength",
+      "maxAxes", "maxWork", "maxMemory", "maxMatrixMemory", "maxProcedureMemory", "maxStreamMemory" ] ) {
       expect( Number.isFinite( ( limits as any )[ key ] ) ).toBe( true )
+    }
+  } )
+} )
+
+describe( "Machine poll", () => {
+  test( "a procedure can cancel or reschedule another due in the same poll", async () => {
+    for ( const [ line, later ] of [ [ `T12 R"q" G0`, [] ], [ `T12 R"q" S50 G1`, [ 7 ] ] ] as [ string, number[] ][] ) {
+      const seen: unknown[] = []
+      const machine = new Machine( {
+        commands: { ...gggtxFlowCommands, B2: { [Hooks.Value]: ( { value } ) => { seen.push( value ) } } },
+      } )
+      await machine.run( `T10 L"p"\nB2 V1\n${line}\nT0\nT10 L"q"\nB2 V7\nT0\nT12 R"p" S50 G1\nT12 R"q" S50` )
+      for ( const now of [ 0, 100 ] ) await machine.poll( now )
+      expect( seen ).toEqual( [ 1 ] )
+      for ( const now of [ 200, 300, 400 ] ) await machine.poll( now )
+      expect( seen ).toEqual( [ 1, ...later ] )
     }
   } )
 } )

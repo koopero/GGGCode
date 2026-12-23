@@ -119,7 +119,7 @@ namespace ggg {
 
   template <class T>
   inline void Convolve( MatrixBaseT<T> *dest, MatrixBaseT<T> *source,
-      MatrixBaseT<T> *kernel, const ConvolveOptions &o ) {
+      MatrixBaseT<T> *kernel, const ConvolveOptions &o, WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
     using Accumulator = ConvolveAccumulator<Number>;
@@ -155,6 +155,7 @@ namespace ggg {
     for ( int a = 0; a < rank; a++ )
       anchor[a] = a < (int) o.anchor.size() ? o.anchor[a] : kdim[a] / 2;
 
+    if ( !spendWork( meter, kernel->sizeScalar() ) ) return;
     struct Tap { Number w; std::vector<Index> shift; };
     std::vector<Tap> taps;
     {
@@ -177,8 +178,8 @@ namespace ggg {
       }
     }
 
-    std::vector<Index> size = !o.size.empty() ? o.size : destSpatial;
-    size.resize( rank, 0 );
+    std::vector<Index> offset, size;
+    if ( !ClipBox( destSpatial, o.offset, o.size, offset, size ) ) return;
     static const std::vector<String> nearest = { SampleOpt::Nearest };
     std::vector<Index> cell( (size_t) rank, 0 );
     std::vector<Acc> acc( (size_t) channels );
@@ -186,13 +187,15 @@ namespace ggg {
     // Odometer over the dest region; runs once for rank 0 (a single cell).
     bool more = true;
     while ( more ) {
+      if ( !spendWork( meter, channels ) ) return;
       std::vector<Index> destCoord( (size_t) rank );
       for ( int a = 0; a < rank; a++ )
-        destCoord[a] = cell[a] + ( a < (int) o.offset.size() ? o.offset[a] : 0 );
+        destCoord[a] = cell[a] + offset[a];
 
       bool took = false;
       Acc weight = Acc( 0 );
       for ( const Tap &tap : taps ) {
+        if ( !spendWork( meter, channels ) ) return;
         std::vector<Coordinate> pos( (size_t) dimension, Coordinate( 0 ) );
         bool absent = false;
         for ( int a = 0; a < rank; a++ ) {
@@ -210,8 +213,8 @@ namespace ggg {
           Number v = i < (Index) sampled.size() ? sampled[i] : Number( 0 );
           Acc p = Accumulator::product( tap.w, v );
           if ( !took ) acc[i] = p;
-          else if ( isMin ) acc[i] = p < acc[i] ? p : acc[i];
-          else if ( isMax ) acc[i] = p > acc[i] ? p : acc[i];
+          else if ( isMin ) acc[i] = p < acc[i] || p != p ? p : acc[i];
+          else if ( isMax ) acc[i] = p > acc[i] || p != p ? p : acc[i];
           else acc[i] += p;
         }
         took = true;
@@ -251,6 +254,7 @@ namespace ggg {
     using Base::string;  using Base::okay;  using Base::name;
     using Base::describe; using Base::addArg;
 
+    using Number = typename T::Number;
     MatrixBaseT<T> *source = nullptr;
     MatrixBaseT<T> *dest = nullptr;
     MatrixBaseT<T> *kernel = nullptr;
@@ -258,6 +262,7 @@ namespace ggg {
   public:
     MatrixConvolveT() {
       name = "G41";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Convolve (correlate) a register with a kernel register." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -278,22 +283,23 @@ namespace ggg {
         "comma-list:enum;continue-last", ArgumentKind::Enum, (Int) EnumGroupIndex::Edge );
     }
 
+    void hookDone() override { opt = ConvolveOptions(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; kernel = nullptr; opt = ConvolveOptions(); okay = 1;
     }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
-        case Transform: kernel = machine->getRegister( (Index) number ); break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
+        case Transform: kernel = machine->getRegister( refIndex( number ) ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::ConvolveMode, number ); break;
-        case Value:     opt.anchor.push_back( (Index) number ); break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Value:     opt.anchor.push_back( argIndex( number ) ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;
       }
     }
@@ -316,7 +322,11 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BlitFailed );
         return;
       }
-      Convolve( dest, source, kernel, opt );
+      // The kernel is unpacked into a list of taps, each with a shift per axis.
+      const size_t tap = 2 * ( sizeof( std::vector<Index> ) + sizeof( Number ) ) + 16
+        + dest->dim.size() * sizeof( Index );
+      if ( !machine->hold( (size_t) kernel->sizeScalar() * tap ) ) return;
+      Convolve( dest, source, kernel, opt, &machine->meter );
       machine->outputOK();
     }
   };

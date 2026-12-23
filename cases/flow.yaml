@@ -49,6 +49,17 @@
   values: [ 7 ]
 
 # --- T9 one-shot conditionals (A = all truthy, Y = any truthy) ---
+- name: cond_all_string
+  description: "A string is not truthy."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, conditionals ]
+  program: |-
+    T9 A5,"a"
+    P10 V1
+    T0
+    P10 V2
+  values: [2]
+
 - name: cond_all_true
   description: "T9 A runs the block when all values are truthy."
   needs: [ gggpx, gggtx ]
@@ -530,3 +541,139 @@
   status: "OZ"
   program: 'T20 L"x"'
   values: []
+
+# T13 reads a procedure back as data, never as commands: a T-10 header, then
+# one T-13 record per stored body line, the line in a backtick string (V, last,
+# to end of line) so it needs no escaping and cannot run. The record format is
+# the point, so these cases opt into `exact`; T-13 carries no numeric V.
+
+- name: proc_read
+  description: "T13 replies with a T-10 header and one T-13 record per body line; the body does not run."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: |
+    T10 L"blink"
+    P10 V1
+    P10 V2
+    T0
+    T13 R"blink"
+  values: []
+  exact: true
+
+- name: proc_read_text
+  # Capture stores each line with its comment and outer spaces removed; a ";"
+  # inside a quoted string is not a comment and stays.
+  description: "A stored line keeps its quotes and escapes as written, minus the comment."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: |
+    T10 L"say"
+      P20 V"a;b \"q\"" ; greet
+    T0
+    T13 R"say"
+  values: []
+  exact: true
+
+- name: proc_run_quoted_semicolon
+  # Both engines once disagreed here: C++ cut the stored line at the first ";"
+  # even inside a string, so the body ran as P10 V"a.
+  description: "A \";\" inside a quoted string in a body is text, not a comment, when the body runs."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures ]
+  program: |
+    T10 L"say"
+    P10 V"a;b" ; greet
+    T0
+    T11 R"say"
+  values: [ 97, 59, 98 ]
+
+- name: proc_read_nested
+  description: "Nested blocks in a body come back as plain lines, their T0s included."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: |
+    T10 L"outer"
+    T9 A1
+    T10 L"inner"
+    P10 V2
+    T0
+    T0
+    T0
+    T13 R"outer"
+  values: []
+  exact: true
+
+- name: proc_read_by_index
+  description: "T13 R<n> reads by index; an unnamed procedure's header has no L."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: |
+    T10
+    P10 V3
+    T0
+    T13 R0
+  values: []
+  exact: true
+
+- name: proc_index_or_name
+  # C++ looked a number up as a name first, so nothing could reach index 0 here.
+  description: "R0 is the first procedure, even when another is named \"0\". R\"0\" is the one with that name."
+  needs: [ gggtx, gggpx ]
+  tags: [ flow, procedures ]
+  program: |-
+    T10 L"q"
+    P10 V1
+    T0
+    T10 L"0"
+    P10 V2
+    T0
+    T11 R0
+    T11 R"0"
+    T10 R0
+    P10 V3
+    T0
+    T11 R"q"
+    T11 R1
+  values: [ 1, 2, 3, 2 ]
+
+- name: proc_read_list
+  description: "T13 with no R lists every procedure as a T-10 header alone."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: |
+    T10 L"a"
+    P10 V1
+    T0
+    T10
+    T0
+    T13
+  values: []
+  exact: true
+
+- name: proc_read_none
+  description: "With no procedures, T13 lists nothing."
+  needs: [ gggtx ]
+  tags: [ flow, procedures, readback ]
+  program: "T13"
+  values: []
+  exact: true
+
+- name: proc_read_unknown
+  description: "Reading an undefined procedure fails with F6."
+  needs: [ gggtx ]
+  tags: [ flow, procedures, readback ]
+  status: "OZ"
+  program: 'T13 R"nope"'
+  values: []
+
+- name: flow_comment_runs_once
+  # C++ finished the command at the ";" and again at the end of the line.
+  description: "A comment after a command does not run it twice."
+  needs: [ gggpx, gggtx ]
+  tags: [ flow, procedures ]
+  program: |-
+    T10 L"p"
+    P10 V7
+    T0
+    T11 R"p" ; once
+  values: [7]

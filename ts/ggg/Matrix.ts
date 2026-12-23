@@ -1,9 +1,9 @@
-import { isArray, isDefined, isNumber, isObject, isRealNumber } from "../common/util"
+import { isArray, isDefined, isNumber, isObject } from "../common/util"
 import { min, max, floor, ceil, toNorm8, toVector } from "../common/math"
 import { EventEmitter } from "../common/events"
 import { Dimensions, VecArg, DimArg } from "./Language"
 import SaveImageData, { ImageData, SaveImageDataOptions, ImageDataArg } from "../ggggx/SaveImageData"
-import { DimFrom, DimIterate, DimOffset, DimPad, DimSize } from "./Dim"
+import { DimAsked, DimFrom, DimIterate, DimOffset, DimPad, DimSize } from "./Dim"
 import { StorageFromDepth, StorageNormValue, StorageValueNorm } from "../ggggx/Storage"
 import { StorageProps, StorageType, StorageTypes } from "../ggggx/Storage"
 import { MatrixEvents } from "../ggggx/GXLanguage"
@@ -101,8 +101,8 @@ export default class Matrix extends EventEmitter {
     const current = this.dim || []
 
     let { dim:dimArg, storage:storageArg } = props as resizeProps
-    const dim = ( dimArg && DimFrom( dimArg )  ) || [ ...current ]
-    storageArg = storageArg || ( this.storage && this.storage.index ) || 0
+    const dim = dimArg ? DimAsked( dimArg ) : [ ...current ]
+    storageArg = storageArg ?? this.storage?.index ?? 0
     const storage:StorageType = StorageTypes.get( storageArg as string | number )
 
 
@@ -175,6 +175,20 @@ export default class Matrix extends EventEmitter {
     this.emit( MatrixEvents.Resize, { dim, size, storage } )
 
     return true
+  }
+
+  // Go back to an earlier shape and storage exactly, dropping axes added since.
+  restoreShape( dim:Dimensions, storage:number ) {
+    if ( !dim.length ) {
+      this.dim = []
+      this.size = 0
+      this.data = new this.storage.dataClass( 0 )
+      return
+    }
+    // resize() keeps the axes it isn't given, so name them all.
+    const full = [ ...dim ]
+    while ( full.length < this.dim.length ) full.push( 1 )
+    this.resize( { dim: full, storage: StorageTypes.get( storage )?.name } as resizeProps )
   }
 
   offset( ...args ) {
@@ -362,15 +376,16 @@ export default class Matrix extends EventEmitter {
 
   readNumber( coord:VecArg = 0, defaultValue:number = -1 ) {
     const value = this.read( coord, defaultValue )
-    return isRealNumber( value ) ? value : defaultValue
+    return isNumber( value ) ? value : defaultValue
   }
 
   readIndex( index:number, defaultValue:number = -1 ) {
     const { size } = this
     if ( index < 0 || index >= size ) return defaultValue
     const { data, storage } = this
+    // NaN is a value a cell can hold (0/0), not a missing one.
     const value = StorageNormValue( storage, data[ index ] )
-    return isRealNumber( value ) ? value : defaultValue
+    return isNumber( value ) ? value : defaultValue
   }
 }
 

@@ -24,7 +24,7 @@ const scenarios:Scenario[] = [
   {
     name: "default",
     definitions: {},
-    commands: 30,
+    commands: 31,
   },
   {
     name: "minimal",
@@ -60,7 +60,7 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 0,
       GGGGX_CORDIC_ENABLE: 0,
     },
-    commands: 25,
+    commands: 26,
     forbidden: [
       "Write values into a register.",
       "Describe the language.",
@@ -82,7 +82,7 @@ const scenarios:Scenario[] = [
     definitions: {
       GGGSX_ENABLE: 0,
     },
-    commands: 23,
+    commands: 24,
     forbidden: [
       "Push values onto the end of a stream",
       "Live stream register",

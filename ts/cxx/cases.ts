@@ -201,6 +201,9 @@ export function decodeOutput( text: string ): { values: number[], statuses: stri
     }
     for ( const arg of outputArgs( line ) ) {
       if ( arg.length < 2 ) continue
+      // A backtick string runs to the end of the line: nothing after it is
+      // another arg (T-13 V`P10 V1 carries "P10 V1" as text, not a value).
+      if ( arg[1] === GGG.StringToEOL ) break
       if ( arg[0] !== GGG.Value ) continue          // value slot only
       if ( arg[1] === GGG.Quote || arg[1] === GGG.StringToEOL ) continue
       for ( const piece of arg.slice( 1 ).split( "," ) ) {

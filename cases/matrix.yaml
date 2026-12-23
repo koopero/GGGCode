@@ -97,6 +97,24 @@
   values: [ 10, 11, 12, 7, 14, 8 ]
   exact: true
 
+- name: matrix_write_repeat_fill
+  description: "G repeats V until the box is full: GK V5 on the 3-long \"kx\" writes 5 to every cell."
+  needs: [ ggggx ]
+  tags: [ matrix, repeat ]
+  program: |
+    G20 R"kx" GK V5
+    G10 R"kx"
+  values: [ 5, 5, 5 ]
+
+- name: matrix_write_repeat_after_value
+  description: "G20 writes values as they arrive, so G must come before V: in V5 GK the 5 is written once and the rest of the buffer is left alone."
+  needs: [ ggggx ]
+  tags: [ matrix, repeat ]
+  program: |
+    G20 R"kx" V5 GK
+    G10 R"kx"
+  values: [ 5, 0, 0 ]
+
 - name: matrix_write_read
   description: "G20 writes values into the register; G10 reads them back."
   needs: [ ggggx ]
@@ -509,3 +527,107 @@
     G10 R"m"
   values: [ 10, 11, 7, 8, 7, 8 ]
   exact: true
+
+- name: init_shrinks_axis_to_one
+  # TS dropped the 1 and left the axis alone.
+  description: "G30 S can shrink a trailing axis to 1."
+  needs: [ ggggx ]
+  tags: [ init ]
+  program: |-
+    G30 L"new" S2,3 V1:6
+    G30 L"new" S2,1
+    G10 R"new"
+  values: [1, 2]
+
+- name: init_merged_size_limit
+  # Only the given sizes were checked, so the kept axis let this reach 3.6 billion cells.
+  description: "G30 checks the whole resulting size, kept axes included."
+  needs: [ ggggx ]
+  tags: [ init, failure ]
+  status: "OZ"
+  program: |-
+    G30 S60000,60000
+  values: []
+
+- name: read_encoding_does_not_stick
+  # TS kept the E for every later read.
+  description: "G10 E applies to its own line only."
+  needs: [ ggggx ]
+  tags: [ read ]
+  program: |-
+    G30 L"new" V1,2
+    G10 R"new" S0 E"0H"
+    G10 R"new"
+  values: [ 1, 2 ]
+
+- name: matrix_read_uint8
+  description: "A read answers in an encoding that holds every value of the storage: 0G for Uint8."
+  needs: [ ggggx ]
+  tags: [ matrix, read, storage ]
+  program: |
+    G30 L"w" S4 T"Uint8" V0,1,5,200
+    G10 R"w"
+  values: [ 0, 1, 5, 200 ]
+  exact: true
+
+- name: matrix_read_signed
+  description: "The signed storages read out as decimals, so negatives survive."
+  needs: [ ggggx ]
+  tags: [ matrix, read, storage ]
+  program: |
+    G30 L"w" S4 T"Int8" V-5,0,1,100
+    G10 R"w"
+    G30 L"w" T"Norm8" V-1,0,1,0
+    G10 R"w"
+  values: [ -5, 0, 1, 100, -1, 0, 1, 0 ]
+  exact: true
+
+- name: matrix_storage_keeps_step
+  description: "A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, storage ]
+  program: |
+    G30 L"w" S2 T"Norm8" V0.496063,0.0393701
+    P10 V$w
+  values: [ 0.496063, 0.0393701 ]
+
+- name: matrix_write_two_values
+  description: "Each V of a G20 starts from the P in force, so a second one can write elsewhere."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix ]
+  program: |
+    G30 L"starts" S3
+    G20 R"starts" P0 V1 P2 V5
+    P10 V$starts
+    G20 R"starts" P0 V7 V8
+    P10 V$starts
+  values: [1, 0, 5, 8, 0, 5]
+
+- name: matrix_no_size_is_empty
+  description: "A buffer made with no size has no cells."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix ]
+  program: |
+    G30 L"w"
+    P10 V$w,3
+  values: [3]
+
+- name: matrix_round_half_up
+  description: "Q\"round\" rounds a half up, so -1.5 is -1 and 1.5 is 2."
+  needs: [ ggggx, gggpx ]
+  tags: [ matrix, operator ]
+  program: |
+    G30 L"halves" V-2.5,-1.5,-0.5,0.5,1.5,2.4
+    G20 R"halves" Q"round" G1 V0
+    P10 V$halves
+  values: [ -2, -1, 0, 1, 2, 2 ]
+
+- name: matrix_last_operator_counts
+  description: "G20 goes by the last Q it is given."
+  needs: [ gggpx, ggggx ]
+  tags: [ matrix ]
+  program: |-
+    G30 L"lastq" S2 V1,2
+    G20 R"lastq" Q99,"add" V10,20
+    P10 V$lastq
+  values: [11, 22]

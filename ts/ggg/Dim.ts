@@ -50,6 +50,14 @@ export function DimFrom( dim: DimArg ) : Dimensions {
   return dim as Dimensions
 }
 
+// A dim argument as written, one whole size of at least 1 per axis. Unlike
+// DimFrom it keeps trailing 1s, so a reshape can tell "make this axis 1" from
+// "leave it alone".
+export function DimAsked( dim: DimArg ) : number[] {
+  const list = !dim ? [] : isArray( dim ) ? dim as number[] : [ dim as number ]
+  return list.map( d => max( 1, ceil( d ) || 0 ) )
+}
+
 export function DimPad( dim: Dimensions, length:number ) {
   if ( dim.length >= length ) {
     return dim

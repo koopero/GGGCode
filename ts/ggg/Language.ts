@@ -58,6 +58,7 @@ export enum UnitaryNames {
   GoldenRatio = "φ",
   EulerMascheroni = "γ",
   Infinity = "∞",
+  NotANumber = "∅",
 }
 
 export enum HexEncodings {
@@ -77,6 +78,7 @@ export const UnitaryValues = {
   [UnitaryNames.GoldenRatio]: (1 + Math.sqrt(5)) / 2,
   [UnitaryNames.EulerMascheroni]: 0.5772156649,
   [UnitaryNames.Infinity]: Infinity,
+  [UnitaryNames.NotANumber]: NaN,
 }
 
 
@@ -170,6 +172,9 @@ export type CommandDescribed = Described & {
 }
 
 export type Command = CommandDescribed & {
+  // Set when the hooks keep the line's values until its end rather than using
+  // each as it comes, so that they count against limits.maxMemory.
+  keepsValues?: boolean
   [Hooks.Stack]?: HookCallback
   [Hooks.Command]?: HookCallback
   [Hooks.Code]?: HookCallback
@@ -194,6 +199,9 @@ export type RangeAxis = {
   // against. Distinguishes those from a lone axis value ("1" in "1|2|3"), which
   // parses identically otherwise and must stay a single point.
   open?:boolean
+  // True when a slot was given as NaN ("∅:5", or a reference to a NaN cell),
+  // where a plain NaN means left blank. The axis is then one NaN.
+  notANumber?:boolean
 }
 
 export type RangeAxes = {

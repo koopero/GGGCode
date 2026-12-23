@@ -1,0 +1,21 @@
+# Bugs the fuzzer has found that are not fixed yet. Each `program` runs on empty
+# machines and must still show the bug: `npm run fuzz:known` replays them all and
+# says which are fixed. Delete an entry once its bug is.
+#
+#   side      the engine at fault (ts, c++, or both)
+#   expect    what replaying it must show: a finding kind (see oracle.ts)
+#   avoid     regular expressions for programs this bug explains. The fuzzer
+#             doesn't compare engines on a program that has a line matching one,
+#             so a known bug can't bury new ones. Crashes, hangs, thrown hooks
+#             and UB are always looked for.
+
+- id: request-id-reads-target
+  severity: low
+  side: both
+  title: O with a reference to the buffer the line writes gives another id
+  program: |-
+    G30 L"i" V2
+    G20 R"i" V5 O$i
+  expect: diverge
+  cause: TS works out the id before the command starts, for its Line event. C++ reads the line as it comes, so the write is done by then.
+  avoid: [ "O[^\\s\"]*\\$" ]

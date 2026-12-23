@@ -51,6 +51,11 @@ namespace ggg {
   template <class T = DefaultTraits>
   class CommandTypeT : virtual public CommandStateT<T> {
   public:
+    // Bytes to count against limits.maxMemory for each value, set by a command
+    // that keeps its values until the line ends rather than using each as it
+    // comes. A growing vector holds up to twice its contents.
+    size_t keeps = 0;
+
     #if GGGDX_ENABLE
     const char* description = "";
     std::vector<CommandArg> args;
@@ -128,6 +133,9 @@ namespace ggg {
     virtual void hookNumber() { }
     virtual void hookArg() { }
     virtual void hookFinish() {  }
+    // The line is over, however it ended: free what was kept of it (freeAll),
+    // as its memory no longer counts.
+    virtual void hookDone() { }
   };
   using CommandType = CommandTypeT<>;
 

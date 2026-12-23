@@ -4,6 +4,35 @@
 
 ### Added
 
+- `∅` is NaN, in both engines, and infinity and NaN print as `∞` and `∅`. They
+  printed as `Infinity` and `NaN`, which GGG reads as arguments, so a `G10` or
+  `G25` answer holding one couldn't be replayed. A client that looks for the
+  old words has to look for the symbols. `∅` used to be its code point, 8709.
+- Memory limits, in both engines: `maxMemory` for everything a program holds,
+  and `maxMatrixMemory`, `maxProcedureMemory` and `maxStreamMemory` within it.
+  A command that would go over fails with `OK F9; out of memory`. A procedure
+  or block body that doesn't fit is refused whole. No stream feature exists
+  yet; its limit is there for extensions to reserve from.
+- `machine.reset()`, in both engines, puts a machine back as the host set it
+  up, whatever a program has done to it, even in the middle of a long command.
+- `maxWork`, in both engines, bounds the work one host line or `poll()` can set
+  running: a large kernel, a fold over many axes, or a loop that prints. Past it
+  the line fails with `OK F9; too much work`.
+- `shouldStop()`, in both engines, lets a host stop a running program, for
+  example at a deadline. A custom command that loops calls `machine.work()`.
+- `maxAxes` (8) is enforced, in both engines, and C++ has `maxLineLength`
+  (65536 characters).
+- Destroying a C++ machine frees what its programs made. It never looks at the
+  host's matrices, so a host may delete them before the machine or after it.
+- `P10 E` sets the encoding that the arguments after it print in, in both
+  engines. It takes the same names and indexes as `G10 E`, so `P10 E"0H" V0,1`
+  prints `V0H00ff`, and applies to its own line only.
+- `T13` reads a procedure back, in both engines. `T13 R"p"` answers with a
+  `T-10` header (index, name, line count), then one `T-13` record per stored
+  body line, the line as data in a backtick string: `T-13 P0 V\`P10 V1`. Unlike
+  `G10` and `G1`, the reply is not replayable: nothing in it runs. To restore a
+  procedure, wrap the `V` strings in `T10`/`T0`. A bare `T13` lists every
+  procedure as `T-10` headers.
 - `RemoteMatrices` (exported from `gggcode/ggggx`) keeps matrices on a local
   machine in step with a remote one over any `Runner`: serial, WebSocket or
   in-process. `list()` reads the remote's buffers, `pull(key)` copies one
@@ -76,6 +105,104 @@
 
 ### Fixed
 
+- **Malformed values read the same in both engines.** A character that means
+  nothing only separates values (`V1#2` is `1,2`). TypeScript dropped the rest of
+  the argument and C++ folded it into the number. `2.` is a number, the `e` of
+  `1e` with no digits is the next argument's letter, and a range symbol right
+  after a hex list only separates, inside a subscript too.
+- TypeScript: `P10 E`, which wasn't documented, ignored `"0H"`, numbered the
+  encodings its own way and kept the last one for later lines. The bare letters
+  it took instead (`E"H"`, `E"X"`) are now unknown, which is decimal.
+- C++: a number in the `R` of `T10` to `T13` is only an index, as in TypeScript.
+  `T11 R0` ran a procedure named `"0"` rather than the first one.
+- C++: `E"8"` in `G10` and `G25` is the encoding with index 8, as in TypeScript.
+- C++: each `V` of a `G20` starts again from `P`, as in TypeScript, so
+  `G20 P0 V1 P2 V5` writes cells 0 and 2.
+- C++: a buffer made with no size has no cells. It read as one 0, and copying it
+  with `G40` cleared the destination.
+- C++: an unknown `F` or `E` number in `G40` to `G42` is the first choice of the
+  list, as in TypeScript. C++ sampled the nearest cell.
+- TypeScript: `T9` with an `R` that names no buffer dropped the host's later
+  lines. They run now, as in C++.
+- TypeScript: `G20` with `G` and an empty `V` cleared the buffer.
+- TypeScript: a line that writes to a buffer it reads inside a range or subscript
+  (`G20 R"i" VK*$i`) reads it first, as in C++.
+- C++: a command with only a tab after it (`P10\t`) inside a block made the next
+  line do nothing.
+- A `G40` or `G42` position that is infinite is far off the edge, and one that is
+  NaN is the start, in both engines. Each had its own answer.
+- TypeScript: `$i[1|1:/6]`, a coordinate that falls between cells past the last
+  one, read as -1.
+- C++: a `|` with nothing after it adds no axis: `$m[1|]` is `$m[1]`.
+- C++: a range times infinity (`V1:3*∞`, `V:2*∞`) gave NaN for every value after
+  a zero start.
+- C++: `V"a",:3` is 97 then 0 to 3, a lone `.` separates values (`VK.|3` is 1,3),
+  a string in `A`, `Y` or `N` counts as not truthy, and a block no longer keeps
+  `OK` lines.
+- C++: `G40 T"map"` with NaN for an axis leaves that axis as it is.
+- `G20` goes by its last `Q`, as `G40` to `G42` do; C++ failed if any was unknown.
+  Values given while `Q` was unknown are not written, and both engines now say so.
+- C++: a tab after a unitary or a character ends the value (`VK\t:3`).
+- TypeScript: a stray quote where an argument is due (`P10 "V1;2`) hid the comment.
+- C++: a subscript with no value in it (`$r[,]`) is the whole buffer, a lone sign
+  in one (`$r[1-]`) adds nothing, and `V-,K` is 1.
+- TypeScript: a second `P` or `S` in `G10` or `G25` replaces the first, as it does
+  everywhere else and in C++. They were joined.
+- C++: `T12` with an infinite count overflowed; it now runs until cancelled.
+- TypeScript: `G40` from a buffer with no size leaves the target alone.
+- C++: the sign of `-Z` went to the next value (`V-ZK` was 0,-1).
+- TypeScript: a tab after a subscript (`$r[]\t:2`) ends the value, as any tab does.
+- `poll()` runs each due procedure to its end before firing the next, in both
+  engines, so one that cancels or reschedules another (`T12`) is heeded in the same
+  poll. A rescheduled procedure starts from the next poll. TypeScript fired what
+  had been cancelled, and C++ could start the replacement a poll early.
+- C++: `T13` and the `D` commands escape control characters in names and text. A
+  procedure named `"a\nP10 V5"` put a second line, `P10 V5`, in the reply.
+- `T9` drops the fraction of its `R`, as other commands do (TypeScript didn't), and NaN there
+  names no buffer (C++ took buffer 0).
+- C++: `Q` with NaN is an unknown operator, not the first one, and an axis with NaN
+  in it is one NaN even when a later slot replaces it (`V2*∅*1`).
+- TypeScript: `G20` fills the box from `P` on axes past the buffer's own too
+  (`P0,-1` on a list), and `G41` takes an infinite anchor.
+- TypeScript: thousands of axes in one value no longer overflow the stack.
+- C++: `Q"round"` rounds a half up, as in TypeScript. `-1.5` gave -2.
+- `xor` with infinity gives the same answer in both engines. In C++ NaN counts as
+  false, and `min`, `max`, `sign` and `pow` keep it, as in TypeScript.
+- TypeScript: how many passes a `T9` may make no longer depends on the lines the
+  host sends after it, or on whether the host listens for passes.
+- The last `R` of a `G10`, `G20`, `G25` or `G30` counts, in both engines, and
+  `R∅` names no buffer. TypeScript preferred an index to a name.
+- TypeScript: `G30` with `T0` makes an existing buffer an `Array`. It was ignored.
+- C++: a `0X` number can have any length. It kept the first 7 digits.
+- C++: a string after a number or a range (`Vπ"a"`) no longer moves that number
+  into the next argument.
+- C++: `T12` with an interval past the end of the clock never fires early.
+- **`G10` and `G25` gave wrong values for most byte storages**, in both engines.
+  `Uint8`, `Int8`, `Norm8`, `UNorm4` and `Norm4` read out as `0H`, which only
+  holds 0 to 1, so a `Uint8` 5 was sent as 255 and a negative as 0. `Uint8` now
+  reads out as `0G` and the others as decimals. `UNorm8` is unchanged.
+- A stored value printed and written back lands on the same step. Writes round
+  down, so C++'s 6 digits lost a step for half of all `UNorm8`, `Norm8` and
+  `Norm16` values, and the fixed-point build lost one reading its own bytes.
+- `G25` says when an axis shrank to 1 (`S3,1`), so a copy shrinks too. So do
+  `RemoteMatrices` `poll`, `pull` and `push`. `pull` of a name two buffers share
+  copies the one `R` means.
+- A counted range ends exactly on its end. `0:1/50` ended a hair under 1, and
+  as an index named the cell before; in fixed point most did.
+- TypeScript: a NaN cell read through a reference gave -1. C++: NaN written to
+  a signed integer storage gave its lowest value, and now gives 0 as in TS.
+- TypeScript: text that starts no argument no longer drops the rest of its line.
+  `T9 V1, 2 R"it"` lost its `R`.
+- C++: a range between two references (`$a:$b`) could hold more than
+  `maxMemory` while its list of combinations grew.
+- C++: a symbol after a space joined the argument before it, so `G30 L"w" S4 π`
+  made a 4x3 buffer. It is stray text, as a digit there is.
+- `Format()` writes a range's blank slots as blank: `0:2` came out as `0:2*NaN`.
+- `G20 G1` and `G30 G1` in TypeScript fill a buffer of more than a million
+  cells; they used to stop there and still answer `OK`.
+- C++ no longer treats a `;` inside a quoted string as a comment. `P10 V"a;b"`
+  printed nothing, and a procedure body holding one was stored cut short at the
+  `;`. TS was already right.
 - TypeScript engine: a command hook that throws no longer takes down the
   machine. The line fails with the new `CommandFailed` (`F11`), its comment
   carrying the first line of the error message, and the run goes on with the
@@ -104,6 +231,33 @@
 - TS `G20` wrapped values that ran past the end of its box back round to
   cell 0, so `G20 R0 P2 V7,8,9` on a 3-long buffer gave `8,9,7`. The extra
   values are now dropped, as C++ already did.
+- Bugs found by the new fuzzer (`npm run fuzz`), in both engines unless noted:
+  - **Crashes and hangs.** C++ died on an all-digits name too long for an int and
+    on deeply nested subscripts. Both engines could hang on a `G40`, `G41` or
+    `G42` whose `S` was huge, and TS on `$r[0:∞]`. Regions are now clipped to the
+    buffer, and C++ has a `maxValues` limit as TS does (65536 values per line, then
+    `F9`), which subscripts count against too.
+  - **Memory limits.** `G30` checks the whole resulting size, axes it keeps
+    included, and the C++ size no longer wraps round to a small one. The buffer a
+    `T9`/`T11` iteration makes obeys `maxRegisterSize` and `maxRegisters`.
+  - C++ ran a command twice when a comment followed it: `T11 R"p" ; x`.
+  - TS names such as `constructor` and `__proto__` found JavaScript's own
+    properties, and could change every object in the host. They are plain names now.
+  - Quoted strings read JSON escapes the same way in both engines. A string
+    ending in `\\` was lost in TS, and C++ kept every backslash.
+  - `P13` can no longer forge a reply: a line break in its text prints as a space.
+    A number that is no code point prints as U+FFFD.
+  - C++ backtick strings were dropped. C++ subscripts read constants, hex and
+    exponents. `X0Y1`, `V0-1`, `0XF-1` and `L"k" S:2` no longer lose a value.
+  - C++ gave NaN for a range with a count of 1 and read out-of-range numbers
+    differently per CPU. `G40` pooling took an extra sample when rounding
+    left the footprint just over a whole number.
+  - TS drifted off the end of a stepped range, kept a `G10 E` for later reads,
+    could not shrink a trailing axis to 1, dropped the host's own lines on a queue
+    overflow, and read a source with fewer axes than its destination as NaN.
+  - A command stopped part way through a line put its status on that line
+    (`V1,2OK F9`), where a host can't see it. The status now starts a new line.
+  - `P10.7` no longer runs `P10` in C++, and `<` is an exclusive range in TS.
 
 ## 0.6.0 — 2026-12-16
 

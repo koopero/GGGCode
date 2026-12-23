@@ -77,6 +77,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           kind: ArgumentKind.Boolean,
         },
       },
+      keepsValues: true,
       ...MatrixInitHooks,
     }
   }
@@ -130,7 +131,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           domain: OperatorDomain,
         },
         [GGG.Repeat]: {
-          description: "Repeat values to size.",
+          description: "Repeat values to size. Give G before V: values that come before it are written once.",
           kind: ArgumentKind.Boolean,
         }
       },
@@ -176,6 +177,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           format: "comma-list:enum;continue-last",
         },
       },
+      keepsValues: true,
       ...MatrixBlitHooks,
     }
   }
@@ -215,6 +217,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           format: "comma-list:enum;continue-last",
         },
       },
+      keepsValues: true,
       ...MatrixConvolveHooks,
     }
   }
@@ -259,6 +262,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
           domain: OperatorDomain,
         },
       },
+      keepsValues: true,
       ...MatrixMapHooks,
     }
   }

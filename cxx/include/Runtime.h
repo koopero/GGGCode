@@ -50,6 +50,7 @@ namespace ggg {
     machine->addCommand( new ProcedureInitT<T>() );
     machine->addCommand( new ProcedureRunT<T>() );
     machine->addCommand( new AsyncExportT<T>() );
+    machine->addCommand( new ProcedureReadT<T>() );
     machine->addCommand( new LabelT<T>() );
     machine->addCommand( new JumpT<T>() );
     #endif

@@ -421,7 +421,7 @@ namespace ggg {
         case Size: capacity = streamCount( (Index) number ); hasCapacity = true; break;
         case Storage: storage = storageByIndex( (Index) number ); badStorage = !storage; break;
         case Encoding:
-          encoding = matrixEncodingLetter( ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+          encoding = hexEncodingLetter( toInteger<Int>( number ) );
           hasEncoding = true;
           break;
         case Rate: rate = number; hasRate = true; break;
@@ -434,7 +434,7 @@ namespace ggg {
         case Register: ref.setName( string ); break;
         case Alias: newName = string; hasNewName = true; break;
         case Storage: storage = storageByName( string ); badStorage = !storage; break;
-        case Encoding: encoding = matrixEncodingLetter( string.c_str() ); hasEncoding = true; break;
+        case Encoding: encoding = hexEncodingLetter( string ); hasEncoding = true; break;
         case Transform: binding = string; hasBinding = true; break;
         default: break;
       }
@@ -780,7 +780,7 @@ namespace ggg {
         case Offset: offset = streamCount( (Index) number ); break;
         case Size: count = streamCount( (Index) number ); break;
         case Encoding:
-          encoding = matrixEncodingLetter( ggggxRuntimeEnumName( EnumGroupIndex::Encoding, (Int) number ) );
+          encoding = hexEncodingLetter( toInteger<Int>( number ) );
           hasEncoding = true;
           break;
         default: break;
@@ -789,7 +789,7 @@ namespace ggg {
 
     void hookString() override {
       if ( code == Register ) ref.setName( string );
-      else if ( code == Encoding ) { encoding = matrixEncodingLetter( string.c_str() ); hasEncoding = true; }
+      else if ( code == Encoding ) { encoding = hexEncodingLetter( string ); hasEncoding = true; }
     }
 
     void hookFinish() override {

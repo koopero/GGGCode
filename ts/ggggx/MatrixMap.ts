@@ -91,7 +91,7 @@ function MatrixMapHookValue( arg: HookArgs ) {
       state.mapSize.push( toInt( value ) )
       break
     case GGG.Dimension:
-      state.dimension = toInt( value )
+      if ( isNumber( value ) ) state.dimension = toInt( value )
       break
     case GGG.Operator:
       {
@@ -124,6 +124,7 @@ function MatrixMapHookEnd( arg: HookArgs ) {
     offset: state.mapOffset.length ? state.mapOffset : undefined,
     size: state.mapSize.length ? state.mapSize : undefined,
     operator: state.operator,
+    meter: machine.meter,
   }
 
   if ( state.operatorInvalid || mapProblem( dest, source, table, options ) ) {

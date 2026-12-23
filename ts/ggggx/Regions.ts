@@ -27,8 +27,14 @@ export function *RegionsAddGen( add: Region, list: Region[] = [] ): Generator<Re
   if ( !placed ) yield [ addStart, addEnd ]
 }
 
-export function RegionsAdd( add: Region, list: Region[] = [] ) {
-  return [ ...RegionsAddGen( add, list ) ]
+// The most regions kept for one buffer. Scattered writes could make one per two
+// cells; past this the whole span counts as changed, so a watch may report more
+// than it needs to, never less. As in cxx/include/Regions.h.
+export const MaxRegions = 1024
+
+export function RegionsAdd( add: Region, list: Region[] = [] ): Region[] {
+  const out = [ ...RegionsAddGen( add, list ) ]
+  return out.length > MaxRegions ? [ [ out[0][0], out[out.length - 1][1] ] ] : out
 }
 
 // The parts of `list` inside `window` ([start, end), end exclusive).
@@ -56,6 +62,20 @@ export function RegionsSubtract( list: Region[], window: Region ): Region[] {
     if ( end > winEnd ) out.push( [ winEnd, end ] )
   }
   return out
+}
+
+// A command's P/S region over `dim`, clipped to it: the first cell and the size
+// per axis. As in BoxRegions, an axis P leaves out starts at 0 and one S leaves
+// out runs to its end. Undefined when no cell is left.
+export function ClipBox( dim: number[], offset: number[] = [], size: number[] = [] ): { offset: number[], size: number[] } | undefined {
+  const lo = dim.map( ( _, a ) => max( 0, offset[a] || 0 ) )
+  const extent = dim.map( ( d, a ) => {
+    const rest = max( 1, d || 0 ) - lo[a]
+    const want = size[a]
+    return want === undefined || want === null || isNaN( want ) ? rest : min( rest, want )
+  } )
+  if ( extent.some( s => s <= 0 ) ) return undefined
+  return { offset: lo, size: extent }
 }
 
 // The flat [start, end) runs covering a box of a buffer, in buffer order.

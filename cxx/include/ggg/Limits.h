@@ -4,13 +4,20 @@
 
 namespace ggg {
   struct MachineLimits {
-    Index maxAxes = 4;
+    Index maxAxes = 8;
     Index maxBuffer = 1024;
     Index maxOperations = 1024;
     Index maxRegisters = 256;
     Index maxRegisterSize = 65536;
+    Index maxValues = 65536;
     Index maxQueue = 1024;
     Index maxAsync = 16;
     Index maxStream = 256;
+    Index maxWork = 4194304;
+    Index maxLineLength = 65536;
+    Index maxMemory = 16777216;
+    Index maxMatrixMemory = 12582912;
+    Index maxProcedureMemory = 1048576;
+    Index maxStreamMemory = 1048576;
   };
 }

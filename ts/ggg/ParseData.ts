@@ -11,8 +11,25 @@ const hexNumber = new RegExp( hexNumberPattern, "i" )
 // The `\.\d+` alternative accepts a leading decimal point (".5" is 0.5). Without
 // it a number had to start with a digit, so ".5" matched nothing at all and was
 // dropped -- silently, even mid-list ("V1,.5" yielded just 1).
-const decimalNumber = /^[+-]?(\d+(\.\d+)?|\.\d+)([Ee][+-]?\d+)?/
-const doubleQuotedString = /^((""|".*?[^\\]"))/
+// A point with nothing after it belongs to the number too: "2." is 2.
+const decimalNumber = /^[+-]?(\d+(\.\d*)?|\.\d+)([Ee][+-]?\d+)?/
+const doubleQuotedString = /^"((?:[^"\\]|\\.)*)"/
+
+const stringEscapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" }
+
+// The JSON escapes of a quoted string. A backslash before anything else stands
+// for itself. Mirrored by unescapeString in cxx/include/Machine.h.
+function unescapeString( text:string ) {
+  return text.replace( /\\(?:u([0-9a-f]{4})|([^]))/gi, ( all, hex, char ) => {
+    if ( hex ) return String.fromCharCode( parseInt( hex, 16 ) )
+    if ( char === "\"" || char === "\\" || char === "/" ) return char
+    return stringEscapes[ char ] ?? all
+  } ).replace( /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "\uFFFD" )
+}
+
+const isSeparator = ( char:string ) =>
+  char == GGG.Range || char == GGG.Uninclusive || char == "<" ||
+  char == GGG.Multiplier || char == GGG.Count || char == GGG.NextAxis
 
 const RegexEscape = ( str:string ) => str.replace( /[-/\\^$*+?.()|[\]{}]/g, "\\$&" )
 const referenceReg = new RegExp( `^${RegexEscape(GGG.Reference)}([a-zA-Z0-9_]*)(${RegexEscape(GGG.At)}?)(${RegexEscape(GGG.Subscript)}?)` )
@@ -92,7 +109,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   // such an axis is OPEN, like one with a trailing range symbol ("1|0:").
   let blankEndSymbol: string | undefined
 
-  const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive
+  const isRangeSymbol = ( symbol ) => symbol == GGG.Range || symbol == GGG.Uninclusive || symbol == "<"
 
   function pushAxis() {
     if ( blankEndSymbol && isBlankSlot( axis.end ) ) {
@@ -146,6 +163,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
         resetAxis()
       }
     }
+    if ( encodings[i] === UnitaryNames.NotANumber ) axis.notANumber = true
 
     // The first number of an axis is the start; every later number is routed by
     // the symbol that PRECEDES it, not by position -- so components may be
@@ -194,7 +212,7 @@ function parseExpression( numbers, symbols, encodings, keepEncoding ) {
   if ( trailingSymbol == GGG.Range ) {
     axis.open = true
     axis.inclusive = true
-  } else if ( trailingSymbol == GGG.Uninclusive ) {
+  } else if ( isRangeSymbol( trailingSymbol ) ) {
     axis.open = true
     axis.inclusive = false
   }
@@ -261,6 +279,8 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
   }
 
   function pushString( value:string, encoding: string ) {
+    // What came before it is a value of its own, and comes first.
+    finishExpression()
     if ( keepEncoding ) {
       currentList.push( { value, encoding } )
     } else {
@@ -292,17 +312,24 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     // the C++ parser: "V1,\t2" is 1,2 (a tab ended the value, the next
     // separator or digit continues the list). A space still ends the argument
     // -- it is EndArgument in the output format too.
-    while ( str && ( str[0] == "\t" || str[0] == "\r" || str[0] == "\v" || str[0] == "\f" ) )
+    while ( str && ( str[0] == "\t" || str[0] == "\r" || str[0] == "\v" || str[0] == "\f" ) ) {
+      // A `]` leaves its reference unfinished, so the tab ends it: "$r[]\t:2" is
+      // the buffer then 0 to 2.
+      if ( afterSubscript && symbols.length <= numbers.length ) finishExpression()
+      afterSubscript = false
       str = str.substring( 1 )
+    }
     if ( !str ) break
 
     let match:RegExpMatchArray|null = null
+    let opened = false                 // this token opened a subscript
 
     const unicode = (str.match( /^./u ) || [""])[0].codePointAt(0) || 0
 
     if ( ( match = str.match( unitaryPattern ) ) ) {
       const value = unitaryMap[ match[2] ]
-      pushNumber( match[1] === "-" ? -value : value, GGG.EncodedOne, false )
+      const encoding = match[2] === UnitaryNames.NotANumber ? match[2] : GGG.EncodedOne
+      pushNumber( match[1] === "-" ? -value : value, encoding, false )
     } else if ( unicode >= 0x80 ) {
       // Unicode character as number
       const uniChar = String.fromCodePoint( unicode )
@@ -316,7 +343,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const cp = point.codePointAt(0) || 0
       pushNumber( match[1] === "-" ? -cp : cp, point, false )
       match = [ match[1] + point ]
-    } else if ( str[0] == GGG.StringToEOL ) {
+    } else if ( str[0] == GGG.StringToEOL && !subscriptStack.length ) {
       // String to end of line
       let endIndex = str.indexOf( GGG.End )
       if ( endIndex == -1 ) {
@@ -343,6 +370,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       pushNumber( reference as Reference, "", false )
 
       if ( subscriptStart ) {
+        opened = true
         subscriptStack.push( reference )
         buffersStack.push( { numbers, encodings, symbols } )
         numbers = []
@@ -369,13 +397,8 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     } else if ( ( match = str.match( decimalNumber ) ) ) {
       const value = parseFloat( match[0] )
       pushNumber( value, "", false )
-    } else if ( ( match = str.match( doubleQuotedString ) ) ) {
-      try {
-        const string = JSON.parse( match[0] )
-        pushString( string, GGG.Quote )
-      } catch ( err ) {
-        // console.warn("Bad string")
-      }
+    } else if ( !subscriptStack.length && ( match = str.match( doubleQuotedString ) ) ) {
+      pushString( unescapeString( match[1] ), GGG.Quote )
     }
 
     if ( !match ) {
@@ -399,13 +422,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
       // A subscript just closed: its reference is the number before this
       // separator ($r[$i[0]:2], V$r[0]:5), so no blank goes in.
-      if ( afterSubscript && (
-        tail == GGG.Range ||
-        tail == GGG.Uninclusive ||
-        tail == GGG.Multiplier ||
-        tail == GGG.Count ||
-        tail == GGG.NextAxis
-      )) {
+      if ( afterSubscript && isSeparator( tail ) ) {
         afterSubscript = false
         str = str.substring(1)
         pushSymbol( tail )
@@ -417,26 +434,25 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       // start counts as 0). The slot used to require a number or symbol
       // already in flight, so a symbol at the very start of a value ended the
       // parse and dropped the rest of the line ("V:2" yielded nothing).
-      if (
-        tail == GGG.Range ||
-        tail == GGG.Uninclusive ||
-        tail == GGG.Multiplier ||
-        tail == GGG.Count ||
-        tail == GGG.NextAxis
-      ) {
+      if ( isSeparator( tail ) ) {
         pushNumber( NaN, "", false )
         str = str.substring(1)
         pushSymbol( tail )
         continue
       }
-      // A sign with no value after it signs nothing: drop it and carry on, as
-      // the C++ parser does ("V-:2" is the blank-start range 0..2, "V-,2" is
-      // 2). It used to end the parse, dropping the rest of the line.
-      if ( tail == "-" || tail == "+" ) {
-        str = str.substring(1)
-        continue
+      // A string that never closes takes the rest of the line with it. Inside a
+      // subscript there are no strings, and a quote means nothing.
+      if ( tail == GGG.Quote && !subscriptStack.length ) {
+        str = ""
+        break
       }
-      break
+      // A space or a letter ends the argument, but not inside a subscript.
+      if ( !subscriptStack.length && ( tail == GGG.EndArgument || /[a-z]/i.test( tail ) ) ) break
+      // Anything else means nothing here and only separates values ("V1#2" is
+      // 1,2), as does a sign with no value after it ("V-,2" is 2).
+      afterSubscript = false
+      str = str.substring(1)
+      continue
     }
 
     afterSubscript = false
@@ -447,7 +463,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
 
     const tail = str[0]
 
-    if ( tail == GGG.EndArgument ) {
+    if ( tail == GGG.EndArgument && !subscriptStack.length ) {
       // End of argument
       break
     } else if ( tail == GGG.Comma ) {
@@ -455,25 +471,21 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       finishExpression()
       str = str.substring(1)
       continue
-    } else if ( tail == GGG.SubscriptEnd ) {
+    } else if ( tail == GGG.SubscriptEnd && subscriptStack.length ) {
       str = str.substring(1)
       closeSubscript()
       continue
-    } else if ( 
-      tail == GGG.Range ||
-      tail == GGG.Uninclusive ||
-      tail == GGG.Multiplier ||
-      tail == GGG.Count ||
-      tail == GGG.NextAxis
-    ) {
+    } else if ( isSeparator( tail ) ) {
       // Meaningful seperator. A symbol that opens a subscript ("$m[:2]") gets
       // a blank slot first: the value after it is the range's end, not a lone
-      // number with the ":" lost ($m[:2] would read the bare index 2). The
-      // blank belongs to the subscript's fresh buffer; at top level a symbol
-      // with nothing in flight still just separates, so a flushed hex list's
-      // bound ("0G0A:5") keeps the number after the ":" standalone.
-      if ( subscriptStack.length && !numbers.length && !symbols.length ) {
+      // number with the ":" lost ($m[:2] would read the bare index 2). A hex
+      // list or a string is complete by itself, so a symbol after one only
+      // separates: "0G0A:5" is 10 then 5.
+      if ( opened ) {
         pushNumber( NaN, "", false )
+      } else if ( !numbers.length || symbols.length > numbers.length ) {
+        str = str.substring(1)
+        continue
       }
       str = str.substring(1)
       pushSymbol( tail )

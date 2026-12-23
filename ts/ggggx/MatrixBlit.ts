@@ -78,7 +78,7 @@ function MatrixBlitHookValue( arg: HookArgs ) {
       state.blitSize.push( toInt( value ) )
       break
     case GGG.Dimension:
-      state.dimension = toInt( value )
+      if ( isNumber( value ) ) state.dimension = toInt( value )
       break
     case GGG.Operator:
       {
@@ -129,6 +129,7 @@ function MatrixBlitHookEnd( arg: HookArgs ) {
     offset: state.blitOffset.length ? state.blitOffset : undefined,
     size: state.blitSize.length ? state.blitSize : undefined,
     operator: state.operator,
+    meter: machine.meter,
     filter: state.filter.length ? state.filter : undefined,
     edges: state.edges.length ? state.edges : undefined,
   }

@@ -1,7 +1,9 @@
+import type { WorkMeter } from "../ggg/Work"
 import Matrix from "../ggg/Matrix"
 import Sample, { pick } from "./Sample"
 import { OperatorApply } from "./Operators"
 import { DimIterate } from "../ggg/Dim"
+import { ClipBox } from "./Regions"
 import { Edge, Filter } from "./GXLanguage"
 import NamedList from "../ggg/NamedList"
 import { EnumValue } from "../ggg/EnumRepository"
@@ -54,6 +56,7 @@ export interface ConvolveOptions {
   size?: number[]             // dest region size (spatial)
   operator?: string | number  // combine the result into the dest cell (Q)
   edges?: string[]            // per-axis edge (E): loop/hold/mirror/zero
+  meter?: WorkMeter   // the machine's work limit; past it the command stops part way
 }
 
 // Why a convolve cannot run, or undefined when it can. Checked before any write
@@ -67,7 +70,7 @@ export function convolveProblem( dest: Matrix, source: Matrix, kernel: Matrix, o
   // past the end there are no spatial axes left (rank would go negative and
   // the driver sizes arrays from it).
   const dimension = options.dimension ?? 0
-  if ( dimension < 0 || dimension > dest.dim.length ) return "dimension out of range"
+  if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return "dimension out of range"
   const rank = dest.dim.length - dimension
   for ( let a = rank; a < kernel.dim.length; a++ )
     if ( kernel.dim[a] > 1 ) return "kernel has more axes than the destination"
@@ -82,21 +85,24 @@ export function convolveProblem( dest: Matrix, source: Matrix, kernel: Matrix, o
 export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options: ConvolveOptions = {} ): void {
   const dimension = options.dimension ?? 0
   // Out-of-range channel dims are a no-op, not a crash (see Blit()).
-  if ( dimension < 0 || dimension > dest.dim.length ) return
+  if ( !( dimension >= 0 && dimension <= dest.dim.length ) ) return
   const mode = resolveConvolveMode( options.mode ) ?? "add"
   const operator = options.operator ?? "set"
-  const { edges } = options
+  const { edges, meter } = options
 
   const rank = dest.dim.length - dimension
-  const srcSpatial = source.dim.slice( dimension )
+  // The source may have fewer axes than the destination; a missing one is 1.
+  const destSpatial = dest.dim.slice( dimension )
+  const srcSpatial = destSpatial.map( ( _, a ) => source.dim[ dimension + a ] ?? 1 )
   const kernelRank = kernel.dim.length
   const kdim: number[] = []
   for ( let a = 0; a < rank; a++ ) kdim[a] = Math.max( 1, kernel.dim[a] ?? 1 )
   const anchor = kdim.map( ( k, a ) => options.anchor?.[a] ?? Math.floor( k / 2 ) )
   const zeroEdge = srcSpatial.map( ( _, a ) => pick( edges, a, Edge.Repeat ) === Edge.Zero )
 
-  const size = options.size && options.size.length ? options.size : dest.dim.slice( dimension )
-  const offset = options.offset ?? []
+  const region = ClipBox( destSpatial, options.offset, options.size )
+  if ( !region ) return
+  const { offset, size } = region
   const channelPrefix = new Array( dimension ).fill( 0 )
   let channels = 1
   for ( let d = 0; d < dimension; d++ ) channels *= dest.dim[d]
@@ -105,6 +111,7 @@ export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options:
 
   // Read the kernel once: the taps with a non-zero weight, and their offsets
   // from the anchor.
+  if ( meter && !meter.spend( kernel.size ) ) return
   const taps: { w: number, shift: number[] }[] = []
   for ( const tap of DimIterate( kdim ) ) {
     const w = kernel.read( tap.slice( 0, kernelRank ), 0 ) as number
@@ -113,12 +120,14 @@ export function Convolve( dest: Matrix, source: Matrix, kernel: Matrix, options:
   }
 
   for ( const cell of DimIterate( size ) ) {
+    if ( meter && !meter.spend( channels ) ) return
     const destCoord = cell.map( ( v, a ) => v + ( offset[a] || 0 ) )
     const acc = new Array( channels ).fill( init )
     let weight = 0
     let took = false
 
     for ( const { w, shift } of taps ) {
+      if ( meter && !meter.spend( channels ) ) return
       const src = destCoord.map( ( v, a ) => v + shift[a] )
       let absent = false
       for ( let a = 0; a < rank; a++ ) {

@@ -33,6 +33,9 @@ export * from "./ggg/EnumRepository"
 export * from "./gggdx/Protocol"
 export * from "./gggdx/ParseLanguageDescription"
 export { default as NamedList } from "./ggg/NamedList"
+export { MemoryBudget, MemoryPool } from "./ggg/Memory"
+export { WorkMeter } from "./ggg/Work"
+export type { MemoryLimits } from "./ggg/Memory"
 
 import { Runner } from "./stream/Runner"
 export { Runner }

@@ -1,6 +1,10 @@
 import { isBoolean, isObject } from "../common/util"
 import NamedList, { NamedListItem } from "../ggg/NamedList"
 
+// A number as a 32-bit integer: NaN is 0 and the rest stop at its ends. The
+// bit operators wrap round instead, which makes infinity 0.
+const toInt32 = ( value:number ) => Math.trunc( Math.max( -2147483648, Math.min( 2147483647, value || 0 ) ) )
+
 const bool = ( value:any ) => value ? 1 : 0
 
 export enum OperatorFamily {
@@ -286,7 +290,7 @@ const Operators = new NamedList<OperatorItem>( [
     "Logical OR of current and incoming.", ( current, incoming ) => bool( current || incoming ) ),
   binary( OpIndexes.xor, Ops.xor, OperatorFamily.Logical,
     "Bitwise XOR of current and incoming, normalized to 0 or 1.",
-    ( current, incoming ) => bool( current ^ incoming ) ),
+    ( current, incoming ) => bool( toInt32( current ) !== toInt32( incoming ) ) ),
   binary( OpIndexes.eq, Ops.eq, OperatorFamily.Comparison,
     "1 when current equals incoming, otherwise 0.", ( current, incoming ) => bool( current === incoming ) ),
   binary( OpIndexes.ne, Ops.ne, OperatorFamily.Comparison,

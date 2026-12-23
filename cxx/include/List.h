@@ -30,11 +30,12 @@ namespace ggg {
       }
     }
 
+    // An item with no name is found by index only.
     // Append an item to the list. T must be a subclass of ListItem.
     void append(T* item) {
       item->index = items.size(); // Set the index of the item
       items.push_back(item);
-      itemsByName[item->name] = item;
+      if (!item->name.empty()) itemsByName[item->name] = item;
     }
 
     // Rename an item in place, keeping the name index consistent. Mirrors
@@ -44,7 +45,7 @@ namespace ggg {
         if (it->second == item) { itemsByName.erase(it); break; }
       }
       item->name = name;
-      itemsByName[name] = item;
+      if (!name.empty()) itemsByName[name] = item;
     }
 
     // Put `item` in place of the item at `index`, under the same index; the
@@ -57,8 +58,23 @@ namespace ggg {
       }
       item->index = index;
       items[index] = item;
-      itemsByName[item->name] = item;
+      if (!item->name.empty()) itemsByName[item->name] = item;
       return old;
+    }
+
+    // Take out every item `gone` answers true for and hand it to `drop`. The
+    // rest keep their order and are numbered afresh.
+    template <class Gone, class Drop>
+    void removeIf(Gone gone, Drop drop) {
+      std::vector<T*> all;
+      all.swap(items);
+      itemsByName.clear();
+      for (T* item : all) if (gone(item)) drop(item);
+        else items.push_back(item);
+      for (size_t i = 0; i < items.size(); i++) {
+        items[i]->index = (int) i;
+        if (!items[i]->name.empty()) itemsByName[items[i]->name] = items[i];
+      }
     }
 
     Index count() const { return (Index) items.size(); }

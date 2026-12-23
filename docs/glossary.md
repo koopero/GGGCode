@@ -164,13 +164,22 @@ Named single-token constants are:
 | `τ` | two pi |
 | `φ` | golden ratio |
 | `γ` | Euler–Mascheroni constant |
-| `∞` | infinity |
+| `∞` | infinity; also how it prints |
+| `∅` | not a number (0/0); also how it prints. A range with one in it is a single `∅`. A fixed-point build has no NaN and reads 0. |
 
 ASCII constants are case-insensitive. A leading sign negates a constant.
 The letter `e` is reserved for decimal exponents and is not Euler's number.
 
 Every other non-ASCII character is its Unicode code point, so `V☃` is `9731`
 and `V😀` is `128512`.
+
+A number may end in its point (`2.` is 2). An `e` needs digits after it: without
+them it is the next argument's letter. A hex list is complete by itself, so a
+range symbol right after one only separates (`0G0A:5` is 10 then 5).
+
+A character that means nothing in a value list only separates values: `V1#2` is
+`1,2`. A space or a letter ends the argument, except inside a subscript, where
+they separate too. A string that never closes takes the rest of its line.
 
 ### String
 
@@ -343,13 +352,17 @@ Important operations:
 - `addCommands(commands)` adds executable handlers and their metadata/domains.
 - `run(source)` resolves after queued source and procedure work drain, returning
   the output `Token[]`.
+- `reset()` drops everything programs made and keeps what the host set up.
 - `poll(now)` lets the host fire due `T12` exports and returns the number fired.
 - `getRegisterList(class)` returns the `NamedList` for a register class.
 - `getRegister(class, id, default?)` and `getMatrix(id)` resolve registers.
 - `solve(primitive, options?)` lazily expands ranges and references.
 - `"output"` events carry strings or tokens as they are emitted.
 
-Default limits include `maxQueue: 1024` and `maxAsync: 16`. Limits of zero or
+Default limits include `maxQueue: 1024`, `maxAsync: 16` and `maxValues: 4194304`
+(65536 in C++), `maxWork: 8388608` (4194304 in C++), and memory limits: `maxMemory`, `maxMatrixMemory`,
+`maxProcedureMemory` and `maxStreamMemory` (see
+[runtime.md](runtime.md#memory-limits-and-reset)). Limits of zero or
 `undefined` disable their corresponding guard.
 
 ### Commands and hooks

@@ -807,6 +807,55 @@
     "expected": "OK F8"
   },
   {
+    "name": "blit_region_is_clipped",
+    "description": "S past the edge is clipped, and an axis it leaves out runs to its end.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit"
+    ],
+    "program": "G30 L\"new\" S3,2\nG40 R\"m\" W\"new\" S2000000000\nG10 R\"new\"",
+    "status": "OK",
+    "values": [
+      10,
+      10.666667,
+      10.666667,
+      13,
+      13.666667,
+      13.666667
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V10,10.666666666666668,10.666666666666666,13,13.666666666666668,13.666666666666668\nOK"
+  },
+  {
+    "name": "blit_fold_exact_footprint",
+    "description": "A footprint that is whole but for rounding takes no extra sample.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "blit"
+    ],
+    "program": "G30 L\"new\" S3,3\nG40 R\"m\" W\"new\" T\"affine\" M4,3 D1 F\"add\"\nG10 R\"new\"",
+    "status": "OK",
+    "values": [
+      48,
+      52,
+      0,
+      50,
+      54,
+      0,
+      46,
+      50,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V48,52,0,50,54,0,46,50,0\nOK"
+  },
+  {
     "name": "convolve_add_loop",
     "description": "The default mode sums the weighted taps; with the default loop edge every cell of a 3x3 sees the whole buffer.",
     "needs": [
@@ -1440,6 +1489,26 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V7\nOK"
+  },
+  {
+    "name": "cond_all_string",
+    "description": "A string is not truthy.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A5,\"a\"\nP10 V1\nT0\nP10 V2",
+    "status": "OK",
+    "values": [
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2\nOK"
   },
   {
     "name": "cond_all_true",
@@ -2189,6 +2258,202 @@
     "expected": "OK F4"
   },
   {
+    "name": "proc_read",
+    "description": "T13 replies with a T-10 header and one T-13 record per body line; the body does not run.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"blink\"\nP10 V1\nP10 V2\nT0\nT13 R\"blink\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"blink\" S2\nT-13 P0 V`P10 V1\nT-13 P1 V`P10 V2\nOK"
+  },
+  {
+    "name": "proc_read_text",
+    "description": "A stored line keeps its quotes and escapes as written, minus the comment.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"say\"\n  P20 V\"a;b \\\"q\\\"\" ; greet\nT0\nT13 R\"say\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"say\" S1\nT-13 P0 V`P20 V\"a;b \\\"q\\\"\"\nOK"
+  },
+  {
+    "name": "proc_run_quoted_semicolon",
+    "description": "A \";\" inside a quoted string in a body is text, not a comment, when the body runs.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures"
+    ],
+    "program": "T10 L\"say\"\nP10 V\"a;b\" ; greet\nT0\nT11 R\"say\"",
+    "status": "OK",
+    "values": [
+      97,
+      59,
+      98
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,59,98\nOK"
+  },
+  {
+    "name": "proc_read_nested",
+    "description": "Nested blocks in a body come back as plain lines, their T0s included.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"outer\"\nT9 A1\nT10 L\"inner\"\nP10 V2\nT0\nT0\nT0\nT13 R\"outer\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"outer\" S5\nT-13 P0 V`T9 A1\nT-13 P1 V`T10 L\"inner\"\nT-13 P2 V`P10 V2\nT-13 P3 V`T0\nT-13 P4 V`T0\nOK"
+  },
+  {
+    "name": "proc_read_by_index",
+    "description": "T13 R<n> reads by index; an unnamed procedure's header has no L.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10\nP10 V3\nT0\nT13 R0",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 S1\nT-13 P0 V`P10 V3\nOK"
+  },
+  {
+    "name": "proc_index_or_name",
+    "description": "R0 is the first procedure, even when another is named \"0\". R\"0\" is the one with that name.",
+    "needs": [
+      "gggtx",
+      "gggpx"
+    ],
+    "tags": [
+      "flow",
+      "procedures"
+    ],
+    "program": "T10 L\"q\"\nP10 V1\nT0\nT10 L\"0\"\nP10 V2\nT0\nT11 R0\nT11 R\"0\"\nT10 R0\nP10 V3\nT0\nT11 R\"q\"\nT11 R1",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK\nV2\nOK\nV3\nOK\nV2\nOK"
+  },
+  {
+    "name": "proc_read_list",
+    "description": "T13 with no R lists every procedure as a T-10 header alone.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T10 L\"a\"\nP10 V1\nT0\nT10\nT0\nT13",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "T-10 R0 L\"a\" S1\nT-10 R1 S0\nOK"
+  },
+  {
+    "name": "proc_read_none",
+    "description": "With no procedures, T13 lists nothing.",
+    "needs": [
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T13",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK"
+  },
+  {
+    "name": "proc_read_unknown",
+    "description": "Reading an undefined procedure fails with F6.",
+    "needs": [
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures",
+      "readback"
+    ],
+    "program": "T13 R\"nope\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F6"
+  },
+  {
+    "name": "flow_comment_runs_once",
+    "description": "A comment after a command does not run it twice.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "procedures"
+    ],
+    "program": "T10 L\"p\"\nP10 V7\nT0\nT11 R\"p\" ; once",
+    "status": "OK",
+    "values": [
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V7\nOK"
+  },
+  {
     "name": "hex_1f",
     "description": "0X is a hexadecimal integer.",
     "needs": [
@@ -2462,6 +2727,28 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1,-2,-1,0,1\nOK"
+  },
+  {
+    "name": "hex_then_value",
+    "description": "A sign or a constant straight after hex digits starts a new value.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists"
+    ],
+    "program": "P10 V0XF-1\nP10 V0G0AK",
+    "status": "OK",
+    "values": [
+      15,
+      -1,
+      10,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V15,-1\nOK\nV10,1\nOK"
   },
   {
     "name": "map_index",
@@ -3561,6 +3848,48 @@
     "expected": "OK\nG20 R1 P0 V10,11,12,7,14,8\nOK"
   },
   {
+    "name": "matrix_write_repeat_fill",
+    "description": "G repeats V until the box is full: GK V5 on the 3-long \"kx\" writes 5 to every cell.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "repeat"
+    ],
+    "program": "G20 R\"kx\" GK V5\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      5,
+      5,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V5,5,5\nOK"
+  },
+  {
+    "name": "matrix_write_repeat_after_value",
+    "description": "G20 writes values as they arrive, so G must come before V: in V5 GK the 5 is written once and the rest of the buffer is left alone.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "repeat"
+    ],
+    "program": "G20 R\"kx\" V5 GK\nG10 R\"kx\"",
+    "status": "OK",
+    "values": [
+      5,
+      0,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R6 P0 V5,0,0\nOK"
+  },
+  {
     "name": "matrix_write_read",
     "description": "G20 writes values into the register; G10 reads them back.",
     "needs": [
@@ -4421,6 +4750,220 @@
     "expected": "OK\nG20 R1 P0 V10,11,7,8,7,8\nOK"
   },
   {
+    "name": "init_shrinks_axis_to_one",
+    "description": "G30 S can shrink a trailing axis to 1.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "init"
+    ],
+    "program": "G30 L\"new\" S2,3 V1:6\nG30 L\"new\" S2,1\nG10 R\"new\"",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V1,2\nOK"
+  },
+  {
+    "name": "init_merged_size_limit",
+    "description": "G30 checks the whole resulting size, kept axes included.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "init",
+      "failure"
+    ],
+    "program": "G30 S60000,60000",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; buffer too large"
+  },
+  {
+    "name": "read_encoding_does_not_stick",
+    "description": "G10 E applies to its own line only.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "read"
+    ],
+    "program": "G30 L\"new\" V1,2\nG10 R\"new\" S0 E\"0H\"\nG10 R\"new\"",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V1,2\nOK"
+  },
+  {
+    "name": "matrix_read_uint8",
+    "description": "A read answers in an encoding that holds every value of the storage: 0G for Uint8.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "read",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S4 T\"Uint8\" V0,1,5,200\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      5,
+      200
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V0G000105c8\nOK"
+  },
+  {
+    "name": "matrix_read_signed",
+    "description": "The signed storages read out as decimals, so negatives survive.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "read",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S4 T\"Int8\" V-5,0,1,100\nG10 R\"w\"\nG30 L\"w\" T\"Norm8\" V-1,0,1,0\nG10 R\"w\"",
+    "status": "OK",
+    "values": [
+      -5,
+      0,
+      1,
+      100,
+      -1,
+      0,
+      1,
+      0
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V-5,0,1,100\nOK\nOK\nG20 R14 P0 V-1,0,1,0\nOK"
+  },
+  {
+    "name": "matrix_storage_keeps_step",
+    "description": "A printed value written back lands on the same step: 0.496063 is 63/127, not a hair under it.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "storage"
+    ],
+    "program": "G30 L\"w\" S2 T\"Norm8\" V0.496063,0.0393701\nP10 V$w",
+    "status": "OK",
+    "values": [
+      0.496063,
+      0.0393701
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV0.49606299212598426,0.03937007874015748\nOK"
+  },
+  {
+    "name": "matrix_write_two_values",
+    "description": "Each V of a G20 starts from the P in force, so a second one can write elsewhere.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"starts\" S3\nG20 R\"starts\" P0 V1 P2 V5\nP10 V$starts\nG20 R\"starts\" P0 V7 V8\nP10 V$starts",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      5,
+      8,
+      0,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV1,0,5\nOK\nOK\nV8,0,5\nOK"
+  },
+  {
+    "name": "matrix_no_size_is_empty",
+    "description": "A buffer made with no size has no cells.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"w\"\nP10 V$w,3",
+    "status": "OK",
+    "values": [
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV3\nOK"
+  },
+  {
+    "name": "matrix_round_half_up",
+    "description": "Q\"round\" rounds a half up, so -1.5 is -1 and 1.5 is 2.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "matrix",
+      "operator"
+    ],
+    "program": "G30 L\"halves\" V-2.5,-1.5,-0.5,0.5,1.5,2.4\nG20 R\"halves\" Q\"round\" G1 V0\nP10 V$halves",
+    "status": "OK",
+    "values": [
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV-2,-1,0,1,2,2\nOK"
+  },
+  {
+    "name": "matrix_last_operator_counts",
+    "description": "G20 goes by the last Q it is given.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "matrix"
+    ],
+    "program": "G30 L\"lastq\" S2 V1,2\nG20 R\"lastq\" Q99,\"add\" V10,20\nP10 V$lastq",
+    "status": "OK",
+    "values": [
+      11,
+      22
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV11,22\nOK"
+  },
+  {
     "name": "print_single",
     "description": "A bare decimal value echoes back unchanged.",
     "needs": [
@@ -4703,6 +5246,137 @@
     "expected": "V1,2,3 V4,5,6\nOK"
   },
   {
+    "name": "print_encoding",
+    "description": "E sets how the arguments after it print, by name or index as in G10: 0H is two hex digits of 0..1, 0G (23) raw bytes.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding"
+    ],
+    "program": "P10 E\"0H\" V0,0.5,1\nP10 E\"0J\" V0,0.5,1\nP10 E\"0G\" V255,3,300,-5\nP10 E\"0I\" V7,10\nP10 E23 V1,200",
+    "status": "OK",
+    "values": [
+      0,
+      0.4980392,
+      1,
+      0,
+      0.4666667,
+      1,
+      255,
+      3,
+      255,
+      0,
+      7,
+      10,
+      1,
+      200
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V0H007fff\nOK\nV0J07f\nOK\nV0Gff03ff00\nOK\nV0I7a\nOK\nV0G01c8\nOK"
+  },
+  {
+    "name": "print_encoding_between_args",
+    "description": "Each argument is a list of its own, and E can change between them. \"V\" is decimal.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding",
+      "lists"
+    ],
+    "program": "P10 V0.5 E\"0H\" V1,0 V1 E\"V\" V0.5",
+    "status": "OK",
+    "values": [
+      0.5,
+      1,
+      0,
+      1,
+      0.5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V0.5 V0Hff00 V0Hff V0.5\nOK"
+  },
+  {
+    "name": "print_encoding_string",
+    "description": "The characters of a string print in the encoding too, and an empty one is still just its code.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding",
+      "strings"
+    ],
+    "program": "P10 E\"0G\" V\"ab\",3 X\"\"",
+    "status": "OK",
+    "values": [
+      97,
+      98,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V0G616203 X\nOK"
+  },
+  {
+    "name": "print_encoding_unknown",
+    "description": "An encoding that doesn't exist is decimal.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding"
+    ],
+    "program": "P10 E\"nope\" V0.5\nP10 E\"0H\",99 V0.5",
+    "status": "OK",
+    "values": [
+      0.5,
+      0.5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V0.5\nOK\nV0.5\nOK"
+  },
+  {
+    "name": "print_encoding_does_not_stick",
+    "description": "P10 E applies to its own line only.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding"
+    ],
+    "program": "P10 E\"0H\" V1\nP10 V0.5",
+    "status": "OK",
+    "values": [
+      1,
+      0.5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "V0Hff\nOK\nV0.5\nOK"
+  },
+  {
+    "name": "print_encoding_argument",
+    "description": "An E that begins with -1 is printed like any other argument, and sets nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "encoding"
+    ],
+    "program": "P10 E-1,5 V0.5",
+    "status": "OK",
+    "values": [
+      0.5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "E5 V0.5\nOK"
+  },
+  {
     "name": "print_bytes",
     "description": "Byte-range decimals echo unchanged.",
     "needs": [
@@ -4967,6 +5641,298 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V10,0,1,2\nOK\nV10,0,1,2\nOK\nV97,0,1,2\nOK"
+  },
+  {
+    "name": "print_string_escapes",
+    "description": "A quoted string reads JSON escapes: \\\\ \\\" \\n \\t \\u263A and the rest.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V\"a\\\\b\"\nP10 V\"\\\"\\n\\t\\u0041\"",
+    "status": "OK",
+    "values": [
+      97,
+      92,
+      98,
+      34,
+      10,
+      9,
+      65
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,92,98\nOK\nV34,10,9,65\nOK"
+  },
+  {
+    "name": "print_backtick_string",
+    "description": "A backtick string runs to the end of the line, semicolons included.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "strings"
+    ],
+    "program": "P10 V`a;b",
+    "status": "OK",
+    "values": [
+      97,
+      59,
+      98
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,59,98\nOK"
+  },
+  {
+    "name": "print_fractional_command",
+    "description": "A command number with a fraction is not the command below it.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "protocol"
+    ],
+    "program": "P10.7 V1",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F1; Command not found"
+  },
+  {
+    "name": "print_zero_then_argument",
+    "description": "A 0 ends like any other number: a sign, a constant or a new argument may follow it.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "decimals",
+      "lists"
+    ],
+    "program": "P10 V0-1\nP10 V0K\nP10 X0V2",
+    "status": "OK",
+    "values": [
+      0,
+      -1,
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,-1\nOK\nV0,1\nOK\nX0 V2\nOK"
+  },
+  {
+    "name": "print_stray_text",
+    "description": "Text that starts no argument is passed over up to the next letter; the arguments after it still count.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1, 2 V3",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1 V3\nOK"
+  },
+  {
+    "name": "print_stray_symbol",
+    "description": "A symbol after a space is stray text too, not one more value for the argument before it.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "unicode"
+    ],
+    "program": "P10 V7 π V2",
+    "status": "OK",
+    "values": [
+      7,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V7 V2\nOK"
+  },
+  {
+    "name": "print_meaningless_characters",
+    "description": "A character that means nothing in a value list only separates values.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1#2,(3),4=5,_6",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,2,3,4,5,6\nOK"
+  },
+  {
+    "name": "print_trailing_point",
+    "description": "A point with nothing after it belongs to its number.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V2.,3.:5",
+    "status": "OK",
+    "values": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V2,3,4,5\nOK"
+  },
+  {
+    "name": "print_lone_point",
+    "description": "A point with no digits separates values, like any character that means nothing.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 VK.|3",
+    "status": "OK",
+    "values": [
+      1,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1,3\nOK"
+  },
+  {
+    "name": "print_range_after_string",
+    "description": "A comma after a string starts a new value, so a range can start blank there.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V\"a\",:3",
+    "status": "OK",
+    "values": [
+      97,
+      0,
+      1,
+      2,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V97,0,1,2,3\nOK"
+  },
+  {
+    "name": "print_exponent_no_digits",
+    "description": "An e with no digits after it is no exponent. It starts the next argument.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print"
+    ],
+    "program": "P10 V1eV2",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1 V2\nOK"
+  },
+  {
+    "name": "print_string_after_number",
+    "description": "A string right after a number is the next value of the list.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "string"
+    ],
+    "program": "P10 V5\"a\"",
+    "status": "OK",
+    "values": [
+      5,
+      97
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V5,97\nOK"
+  },
+  {
+    "name": "print_symbol_after_hex_list",
+    "description": "A hex list is complete by itself, so a range symbol right after it only separates.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "hex"
+    ],
+    "program": "P10 V0G0A:5,0I2*3,7",
+    "status": "OK",
+    "values": [
+      10,
+      5,
+      2,
+      3,
+      7
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V10,5,2,3,7\nOK"
+  },
+  {
+    "name": "print_subscript_spaces",
+    "description": "Inside a subscript, spaces and letters only separate.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "print",
+      "reference"
+    ],
+    "program": "G30 L\"r\" V10,20,30\nP10 V$r[0, 2],$r[1 x 0]",
+    "status": "OK",
+    "values": [
+      10,
+      30,
+      20,
+      10
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV10,30,20,10\nOK"
   },
   {
     "name": "d1_self_description",
@@ -5789,6 +6755,113 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "\nOK"
+  },
+  {
+    "name": "range_count_of_one",
+    "description": "A range with a count of 1 is its start.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges"
+    ],
+    "program": "P10 V3:5/1",
+    "status": "OK",
+    "values": [
+      3
+    ],
+    "exact": false,
+    "requiresFloat": true,
+    "expected": "V3\nOK"
+  },
+  {
+    "name": "range_symbol_less_than",
+    "description": "\"<\" is an exclusive range like \">\".",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "ranges"
+    ],
+    "program": "P10 V0<3",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,1,2\nOK"
+  },
+  {
+    "name": "range_count_ends_on_end",
+    "description": "A counted range ends exactly on its end, so as an index it names that cell.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "ranges",
+      "references"
+    ],
+    "program": "G30 L\"w\" V3,4\nP10 V$w[0:1/50]",
+    "status": "OK",
+    "values": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4\nOK"
   },
   {
     "name": "ref_bare",
@@ -6858,6 +7931,68 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V1,2,0,1,5\nOK"
+  },
+  {
+    "name": "ref_endless_subscript",
+    "description": "A subscript that names endlessly many cells stops at the value limit and fails.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "failure"
+    ],
+    "program": "P10 X$r[0:100000000]",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "X10,20,30\nOK F9; too many values"
+  },
+  {
+    "name": "ref_subscript_number_forms",
+    "description": "Constants and hex numbers work inside a subscript.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "references",
+      "hex"
+    ],
+    "program": "P10 V$r[K]\nP10 V$r[0X2]\nP10 V$r[Z,K]",
+    "status": "OK",
+    "values": [
+      20,
+      30,
+      10,
+      20
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V20\nOK\nV30\nOK\nV10,20\nOK"
+  },
+  {
+    "name": "ref_range_hits_last_cell",
+    "description": "A stepped range in a subscript names its last cell exactly.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "references",
+      "ranges"
+    ],
+    "program": "G30 L\"new\" V1:9\nP10 V$new[2:4/4]",
+    "status": "OK",
+    "values": [
+      3,
+      3,
+      4,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": true,
+    "expected": "OK\nV3,3,4,5\nOK"
   },
   {
     "name": "stream_push_read",
@@ -8480,6 +9615,36 @@
     "exact": true,
     "requiresFloat": false,
     "expected": "G30 R0 L\"r\" S3 T\"Array\"\nG20 R0 P0 V10,20,30\nOK\nOK\nG30 R0 L\"r\" S4 T\"Array\"\nG20 R0 P0 V10,20,30,0\nOK"
+  },
+  {
+    "name": "watch_reshape_drops_axis",
+    "description": "A header says when an axis shrank to 1: S3,1 here. G30 leaves an axis S doesn't mention alone, so S3 would not shrink a 3x3 copy.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "matrix",
+      "watch"
+    ],
+    "program": "G30 L\"w\" S3,3 V1:9\nG25 R\"w\"\nG30 R\"w\" S3,1\nG25 R\"w\"",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      1,
+      2,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R14 L\"w\" S3,3 T\"Array\"\nG20 R14 P0 V1,2,3,4,5,6,7,8,9\nOK\nOK\nG30 R14 L\"w\" S3,1 T\"Array\"\nG20 R14 P0 V1,2,3\nOK"
   },
   {
     "name": "watch_window",

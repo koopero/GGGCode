@@ -16,6 +16,9 @@ namespace ggg {
 
   // Insert `add` into a sorted list of disjoint regions, merging every region
   // it overlaps or touches.
+  // The most regions kept for one buffer. As in ts/ggggx/Regions.ts.
+  constexpr size_t MaxRegions = 1024;
+
   inline void RegionsAdd( Regions &list, Region add ) {
     if ( add.start >= add.end ) return;
     // Fast path: a run of writes extending the last region.
@@ -38,6 +41,10 @@ namespace ggg {
       }
     }
     if ( !placed ) out.push_back( add );
+    // Scattered writes could make one region per two cells. Past the limit the
+    // whole span counts as changed: a watch may report more than it needs to,
+    // never less.
+    if ( out.size() > MaxRegions ) out = Regions{ Region{ out.front().start, out.back().end } };
     list.swap( out );
   }
 
@@ -86,6 +93,23 @@ namespace ggg {
       if ( axis >= rank ) break;
     }
     return out;
+  }
+
+  // A command's P/S region over `dim`, clipped to it: `lo` is the first cell and
+  // `extent` the size per axis. As in BoxRegions, an axis P leaves out starts at
+  // 0 and one S leaves out runs to its end. False when no cell is left.
+  inline bool ClipBox( const std::vector<Index> &dim, const std::vector<Index> &offset,
+                       const std::vector<Index> &size, std::vector<Index> &lo, std::vector<Index> &extent ) {
+    lo.assign( dim.size(), 0 );
+    extent.assign( dim.size(), 0 );
+    for ( size_t a = 0; a < dim.size(); a++ ) {
+      const Index d = dim[a] > 0 ? dim[a] : 1;
+      if ( a < offset.size() && offset[a] > 0 ) lo[a] = offset[a];
+      extent[a] = d - lo[a];
+      if ( a < size.size() && size[a] < extent[a] ) extent[a] = size[a];
+      if ( extent[a] <= 0 ) return false;
+    }
+    return true;
   }
 
   // Append the parts of `list` inside `window` to `out`.

@@ -133,7 +133,7 @@ namespace ggg {
 
   template <class T>
   inline void MapTable( MatrixBaseT<T> *dest, MatrixBaseT<T> *source,
-      MatrixBaseT<T> *table, const MapOptionsT<T> &o ) {
+      MatrixBaseT<T> *table, const MapOptionsT<T> &o, WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
 
@@ -165,19 +165,12 @@ namespace ggg {
         }
         pos.push_back( x );
       }
-      return Sample( table, pos, tableDimension, filter, edges, {}, true );
+      return Sample( table, pos, tableDimension, filter, edges, {}, true, meter );
     };
 
     // Region: P/S over the destination's spatial axes, clipped to it.
-    std::vector<Index> offset( (size_t) rank ), size( (size_t) rank );
-    for ( int a = 0; a < rank; a++ ) {
-      const Index d = shape.spatial[a];
-      offset[a] = a < (int) o.offset.size() && o.offset[a] > 0 ? o.offset[a] : 0;
-      Index s = o.size.empty() ? d : ( a < (int) o.size.size() ? o.size[a] : d );
-      if ( s > d - offset[a] ) s = d - offset[a];
-      size[a] = s > 0 ? s : 0;
-      if ( size[a] == 0 ) return;
-    }
+    std::vector<Index> offset, size;
+    if ( !ClipBox( shape.spatial, o.offset, o.size, offset, size ) ) return;
 
     const size_t sourceLead = source->dim.size() - (size_t) rank;
     std::vector<Number> inputs( (size_t) S ), result( (size_t) C );
@@ -186,6 +179,7 @@ namespace ggg {
     // Odometer over the dest region; runs once for rank 0 (a single cell).
     bool more = true;
     while ( more ) {
+      if ( !spendWork( meter, S + C ) ) return;
       std::vector<Coordinate> sourcePos( sourceLead, Coordinate( 0 ) );
       std::vector<Coordinate> destPos( (size_t) dimension, Coordinate( 0 ) );
       for ( int a = 0; a < rank; a++ ) {
@@ -206,6 +200,7 @@ namespace ggg {
             result[c] = row[ shape.tableChannels ? c : 0 ];
           }
         }
+        if ( meter && meter->over() ) return;
         for ( Index c = 0; c < C; c++ ) {
           const Number current = dest->readScalarFloat( destBase + c, 0 );
           Number combined;
@@ -239,6 +234,7 @@ namespace ggg {
   public:
     MatrixMapT() {
       name = "G42";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Map each source value through a lookup-table register." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -261,23 +257,24 @@ namespace ggg {
         (Int) EnumGroupIndex::Operator );
     }
 
+    void hookDone() override { opt = MapOptionsT<T>(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; table = nullptr; opt = MapOptionsT<T>(); okay = 1;
     }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
-        case Transform: table = machine->getRegister( (Index) number ); break;
-        case Storage:   opt.lookupRank = (int) number; break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
+        case Transform: table = machine->getRegister( refIndex( number ) ); break;
+        case Storage:   opt.lookupRank = argIndex( number ); break;
         case Value:     opt.domain.push_back( number ); break;
-        case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
+        case Failure:   opt.filter.push_back( samplingOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
         default: break;
       }
     }
@@ -301,7 +298,7 @@ namespace ggg {
         machine->outputFail( (Int) GGGFail::BlitFailed );
         return;
       }
-      MapTable( dest, source, table, opt );
+      MapTable( dest, source, table, opt, &machine->meter );
       machine->outputOK();
     }
   };

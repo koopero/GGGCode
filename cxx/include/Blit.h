@@ -36,8 +36,16 @@ namespace ggg {
   // same descriptors drive D1/D5, so execution and self-description cannot drift.
   template <typename N>
   inline String blitOptionByIndex( EnumGroupIndex group, N n ) {
-    const char *value = ggggxRuntimeEnumName( group, (Int) n );
+    const char *value = ggggxRuntimeEnumName( group, toInteger<Int>( n ) );
     return value ? value : "";
+  }
+
+  // The same for a filter or an edge, where an index that names nothing is the
+  // first choice, as in TS.
+  template <typename N>
+  inline String samplingOptionByIndex( EnumGroupIndex group, N n ) {
+    const String value = blitOptionByIndex( group, n );
+    return value.empty() ? blitOptionByIndex( group, 0 ) : value;
   }
 
   // Row-major flat (rank+1)x(rank+1) homogeneous transform from mode + M coeffs.
@@ -85,7 +93,7 @@ namespace ggg {
       H[ (size_t) rank * n + rank ] = 1;
       int triples = (int) M.size() / 3;
       for ( int i = 0; i < rank; i++ ) {
-        int a = ( i < triples ) ? (int) NumberOps<N>::floor( M[ 3 * i ] ) : -1;
+        int a = ( i < triples ) ? (int) refIndex( NumberOps<N>::floor( M[ 3 * i ] ) ) : -1;   // NaN is no axis
         if ( a >= 0 && a < rank ) {
           N dim = ( a < (int) srcDims.size() && srcDims[a] > 0 ) ? N( srcDims[a] ) : N( 1 );
           N lo = M[ 3 * i + 1 ];
@@ -163,7 +171,8 @@ namespace ggg {
   // Inverse-mapping driver. Returns false iff an unknown combine operator was hit
   // (so the command can report OZ); the matrix is mutated in place.
   template <class T>
-  inline bool Blit( MatrixBaseT<T> *dest, MatrixBaseT<T> *source, const BlitOptionsT<T> &o ) {
+  inline bool Blit( MatrixBaseT<T> *dest, MatrixBaseT<T> *source, const BlitOptionsT<T> &o,
+      WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
     if ( o.op == OperatorId::Unknown ) return false;
@@ -174,6 +183,8 @@ namespace ggg {
     // (size_t) length (std::length_error -> abort), and past the end there are
     // no spatial axes left to transform. Fail instead (OZ).
     if ( dimension < 0 || dimension > (int) dest->dim.size() ) return false;
+    // A buffer made with no size has no cells to copy, as in TS.
+    if ( !source->sizeScalar() || !dest->sizeScalar() ) return true;
     int rank = (int) dest->dim.size() - dimension;
 
     std::vector<Index> destSpatial;
@@ -187,8 +198,8 @@ namespace ggg {
     std::vector<Coordinate> H = blitBuildTransform( o.mode, o.matrix, rank, srcSpatial );
     const bool pixelCoordinates = o.mode == "offset";
 
-    std::vector<Index> size = !o.size.empty() ? o.size : destSpatial;
-    size.resize( rank, 0 );
+    std::vector<Index> offset, size;
+    if ( !ClipBox( destSpatial, o.offset, o.size, offset, size ) ) return true;
 
     bool ok = true;
     std::vector<Index> cell( (size_t) rank, 0 );
@@ -199,8 +210,7 @@ namespace ggg {
       std::vector<Coordinate> destCoord( (size_t) rank );
       std::vector<Coordinate> cNorm( (size_t) rank );
       for ( int a = 0; a < rank; a++ ) {
-        Index oc = ( a < (int) o.offset.size() ) ? o.offset[a] : 0;
-        Index dc = cell[a] + oc;
+        Index dc = cell[a] + offset[a];
         destCoord[a] = dc;
         cNorm[a] = destSpatial[a]
           ? Coordinate( dc ) / Coordinate( destSpatial[a] ) : Coordinate( 0 );
@@ -229,8 +239,9 @@ namespace ggg {
         ? std::vector<Coordinate>( (size_t) rank, Coordinate( 1 ) )
         : blitFootprint( H, cNorm, destSpatial, srcSpatial, rank );
       std::vector<Number> sampled = Sample(
-        source, pos, dimension, o.filter, o.edges, fp, pixelCoordinates
+        source, pos, dimension, o.filter, o.edges, fp, pixelCoordinates, meter
       );
+      if ( !spendWork( meter ) ) return true;
 
       std::vector<Coordinate> destPos( (size_t) dimension, Coordinate( 0 ) );
       destPos.insert( destPos.end(), destCoord.begin(), destCoord.end() );
@@ -273,6 +284,7 @@ namespace ggg {
   public:
     MatrixBlitT() {
       name = "G40";
+      this->keeps = 2 * ( sizeof( String ) + sizeof( typename T::Number ) );
       describe( "Blit (transform-copy) between registers." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
@@ -292,24 +304,25 @@ namespace ggg {
         ArgumentKind::Enum, (Int) EnumGroupIndex::Edge );
     }
 
+    void hookDone() override { opt = BlitOptionsT<T>(); }
     void hookCommand() override {
       source = nullptr; dest = nullptr; opt = BlitOptionsT<T>(); okay = 1;
     }
 
     void hookNumber() override {
       switch ( code ) {
-        case Register:  source = machine->getRegister( (Index) number ); break;
-        case Target:    dest = machine->getRegister( (Index) number ); break;
+        case Register:  source = machine->getRegister( refIndex( number ) ); break;
+        case Target:    dest = machine->getRegister( refIndex( number ) ); break;
         case Transform: opt.matrix.push_back( number ); break;
         case Storage:   opt.mode = blitOptionByIndex( EnumGroupIndex::Transform, number );
                         if ( opt.mode.empty() ) opt.mode = "box";
                         break;
-        case Offset:    opt.offset.push_back( (Index) number ); break;
-        case Size:      opt.size.push_back( (Index) number ); break;
-        case Dimension: opt.dimension = (Index) number; break;
-        case Operator:  opt.op = operatorIdByIndex( (Int) number ); break;
-        case Failure:   opt.filter.push_back( blitOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
-        case Encoding:  opt.edges.push_back( blitOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
+        case Offset:    opt.offset.push_back( argIndex( number ) ); break;
+        case Size:      opt.size.push_back( argIndex( number ) ); break;
+        case Dimension: opt.dimension = argIndex( number ); break;
+        case Operator:  opt.op = operatorIdByIndex( (Int) refIndex( number ) ); break;
+        case Failure:   opt.filter.push_back( samplingOptionByIndex( EnumGroupIndex::Filter, number ) ); break;
+        case Encoding:  opt.edges.push_back( samplingOptionByIndex( EnumGroupIndex::Edge, number ) ); break;
         default: break;
       }
     }
@@ -328,7 +341,7 @@ namespace ggg {
 
     void hookFinish() override {
       if ( !source || !dest ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
-      bool ok = Blit( dest, source, opt );
+      bool ok = Blit( dest, source, opt, &machine->meter );
       if ( ok ) machine->outputOK();
       else machine->outputFail( (Int) GGGFail::BlitFailed );
     }

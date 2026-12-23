@@ -1,7 +1,7 @@
 import NamedList, { NamedListItem } from "../ggg/NamedList"
 import { GGG, HexEncodings } from "../ggg/Language"
 import { isDefined, isNumber, isObject, isString } from "../common/util"
-import { floor, max, min } from "../common/math"
+import { max, min, stepFloor } from "../common/math"
 
 export type StorageClass = number[] | Uint8Array | Int8Array | Uint16Array | Int16Array | Uint32Array | Int32Array | Float32Array | Float64Array
 export enum StorageTypeNames {
@@ -62,6 +62,8 @@ const RangeI32:RangeType = [-2147483648,2147483647]
 // scaled types need decimal.
 export const StorageTypes = new NamedList<StorageType>( [
   StorageDefault,
+  // `encoding` is what a buffer reads out in, so it has to hold every value the
+  // storage does: 0H covers 0..1 in steps of 1/255, 0G whole numbers 0..255.
   { index: 8, name: StorageTypeNames.UNorm8, description: "Normalized wire values 0..1; stored as unsigned 8-bit 0..255.", dataClass: Uint8Array, encoding: HexEncodings.HexNorm2, norm1: 255, range: RangeU8, cxxStorage: "uint8_t" },
   { index: 255, name: StorageTypeNames.UInt8, description: "Integer wire values 0..255; stored as unsigned 8-bit.", dataClass: Uint8Array, encoding: HexEncodings.HexList2, norm1: 1, range: RangeU8, cxxStorage: "uint8_t" },
   { index: 9, name: StorageTypeNames.Norm8, description: "Normalized wire values approximately -1..1; stored as signed 8-bit.", dataClass: Int8Array, encoding: GGG.Value, norm1: 127, range: RangeI8, cxxStorage: "int8_t" },
@@ -101,7 +103,7 @@ export function StorageValueNorm( storage:StorageProps, value:number ) {
   const { norm1 = 1, range = null } = storage
   let norm = value * norm1
   if ( range ) {
-    norm = floor( min( max( norm, range[0] ), range[1] ) )
+    norm = min( max( stepFloor( value, norm1 ), range[0] ), range[1] )
   }
   return norm
 }
@@ -112,3 +114,7 @@ export function StorageNormValue( storage:StorageProps, norm:number ) {
   const value = norm / norm1
   return value
 }
+
+// Bytes one stored value takes: a number is 8 in a plain array.
+export const StorageBytes = ( storage:StorageType ) : number =>
+  ( storage.dataClass as { BYTES_PER_ELEMENT?:number } ).BYTES_PER_ELEMENT || 8
