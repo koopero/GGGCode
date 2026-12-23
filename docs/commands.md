@@ -16,7 +16,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `E` | `enum` | `ggggx.encoding` |  | Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself. |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +220 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +222 more
 
 ### P13
 
@@ -260,7 +260,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), [matrix_init_storage](cases.md#matrix_init_storage), +45 more
+Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [hex_empty_after_value](cases.md#hex_empty_after_value), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), +46 more
 
 ### G40
 

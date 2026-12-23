@@ -759,6 +759,9 @@ namespace ggg {
       } else if ( _char == GGG::Comment ) {
         skipToEndOfLine();
       } else if ( _char == GGG::Zero ) {
+        // Even if only an empty hex prefix comes of it, the value before is
+        // complete: V1:π0X*5 is 1,2,3 then 5.
+        if ( state.symbols.size() < state.numbers.size() ) emitCompound();
         startNumber();
         bufferAppend( _char );
         state.dataMode = GGG::Zero;
@@ -1577,6 +1580,9 @@ namespace ggg {
         state.argBuffer.clear();
         if ( buf == "-" || buf == "+" ) {
           state.pendingNegative = ( buf == "-" );
+          // It is no part of the hex list or string before it, so a symbol after
+          // it starts a range from a blank: V0GA+:2 is 0,1,2.
+          state.tokenEnded = false;
           return;
         }
         const char *begin = buf.c_str();

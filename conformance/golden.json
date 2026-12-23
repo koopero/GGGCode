@@ -2751,6 +2751,76 @@
     "expected": "V15,-1\nOK\nV10,1\nOK"
   },
   {
+    "name": "hex_empty_after_value",
+    "description": "A hex prefix with no digits is no value, but it ends the one before it.",
+    "needs": [
+      "ggggx",
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "ranges",
+      "reference"
+    ],
+    "program": "G30 L\"r\" V10,20,30\nP10 V1:π0X*5\nP10 VK0G:2\nP10 V$[$[]]>π0X*5\nP10 V$r[1]0X:2\nP10 V$r[0:$r[0]0X*2]\nP10 V$r[1]0I1:2",
+    "status": "OK",
+    "values": [
+      1,
+      2,
+      3,
+      5,
+      1,
+      2,
+      5,
+      20,
+      2,
+      10,
+      20,
+      30,
+      30,
+      20,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV1,2,3,5\nOK\nV1,2\nOK\nV5\nOK\nV20,2\nOK\nV10,20,30,30\nOK\nV20,1,2\nOK"
+  },
+  {
+    "name": "hex_then_lone_sign",
+    "description": "A sign that signs nothing separates, so a range after it starts blank.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "hex",
+      "lists",
+      "ranges",
+      "sign"
+    ],
+    "program": "P10 V0X+/5\nP10 V0G0A-:2\nP10 V\"a\"+:2",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      1,
+      2,
+      97,
+      0,
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V0,0,0,0,0\nOK\nV10,0,1,2\nOK\nV97,0,1,2\nOK"
+  },
+  {
     "name": "map_index",
     "description": "With no domain a value is its own table index: [2,0,1] looks up r = [10,20,30].",
     "needs": [

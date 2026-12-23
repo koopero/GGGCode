@@ -307,6 +307,12 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     afterSubscript = true
   }
 
+  // End a value that a `]` left unfinished, for a token that may push none of
+  // its own: "$r[0]0X:2" is the cell then 0X, as "$r0X:2" is the buffer then 0X.
+  function endSubscripted() {
+    if ( afterSubscript && symbols.length <= numbers.length ) finishExpression()
+  }
+
   while( str ) {
     // Whitespace other than a space is ignored inside the value stream, as in
     // the C++ parser: "V1,\t2" is 1,2 (a tab ended the value, the next
@@ -315,7 +321,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
     while ( str && ( str[0] == "\t" || str[0] == "\r" || str[0] == "\v" || str[0] == "\f" ) ) {
       // A `]` leaves its reference unfinished, so the tab ends it: "$r[]\t:2" is
       // the buffer then 0 to 2.
-      if ( afterSubscript && symbols.length <= numbers.length ) finishExpression()
+      endSubscripted()
       afterSubscript = false
       str = str.substring( 1 )
     }
@@ -387,6 +393,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       const hexConfig = HexModifiers[ hexModCode ]
 
       if ( hexConfig ) {
+        endSubscripted()
         parseHexList( hexData, hexConfig, negative, pushNumber )
       } else {
         const value = parseInt( hexData, 16 )
@@ -394,6 +401,7 @@ export default function ParseData( str:string, options:ParseOptions = {} ) : [ P
       }
     } else if ( ( match = str.match( hexPrefixEmpty ) ) ) {
       // Matched but pushes no value: an empty hex prefix is not a number.
+      endSubscripted()
     } else if ( ( match = str.match( decimalNumber ) ) ) {
       const value = parseFloat( match[0] )
       pushNumber( value, "", false )
