@@ -240,7 +240,11 @@ const LAWS:Record<string, Law> = {
   precision: {
     engines: [ "float", "fixed" ],
     shrink: true,
-    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d|M\S*\/))/i ),   // 1/3 in an M is not a fixed number, and may land in the cell before
+    // Left out: what Q16.16 can't hold and then shows as more than a small error.
+    // 1/3 in an M may land in the cell before, a range cut in parts (0:1/4) may
+    // truncate to the integer below, a step such as .2 drifts over a long range,
+    // and 5e-12 is 0.
+    make: rnd => statements( rnd, 4, /^(G|P10|T|P13)(?!.*(1e|255|rand|0X|[∞∅]|fract|floor|ceil|round|mod|exp|pow|sqrt|log|div|near|Q\d|M\S*\/|:\S*\/|:[^:,\s]*:-?(\d*\.|\d+e|0[HJGI])|\de-))/i ),
     check: async ( lines, engine, all ) => {
       const program = [ ...PROLOGUE, MARK, ...lines, "T0", "T0", ...READ ]
       const a = await run( all.double, program ), b = await run( engine, program )

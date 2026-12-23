@@ -42,6 +42,9 @@ Skipped on purpose, so a bug here would go unseen:
 - In the `precision` law, `M` with a `/`. Q16.16 can't hold 1/3, so a position that
   should be a whole cell can come out further below it than sampling forgives
   (`coordinateEpsilon`), and the fixed build takes the cell before.
+- Also in the `precision` law, ranges cut in parts (`0:1/4`) or with a fractional
+  step (`0:9:.2`), and numbers with a negative exponent. Q16.16 can't hold them
+  exactly, and the error shows as a truncated integer, a drift or a 0.
 
 The C++ harness is built with `-ffp-contract=off`. Without it clang fuses
 multiply and add, and `G40` can pick another cell than JavaScript does. A device
