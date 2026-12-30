@@ -5,6 +5,10 @@
 # then reads it back with G10, so the decoded V slot is the transform result.
 # Axis 0 is the innermost (stride-1) axis, so transforms index axes in that order.
 #
+# The source and the destination have to be different registers. Cells are
+# written as the source is sampled, so a blit onto itself would read its own
+# output; it fails with BlitFailed instead, as G41 does.
+#
 # Transform modes (the T arg; M reused per mode): box (default) = a source min,max
 # rectangle in PIXEL coords stretched to fill the dest (omitted -> full source
 # [0,dim], i.e. an identity copy); map = (srcAxis,min,max) triples, positional by
@@ -328,3 +332,29 @@
     G40 R"m" W"new" T"affine" M4,3 D1 F"add"
     G10 R"new"
   values: [ 48, 52, 0, 50, 54, 0, 46, 50, 0 ]
+
+- name: blit_in_place
+  # Used to report OK and read cells it had already written: 1,1,1,1,1 here.
+  description: "A blit cannot write into its own source: it fails with BlitFailed and writes nothing."
+  needs: [ ggggx ]
+  tags: [ blit, failure ]
+  program: |
+    G30 L"s" S1,5 V1,2,3,4,5
+    G40 R"s" W"s" D1 T"offset" M-1 F1 E1
+    G10 R"s"
+  values: [ 1, 2, 3, 4, 5 ]
+  statuses: [ OK, OZ, OK ]
+
+- name: blit_in_place_slices
+  description: "Copying one slice of a buffer to another slice of it is refused too, though the two don't overlap. Go through a second buffer."
+  needs: [ ggggx ]
+  tags: [ blit, offset, region, failure ]
+  program: |
+    G30 L"fb" S1,3,1,2 V1,2,3,0,0,0
+    G40 R"fb" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+    G30 L"t" S1,3,1,1
+    G40 R"fb" W"t" D1 T"offset" F1 E3
+    G40 R"t" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+    G10 R"fb"
+  values: [ 1, 2, 3, 1, 2, 3 ]
+  statuses: [ OK, OZ, OK, OK, OK, OK ]

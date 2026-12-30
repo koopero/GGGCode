@@ -147,7 +147,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
       args: {
         [GGG.Register]: ArgsBufferRef,
         [GGG.Target]: {
-          description: "Destination buffer (index or name).",
+          description: "Destination buffer (index or name); must differ from the source.",
           domain: MatrixRegisterDomain,
         },
         [GGG.Transform]: {

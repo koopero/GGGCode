@@ -41,6 +41,8 @@ namespace ggg_conformance {
   static const double values_blit_minify_pool[] = { 1.0, 3.0, 3.0, 5.5000000000000000, 7.5000000000000000, 7.5000000000000000, 7.0, 9.0, 9.0 };
   static const double values_blit_region_is_clipped[] = { 10.0, 10.666667000000000, 10.666667000000000, 13.0, 13.666667000000000, 13.666667000000000 };
   static const double values_blit_fold_exact_footprint[] = { 48.0, 52.0, 0.0, 50.0, 54.0, 0.0, 46.0, 50.0, 0.0 };
+  static const double values_blit_in_place[] = { 1.0, 2.0, 3.0, 4.0, 5.0 };
+  static const double values_blit_in_place_slices[] = { 1.0, 2.0, 3.0, 1.0, 2.0, 3.0 };
   static const double values_convolve_add_loop[] = { 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0 };
   static const double values_convolve_add_zero_edge[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
   static const double values_convolve_separable[] = { 12.0, 21.0, 16.0, 27.0, 45.0, 33.0, 24.0, 39.0, 28.0 };
@@ -468,6 +470,8 @@ namespace ggg_conformance {
     { "blit_dimension_negative", "G40 R\"bs\" W\"bd\" D-1\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "blit_region_is_clipped", "G30 L\"new\" S3,2\nG40 R\"m\" W\"new\" S2000000000\nG10 R\"new\"\n", "OK", 4u, values_blit_region_is_clipped, 6, nullptr, false, nullptr, 0, nullptr, 0 },
     { "blit_fold_exact_footprint", "G30 L\"new\" S3,3\nG40 R\"m\" W\"new\" T\"affine\" M4,3 D1 F\"add\"\nG10 R\"new\"\n", "OK", 4u, values_blit_fold_exact_footprint, 9, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "blit_in_place", "G30 L\"s\" S1,5 V1,2,3,4,5\nG40 R\"s\" W\"s\" D1 T\"offset\" M-1 F1 E1\nG10 R\"s\"\n", "OK,OZ,OK", 4u, values_blit_in_place, 5, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "blit_in_place_slices", "G30 L\"fb\" S1,3,1,2 V1,2,3,0,0,0\nG40 R\"fb\" W\"fb\" D1 P0,0,1 S3,1,1 T\"offset\" M0,0,-1 F1 E3\nG30 L\"t\" S1,3,1,1\nG40 R\"fb\" W\"t\" D1 T\"offset\" F1 E3\nG40 R\"t\" W\"fb\" D1 P0,0,1 S3,1,1 T\"offset\" M0,0,-1 F1 E3\nG10 R\"fb\"\n", "OK,OZ,OK,OK,OK,OK", 4u, values_blit_in_place_slices, 6, nullptr, false, nullptr, 0, nullptr, 0 },
     { "convolve_add_loop", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\"\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_loop, 9, nullptr, false, nullptr, 0, nullptr, 0 },
     { "convolve_add_zero_edge", "G20 R\"k\" V1,1,1,1,1,1,1,1,1\nG41 R\"bs\" W\"bd\" M\"k\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_add_zero_edge, 9, nullptr, false, nullptr, 0, nullptr, 0 },
     { "convolve_separable", "G20 R\"kx\" V1,1,1\nG20 R\"ky\" V1,1,1\nG41 R\"bs\" W\"bt\" M\"kx\" E3\nG41 R\"bt\" W\"bd\" M\"ky\" E3\nG10 R\"bd\"\n", "OK", 4u, values_convolve_separable, 9, nullptr, false, nullptr, 0, nullptr, 0 },

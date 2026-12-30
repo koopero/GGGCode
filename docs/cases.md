@@ -8,12 +8,12 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-459 cases across 56 tags.
+461 cases across 56 tags.
 
 ## Tags
 
 - [async](#async) (7)
-- [blit](#blit) (33)
+- [blit](#blit) (35)
 - [channels](#channels) (6)
 - [conditionals](#conditionals) (16)
 - [controls](#controls) (1)
@@ -23,7 +23,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [edge](#edge) (6)
 - [encoding](#encoding) (13)
 - [enum](#enum) (4)
-- [failure](#failure) (44)
+- [failure](#failure) (46)
 - [flip](#flip) (3)
 - [flow](#flow) (53)
 - [hex](#hex) (31)
@@ -39,7 +39,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
-- [offset](#offset) (22)
+- [offset](#offset) (23)
 - [operator](#operator) (20)
 - [pattern](#pattern) (4)
 - [peek](#peek) (7)
@@ -51,7 +51,7 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [readback](#readback) (7)
 - [reference](#reference) (7)
 - [references](#references) (57)
-- [region](#region) (8)
+- [region](#region) (9)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
 - [rotate](#rotate) (3)
@@ -638,6 +638,37 @@ G10 R"new"
 ![blit_fold_exact_footprint: blit source to result](img/blit_fold_exact_footprint.svg)
 
 - values: `[48,52,0,50,54,0,46,50,0]`
+- needs: `ggggx`
+
+### blit_in_place
+
+A blit cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G30 L"s" S1,5 V1,2,3,4,5
+G40 R"s" W"s" D1 T"offset" M-1 F1 E1
+G10 R"s"
+```
+
+- values: `[1,2,3,4,5]`
+- status: `OK,OZ,OK`
+- needs: `ggggx`
+
+### blit_in_place_slices
+
+Copying one slice of a buffer to another slice of it is refused too, though the two don't overlap. Go through a second buffer.
+
+```
+G30 L"fb" S1,3,1,2 V1,2,3,0,0,0
+G40 R"fb" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G30 L"t" S1,3,1,1
+G40 R"fb" W"t" D1 T"offset" F1 E3
+G40 R"t" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G10 R"fb"
+```
+
+- values: `[1,2,3,1,2,3]`
+- status: `OK,OZ,OK,OK,OK,OK`
 - needs: `ggggx`
 
 ## channels
@@ -1981,6 +2012,37 @@ G40 R"bs" W"bd" D-1
 
 - values: `[]`
 - status: `OZ`
+- needs: `ggggx`
+
+### blit_in_place
+
+A blit cannot write into its own source: it fails with BlitFailed and writes nothing.
+
+```
+G30 L"s" S1,5 V1,2,3,4,5
+G40 R"s" W"s" D1 T"offset" M-1 F1 E1
+G10 R"s"
+```
+
+- values: `[1,2,3,4,5]`
+- status: `OK,OZ,OK`
+- needs: `ggggx`
+
+### blit_in_place_slices
+
+Copying one slice of a buffer to another slice of it is refused too, though the two don't overlap. Go through a second buffer.
+
+```
+G30 L"fb" S1,3,1,2 V1,2,3,0,0,0
+G40 R"fb" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G30 L"t" S1,3,1,1
+G40 R"fb" W"t" D1 T"offset" F1 E3
+G40 R"t" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G10 R"fb"
+```
+
+- values: `[1,2,3,1,2,3]`
+- status: `OK,OZ,OK,OK,OK,OK`
 - needs: `ggggx`
 
 ### convolve_in_place
@@ -6823,6 +6885,23 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
+### blit_in_place_slices
+
+Copying one slice of a buffer to another slice of it is refused too, though the two don't overlap. Go through a second buffer.
+
+```
+G30 L"fb" S1,3,1,2 V1,2,3,0,0,0
+G40 R"fb" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G30 L"t" S1,3,1,1
+G40 R"fb" W"t" D1 T"offset" F1 E3
+G40 R"t" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G10 R"fb"
+```
+
+- values: `[1,2,3,1,2,3]`
+- status: `OK,OZ,OK,OK,OK,OK`
+- needs: `ggggx`
+
 ### matrix_read_box
 
 P and S are per-axis lists, component-first: on the 2x3 "m", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.
@@ -9583,6 +9662,23 @@ G10 R"bd"
 ![blit_offset_region: blit source to result](img/blit_offset_region.svg)
 
 - values: `[0,0,0,0,1,0,0,0,0]`
+- needs: `ggggx`
+
+### blit_in_place_slices
+
+Copying one slice of a buffer to another slice of it is refused too, though the two don't overlap. Go through a second buffer.
+
+```
+G30 L"fb" S1,3,1,2 V1,2,3,0,0,0
+G40 R"fb" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G30 L"t" S1,3,1,1
+G40 R"fb" W"t" D1 T"offset" F1 E3
+G40 R"t" W"fb" D1 P0,0,1 S3,1,1 T"offset" M0,0,-1 F1 E3
+G10 R"fb"
+```
+
+- values: `[1,2,3,1,2,3]`
+- status: `OK,OZ,OK,OK,OK,OK`
 - needs: `ggggx`
 
 ### matrix_read_box

@@ -192,7 +192,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +125 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +127 more
 
 ### G13
 
@@ -260,7 +260,7 @@ Arguments:
 | `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [hex_empty_after_value](cases.md#hex_empty_after_value), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), +46 more
+Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [blit_in_place](cases.md#blit_in_place), [blit_in_place_slices](cases.md#blit_in_place_slices), [hex_empty_after_value](cases.md#hex_empty_after_value), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), +48 more
 
 ### G40
 
@@ -271,7 +271,7 @@ Arguments:
 | code | kind | domain | format | meaning |
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
-| `W` | `reference` | `ggggx.register` |  | Destination buffer (index or name). |
+| `W` | `reference` | `ggggx.register` |  | Destination buffer (index or name); must differ from the source. |
 | `M` | `number` |  | `comma-list:number;one-or-more` | Transform coefficients (per mode): box = source min,max pairs; map = (srcAxis,min,max) triples per dest axis; affine = matrix; offset = source pixel offsets. |
 | `T` | `enum` | `ggggx.transform` |  | Transform mode: box (default) / affine / map / offset (index or name). |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
@@ -281,7 +281,7 @@ Arguments:
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero. |
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +25 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +27 more
 
 ### G41
 
