@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `G40` fails with `BlitFailed` (`F8`) when its source and destination are the
+  same buffer, in both engines, as `G41` does. It used to answer `OK` and read
+  cells it had already written: shifting `1,2,3,4,5` right gave `1,1,1,1,1`. This
+  also refuses the in-place copies that worked, such as one frame of a buffer to
+  another, or a shift left. Those have to go through a second buffer now.
+
 ## 0.7.0 — 2026-12-23
 
 GGGCode 0.7.0 adds streams, queues that pass values between a program and its

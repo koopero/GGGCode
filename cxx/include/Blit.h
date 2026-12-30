@@ -161,13 +161,19 @@ namespace ggg {
     return fp;
   }
 
-  // Inverse-mapping driver. Returns false iff an unknown combine operator was hit
-  // (so the command can report OZ); the matrix is mutated in place.
+  // Inverse-mapping driver; the destination is mutated in place. Returns false,
+  // so the command can report OZ, when the blit cannot run (destination is the
+  // source, unknown combine operator, dimension out of range) or the operator
+  // could not combine a cell.
   template <class T>
   inline bool Blit( MatrixBaseT<T> *dest, MatrixBaseT<T> *source, const BlitOptionsT<T> &o,
       WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
+    // Cells are written as the source is sampled, so a blit onto itself would
+    // read its own output. Refused whole, as in G41, even where the region read
+    // and the region written are apart.
+    if ( dest == source ) return false;
     if ( o.op == OperatorId::Unknown ) return false;
 
     int dimension = o.dimension;
@@ -269,7 +275,7 @@ namespace ggg {
       describe( "Blit (transform-copy) between registers." );
       addArg( Register, "source register index or name", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
-      addArg( Target, "destination register index or name", "", ArgumentKind::Reference,
+      addArg( Target, "destination register index or name; must differ from the source", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::MatrixRegister );
       addArg( Transform, "transform coeffs (per mode): box = source min,max pairs; map = (srcAxis,min,max) triples per dest axis; affine = matrix; offset = source pixel offsets", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( Storage, "transform mode: box (default) / affine / map / offset", "",

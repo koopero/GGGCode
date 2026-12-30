@@ -30,6 +30,10 @@ import NamedList from "../ggg/NamedList"
 //   E       -- per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror /
 //             3 zero. (Encoding glyph reused contextually -- G40 has no encoding.)
 //
+// Fails with BufferNotFound for a missing register and BlitFailed when the blit
+// cannot run (destination is the source, unknown operator, dimension out of
+// range).
+//
 
 function reset( state: { [key: string]: any } ) {
   state.sourceRef = undefined
@@ -104,6 +108,14 @@ function MatrixBlitHookEnd( arg: HookArgs ) {
 
   if ( !source || !dest ) {
     machine.outputFail( GGGFail.BufferNotFound )
+    return
+  }
+
+  // Cells are written as the source is sampled, so a blit onto itself would read
+  // its own output. Refused whole, as in G41, even where the region read and the
+  // region written are apart.
+  if ( dest === source ) {
+    machine.outputFail( GGGFail.BlitFailed )
     return
   }
 

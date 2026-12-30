@@ -151,6 +151,9 @@ function footprintOf( { rows, scale }: Transform, destDims: number[] ): number[]
 }
 
 export function Blit( dest: Matrix, source: Matrix, options: BlitOptions = {} ): void {
+  // A blit onto itself would read cells it has already written. The command
+  // layer fails it, as it does a bad dimension; a direct caller gets nothing.
+  if ( dest === source ) return
   const dimension = options.dimension ?? 0
   // Out-of-range channel dims are a no-op, not a crash: the command layer
   // fails the command; a direct caller gets nothing rather than a negative
