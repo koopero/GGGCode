@@ -77,6 +77,7 @@ All gates are numeric preprocessor definitions and default to enabled:
 | `GGGTX_ENABLE` | Blocks, bounded iteration, procedures, async export, and their machine state. |
 | `GGGDX_ENABLE` | D commands, message metadata, enum descriptors, and machine enum-domain state. |
 | `GGGSX_ENABLE` | S stream commands, stream registers, and host stream binding. Defaults to `GGGGX_ENABLE`, and requires it. |
+| `GGGAX_ENABLE` | A commands, and buffers and streams of text: the `Text` storage of `G30` and `S30`. Defaults to `GGGGX_ENABLE`, and requires it. |
 | `GGGGX_TRIG_ENABLE` | Circular trigonometric operator semantics. Requires `GGGGX_ENABLE`. |
 | `GGGGX_CORDIC_ENABLE` | Fixed-point CORDIC implementation. Requires `GGGGX_TRIG_ENABLE`. |
 
@@ -99,10 +100,15 @@ The gates remove storage as well as dispatch:
 - `GGGTX_ENABLE=0` removes procedure registers, capture frames, the pending
   work queue, and the async schedule.
 - `GGGSX_ENABLE=0` removes stream registers and host stream bindings.
-- Disabled graphics/trig features are also absent from a D5 response when
+- `GGGAX_ENABLE=0` removes the [text commands](gggax.md), `TextMatrixT`,
+  `streamPushTexts()` and the `Text` storage, so `T"Text"` fails with
+  `OK F9; unknown storage`. It saves about 20 KB of code on a Cortex-M4 and
+  24 KB on an ESP32, of which the commands are 15 and 18 KB. Quoted
+  text in a command, a condition or a `P13` works as before.
+- Disabled graphics, trig and text features are also absent from a D5 response when
   documentation remains enabled.
 
-The seven supported feature combinations are compile-tested by
+The eight supported feature combinations are compile-tested by
 `npm run test:cxx-config`.
 
 ## Host matrices
@@ -129,6 +135,27 @@ machine.addRegister( strip );
 ```
 
 TS matrices have the same `locked` flag.
+
+### Text matrices
+
+`TextMatrixT` holds a text in each cell (see [Text buffers](runtime.md#text-buffers)). Its
+second argument is the longest length, in bytes; leave it out for any length:
+
+```cpp
+auto *names = new ggg::TextMatrixT<>( { 4 }, 32 );            // 4 texts of up to 32 bytes
+names->writeText( "Lamp", 0 );
+names->name = "names";
+machine.addRegister( names );
+
+const ggg::String *text = names->readText( 0 );               // nullptr outside the matrix
+```
+
+`holdsText()` tells one apart through a `MatrixBase` pointer. The number methods, such as
+`readScalarFloat()`, do nothing to it. As with any host matrix, a program can't change its
+storage, and here that includes the longest length.
+
+Each cell is a `String` with its own memory, so text that keeps changing length can
+fragment a small heap. A build with `GGGAX_ENABLE=0` has no text matrices.
 
 ## Memory and reset
 

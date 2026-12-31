@@ -92,8 +92,43 @@ int main() {
   fixed.output.clear();
   #endif
 
+  #if GGGGX_ENABLE
+  // Text( n ) is a storage only with GGGAX_ENABLE; numbers don't notice.
+  const std::string noText( "OK F9; unknown storage\n" );
+  fixed.run( "G30 L\"t\" T\"Text\" V\"a\"\n" );
+  if ( ( fixed.output == "OK\n" ) != static_cast<bool>( GGGAX_ENABLE ) ) return 9;
+  if ( !GGGAX_ENABLE && fixed.output != noText ) return 10;
+  for ( const char *line : { "G30 L\"n\" S1 T\"Text(4)\"\n", "G30 L\"i\" S1 T1\n" } ) {
+    fixed.output.clear();
+    fixed.run( line );
+    if ( fixed.output != ( GGGAX_ENABLE ? std::string( "OK\n" ) : noText ) ) return 11;
+  }
+  fixed.output.clear();
+  fixed.run( "G30 L\"u\" T\"Uint8\" V7,300\nG10 R\"u\" E\"V\"\n" );
+  if ( fixed.output.find( " P0 V7,255\n" ) == std::string::npos ) return 12;
+  // The commands that work on text are there with it.
+  fixed.output.clear();
+  fixed.run( "A48 W\"u\" P1 V\"three\"\nG10 R\"u\" E\"V\"\n" );
+  if ( ( fixed.output.find( " P0 V7,5\n" ) != std::string::npos ) != static_cast<bool>( GGGAX_ENABLE ) ) return 16;
+  #if GGGSX_ENABLE
+  fixed.output.clear();
+  fixed.run( "S30 L\"ts\" S2 T\"Text\"\n" );
+  if ( fixed.output != ( GGGAX_ENABLE ? std::string( "OK\n" ) : noText ) ) return 13;
+  #endif
+  fixed.output.clear();
+  #endif
+
+  #if GGGTX_ENABLE && GGGPX_ENABLE
+  // A quoted text means the same without buffers of text.
+  fixed.run( "T9 A\"0\"\nP13 A\"on: \",1\nT0\nT9 A\"\"\nP13 A\"no\"\nT0\n" );
+  if ( fixed.output != ";on: 1\nOK\n" ) return 14;
+  fixed.output.clear();
+  #endif
+
   #if GGGDX_ENABLE
   fixed.run( "D5\n" );
+  const bool advertisesText = fixed.output.find( " V1 L\"Text\" " ) != std::string::npos;
+  if ( advertisesText != static_cast<bool>( GGGAX_ENABLE ) ) return 15;
   const bool fixedAdvertisesSin =
     fixed.output.find( "D-51 R13 V45 L\"sin\"" ) != std::string::npos;
   #if GGGGX_ENABLE && GGGGX_TRIG_ENABLE && GGGGX_CORDIC_ENABLE

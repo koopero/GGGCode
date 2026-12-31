@@ -11,6 +11,9 @@
 #include "./Convolve.h"
 #include "./Map.h"
 #endif
+#if GGGAX_ENABLE
+#include "./TextCommands.h"
+#endif
 #if GGGTX_ENABLE
 #include "./FlowCommands.h"
 #endif
@@ -63,6 +66,16 @@ namespace ggg {
     machine->addCommand( new StreamPeekT<T>() );
     machine->addCommand( new StreamDescribeT<T>() );
     machine->addCommand( new StreamOpenT<T>() );
+    #endif
+
+    #if GGGAX_ENABLE
+    machine->addCommand( new TextJoinT<T>() );
+    machine->addCommand( new TextSplitT<T>() );
+    machine->addCommand( new TextFitT<T>() );
+    machine->addCommand( new TextIsT<T>() );
+    machine->addCommand( new TextWhichT<T>() );
+    machine->addCommand( new TextNumberT<T>() );
+    machine->addCommand( new TextLengthT<T>() );
     #endif
 
     #if GGGDX_ENABLE

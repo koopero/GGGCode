@@ -36,6 +36,7 @@ import {
 } from "../ggggx/Domains"
 import { GGGTXEnumGroupIndex, ProcedureRegisterDomain } from "../gggtx/Domains"
 import { GGGSXEnumGroupIndex, StreamRegisterDomain } from "../gggsx/Stream"
+import { GGGAXEnumGroupIndex, SideDomain } from "../gggax/Domains"
 import { resolve, dirname } from "path"
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from "fs"
 
@@ -179,6 +180,12 @@ function emitStorage() {
   str += "    NumberType rangeMax;\n"
   str += "    char encoding;\n"
   str += "    const char* cxxStorage;\n"
+  // A constant without text, so that the compiler can drop what it guards.
+  str += "  #if GGGAX_ENABLE\n"
+  str += "    bool text = false;\n"
+  str += "  #else\n"
+  str += "    static constexpr bool text = false;\n"
+  str += "  #endif\n"
   str += "  };\n\n"
   str += "  constexpr StorageDescriptor StorageDescriptors[] = {\n"
   const rows = StorageTypes.list.filter( Boolean ).map( s => {
@@ -186,9 +193,10 @@ function emitStorage() {
     const min = s.range ? s.range[0] : 0
     const max = s.range ? s.range[1] : 0
     const enc = ( typeof s.encoding === "string" && s.encoding.length === 1 ) ? cxxChar( s.encoding ) : "0"
-    return `    { ${s.index}, "${s.name}", ${s.norm1}, ${hasRange}, ${min}, ${max}, ${enc}, "${s.cxxStorage}" }`
+    const row = `    { ${s.index}, "${s.name}", ${s.norm1}, ${hasRange}, ${min}, ${max}, ${enc}, "${s.cxxStorage}"${s.text ? ", true" : ""} },\n`
+    return withFeature( row, s.text ? "GGGAX_ENABLE" : "" )
   } )
-  str += rows.join( ",\n" ) + "\n"
+  str += rows.join( "" )
   str += "  };\n"
   str += "  constexpr Index StorageDescriptorCount = sizeof( StorageDescriptors ) / sizeof( StorageDescriptors[0] );\n"
   str += "}\n"
@@ -269,6 +277,7 @@ const ProtocolDomains:EnumDomain[] = [
   ConvolveModeDomain,
   ProcedureRegisterDomain,
   StreamRegisterDomain,
+  SideDomain,
 ].sort( ( a, b ) => a.index - b.index )
 
 const EnumGroupIndexes = {
@@ -277,6 +286,7 @@ const EnumGroupIndexes = {
   ...GGGGXEnumGroupIndex,
   ...GGGTXEnumGroupIndex,
   ...GGGSXEnumGroupIndex,
+  ...GGGAXEnumGroupIndex,
 }
 
 // Each subsystem owns a slice of the global numeric space. Fail generation if
@@ -311,10 +321,14 @@ function domainFeature( domain:EnumDomain ) {
     return "GGGTX_ENABLE"
   if ( Object.values( GGGSXEnumGroupIndex ).includes( domain.index ) )
     return "GGGSX_ENABLE"
+  if ( Object.values( GGGAXEnumGroupIndex ).includes( domain.index ) )
+    return "GGGAX_ENABLE"
   return ""
 }
 
 function valueFeature( domain:EnumDomain, name:string ) {
+  if ( domain.index === StorageDomain.index )
+    return StorageTypes.list.some( s => s?.text && s.name === name ) ? "GGGAX_ENABLE" : ""
   if ( domain.index !== GGGEnumGroupIndex.Failure ) return ""
   if ( [ "QueueOverflow", "LoopOverflow", "StackError", "ProcedureNotFound", "LabelNotFound" ].includes( name ) )
     return "GGGTX_ENABLE"
@@ -389,7 +403,7 @@ function emitEnumTypes() {
 }
 
 function emitGXRuntimeEnums() {
-  const domains = [ TransformDomain, FilterDomain, EdgeDomain, ConvolveModeDomain, EncodingDomain ]
+  const domains = [ TransformDomain, FilterDomain, EdgeDomain, ConvolveModeDomain, EncodingDomain, SideDomain ]
   let str = BANNER
   str += "#include \"./EnumTypes.h\"\n\n"
   str += "namespace ggg {\n"
@@ -398,12 +412,14 @@ function emitGXRuntimeEnums() {
   for ( const domain of domains ) {
     if ( typeof domain.values === "function" )
       throw new Error( `${domain.name} must be a static runtime enum` )
-    str += `      case EnumGroupIndex::${EnumGroupIndexes[domain.index]}:\n`
-    str += "        switch ( value ) {\n"
+    let block = `      case EnumGroupIndex::${EnumGroupIndexes[domain.index]}:\n`
+    block += "        switch ( value ) {\n"
     for ( const item of domain.values.values() )
-      str += `          case ${item.index}: return ${cxxString( item.name )};\n`
-    str += "          default: return nullptr;\n"
-    str += "        }\n"
+      block += `          case ${item.index}: return ${cxxString( item.name )};\n`
+    block += "          default: return nullptr;\n"
+    block += "        }\n"
+    // Matrix commands use the rest, as a build without gggax still does.
+    str += domain === SideDomain ? withFeature( block, "GGGAX_ENABLE" ) : block
   }
   str += "      default: return nullptr;\n"
   str += "    }\n"

@@ -24,7 +24,7 @@ const scenarios:Scenario[] = [
   {
     name: "default",
     definitions: {},
-    commands: 31,
+    commands: 38,
   },
   {
     name: "minimal",
@@ -60,7 +60,7 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 0,
       GGGGX_CORDIC_ENABLE: 0,
     },
-    commands: 26,
+    commands: 33,
     forbidden: [
       "Write values into a register.",
       "Describe the language.",
@@ -75,18 +75,30 @@ const scenarios:Scenario[] = [
       GGGDX_ENABLE: 1,
       GGGGX_TRIG_ENABLE: 0,
     },
-    commands: 20,
+    commands: 27,
   },
   {
     name: "no-streams",
     definitions: {
       GGGSX_ENABLE: 0,
     },
-    commands: 24,
+    commands: 31,
     forbidden: [
       "Push values onto the end of a stream",
       "Live stream register",
       "StreamOverflow",
+    ],
+  },
+  {
+    name: "no-text",
+    definitions: {
+      GGGAX_ENABLE: 0,
+    },
+    commands: 31,
+    forbidden: [
+      "Text of any length",
+      "Join many values into one text",
+      "Which side of its place",
     ],
   },
   {
@@ -107,6 +119,7 @@ const scenarios:Scenario[] = [
       "BlitFailed",
       "Live stream register",
       "StreamOverflow",
+      "Text of any length",
     ],
   },
 ]

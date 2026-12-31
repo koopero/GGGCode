@@ -38,7 +38,7 @@ void pollAll( ggg::MachineT<T> &machine, int polls ) {
 template <class T>
 std::string pulled( ggg::MachineT<T> &machine ) {
   auto *stream = ggg::boundStream<T>( &machine, "out" );
-  const bool text = stream && !ggg::streamEncodingLetter( stream );
+  const bool text = stream && !stream->holdsText() && !ggg::streamEncodingLetter( stream );
   std::vector<uint8_t> bytes;
   ggg::streamPull<T>( &machine, "out", bytes );
   if ( bytes.empty() ) return "";

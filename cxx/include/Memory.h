@@ -120,6 +120,13 @@ namespace ggg {
       return true;
     }
 
+    // Give part of it back.
+    void giveBack( size_t less ) {
+      if ( less > bytes ) less = bytes;
+      if ( pools ) MemoryBudget::release( *pools, pool, less );
+      bytes -= less;
+    }
+
     void clear() {
       if ( pools ) MemoryBudget::release( *pools, pool, bytes );
       pools.reset();

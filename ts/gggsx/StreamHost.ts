@@ -1,9 +1,10 @@
+import { isNumber, isString, utf8Length } from "../common/util"
 import { HexEncodings, GGG } from "../ggg/Language"
 import ParseData from "../ggg/ParseData"
 import { stepFloor } from "../common/math"
 import { FormatNumber } from "../ggg/Format"
 import type Machine from "../ggg/Machine"
-import { Stream, TStream } from "./Stream"
+import { Stream, TStream, drainStream, pushTexts } from "./Stream"
 
 //
 // gggsx host binding (docs/gggsx.md#host-binding).
@@ -12,6 +13,7 @@ import { Stream, TStream } from "./Stream"
 // S30 M"name". The host then pushes bytes into a source, which decode into
 // values with the stream's encoding, and pulls bytes out of a sink, which
 // encode the values the program pushed. Values are all the language ever sees.
+// A stream of text carries lines instead, whatever its encoding.
 //
 //   offerStream( machine, "input", "source" )
 //   offerStream( machine, "output", "sink" )
@@ -151,6 +153,40 @@ function decodeText( text:string, final:boolean ) : { values:number[], pending:s
   return { values, pending }
 }
 
+// --- lines (streams of text) -------------------------------------------------
+
+type DecodedLines = { texts:string[], pendingText:string, pendingBytes:Uint8Array }
+
+// Keeps a byte order mark, which TextDecoder otherwise drops from every chunk.
+const utf8Lines = new TextDecoder( "utf-8", { ignoreBOM: true } )
+
+// One text per line, with its LF or CRLF taken off. A line cut off at the end of
+// a chunk waits for the next one; at the end of the stream it is read as it
+// stands. A line too long for the stream, or without a limit of its own for
+// limits.maxLineLength, is skipped, as a token that is no number is.
+function decodeLines( machine:Machine, stream:Stream, data:Uint8Array|string, final:boolean ) : DecodedLines {
+  let bytesLeft = new Uint8Array( 0 )
+  let text:string
+  if ( isString( data ) ) {
+    text = data
+  } else {
+    const bytes = concatBytes( stream.pendingBytes, data )
+    const end = final ? bytes.length : completeUtf8( bytes )
+    text = utf8Lines.decode( bytes.subarray( 0, end ) )
+    bytesLeft = bytes.slice( end )
+  }
+  const longest = stream.storage.longest || machine.limits.maxLineLength || Infinity
+  const lines = ( stream.pendingText + text ).split( "\n" )
+  let pendingText = lines.pop()!
+  if ( final && pendingText ) lines.push( pendingText )
+  // Enough of a line that is already too long to know it by, and no more.
+  pendingText = final ? "" : pendingText.slice( 0, longest + 2 )
+  const texts = lines
+    .map( line => line.endsWith( "\r" ) ? line.slice( 0, -1 ) : line )
+    .filter( line => utf8Length( line ) <= longest )
+  return { texts, pendingText, pendingBytes: bytesLeft }
+}
+
 function decode( stream:Stream, data:Uint8Array|string|number[], final:boolean ) : Decoded {
   const pendingText = stream.pendingText || ""
   const pendingBytes = stream.pendingBytes || new Uint8Array( 0 )
@@ -187,26 +223,46 @@ function decode( stream:Stream, data:Uint8Array|string|number[], final:boolean )
 
 // Push host data into the stream bound to source `name`. Bytes decode with the
 // stream's encoding; a string is always decimal text; an array of numbers goes
-// in as values. All or
-// nothing, like S20: on false nothing was taken (not bound, full, or ended),
-// and the host may retry the same data later.
-export function streamPush( machine:Machine, name:string, data:Uint8Array|string|number[] ) : boolean {
+// in as values. A stream of text takes bytes or a string as lines, and an array
+// of strings as values. All or nothing, like S20: on false nothing was taken
+// (not bound, full, ended, or an array of the wrong kind), and the host may
+// retry the same data later.
+export function streamPush( machine:Machine, name:string, data:Uint8Array|string|number[]|string[] ) : boolean {
   const stream = boundStream( machine, name )
   if ( !stream ) return false
-  const decoded = decode( stream, data, false )
+  if ( stream.isText ) {
+    if ( Array.isArray( data ) ) {
+      return !( data as unknown[] ).some( value => stream.refusal( value ) ) && pushTexts( machine, stream, data as string[] ) === true
+    }
+    return takeLines( machine, stream, decodeLines( machine, stream, data, false ) )
+  }
+  if ( Array.isArray( data ) && !( data as unknown[] ).every( isNumber ) ) return false
+  const decoded = decode( stream, data as Uint8Array|string|number[], false )
   if ( !stream.push( decoded.values ) ) return false
   stream.pendingText = decoded.pendingText
   stream.pendingBytes = decoded.pendingBytes
   return true
 }
 
-// The source has no more data: read any number still waiting for a delimiter,
-// then mark the stream ended. False when nothing is bound or the last number
+function takeLines( machine:Machine, stream:Stream, decoded:DecodedLines ) : boolean {
+  if ( pushTexts( machine, stream, decoded.texts ) !== true ) return false
+  stream.pendingText = decoded.pendingText
+  stream.pendingBytes = decoded.pendingBytes
+  return true
+}
+
+// The source has no more data: read any number or line still waiting for its
+// end, then mark the stream ended. False when nothing is bound or that last value
 // doesn't fit (the stream is left open so the host can retry).
 export function streamEnd( machine:Machine, name:string ) : boolean {
   const stream = boundStream( machine, name )
   if ( !stream ) return false
   if ( stream.ended ) return true
+  if ( stream.isText ) {
+    if ( !takeLines( machine, stream, decodeLines( machine, stream, new Uint8Array( 0 ), true ) ) ) return false
+    stream.ended = true
+    return true
+  }
   const decoded = decode( stream, new Uint8Array( 0 ), true )
   if ( !stream.push( decoded.values ) ) return false
   stream.pendingText = ""
@@ -229,10 +285,16 @@ const utf8Encoder = new TextEncoder()
 // Drain up to `max` values from the stream bound to sink `name` and encode them
 // with its encoding: one byte per value for 0G/0H, two values per byte for
 // 0I/0J (an odd last value waits for its pair), and decimal text with one value
-// per line for V. Empty when nothing is bound or waiting.
+// per line for V. A stream of text gives a line for each. Empty when nothing is
+// bound or waiting.
 export function streamPull( machine:Machine, name:string, max:number = Infinity ) : Uint8Array {
   const stream = boundStream( machine, name )
   if ( !stream ) return new Uint8Array( 0 )
+  if ( stream.isText ) {
+    const texts = stream.peekText( 0, max )
+    drainStream( machine, stream, texts.length )
+    return utf8Encoder.encode( texts.map( text => text + "\n" ).join( "" ) )
+  }
   const letter = streamEncoding( stream )
   const nibbles = letter === HexEncodings.HexList1 || letter === HexEncodings.HexNorm1
   let count = Math.min( max, stream.available )

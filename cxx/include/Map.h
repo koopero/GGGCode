@@ -114,6 +114,7 @@ namespace ggg {
   inline bool mapCanRun( MatrixBaseT<T> *dest, MatrixBaseT<T> *source,
       MatrixBaseT<T> *table, const MapOptionsT<T> &o ) {
     if ( dest == table ) return false;
+    if ( dest->holdsText() || source->holdsText() || table->holdsText() ) return false;
     if ( o.op == OperatorId::Unknown ) return false;
     MapShape shape;
     if ( !mapShape( dest->dim, source->dim, table->dim, o.dimension, o.lookupRank, shape ) ) return false;

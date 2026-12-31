@@ -1,4 +1,4 @@
-import { isArray, isNumber, isObject, isUndefined, isString } from "../common/util"
+import { isArray, isNumber, isObject, isUndefined, isString, utf8Length } from "../common/util"
 import { RangeAxis, RangeAxes, Reference, ValueWithEncoding, Primitive } from "./Language"
 import { floor } from "../common/math"
 import ParseData from "./ParseData"
@@ -115,14 +115,14 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
   function readAxis( axis:RangeAxis ):RangeAxis {
     let read = axis as any
     for ( const key of AXIS_SLOTS ) {
-      if ( isReference( axis[ key ] ) ) read = { ...read, [ key ]: [ ...solveReference( axis[ key ] as any ) ] }
+      if ( isReference( axis[ key ] ) ) read = { ...read, [ key ]: referenceNumbers( axis[ key ] as any ) }
     }
     return read
   }
 
   // The same for one item of a subscript.
   function readItem( item:any ) {
-    if ( isReference( item ) ) return [ ...solveReference( item ) ]
+    if ( isReference( item ) ) return referenceNumbers( item )
     if ( !isObject( item ) || isArray( item ) || "value" in item ) return item
     return "axes" in item ? { axes: ( item as RangeAxes ).axes.map( readAxis ) } : readAxis( item as RangeAxis )
   }
@@ -148,7 +148,28 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
     }
   }
 
-  function* solveReference( value:Reference ):Generator<number> {
+  // What a reference gives where only a number can go, in an axis or a
+  // subscript: text yields nothing there.
+  function referenceNumbers( value:Reference ):number[] {
+    return [ ...solveReference( value ) ].filter( isNumber )
+  }
+
+  // A text buffer yields its cells' text, for the command to take as it would a
+  // quoted string.
+  function* readCell( reg:Matrix, index:number ):Generator<number|string> {
+    if ( reg.isText ) {
+      const text = reg.readText( Math.trunc( index ) )
+      if ( text === undefined ) return
+      if ( budget?.meter && !budget.meter.spendText( utf8Length( text ) ) ) throw new SolveOverflow( budget.meter.reason || "stopped" )
+      yield text
+      return
+    }
+    const val = reg.readNumber( index )
+    // NaN is yielded too: dropping it would move every value after it.
+    if ( isNumber( val ) ) yield val
+  }
+
+  function* solveReference( value:Reference ):Generator<number|string> {
     const { register, subscript, offset } = value
     const reg = MatrixResolve && MatrixResolve( register )
     if ( reg ) {
@@ -157,11 +178,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         const size = reg.getSize()
         for ( let i = 0; i < size; i++ ) {
           spend()
-          const val = reg.readNumber( i )
-          // NaN is yielded too: dropping it would move every value after it.
-          if ( isNumber( val ) ) {
-            yield val
-          }
+          yield* readCell( reg, i )
         }
         return
       }
@@ -172,10 +189,7 @@ export function* Solve( arg:SolveArgument, options:SolveOptions = {
         if ( offset ) {
           yield index
         } else if ( index < size ) {   // a fraction of a cell can run past the end
-          const val = reg.readNumber( index )
-          if ( isNumber( val ) ) {
-            yield val
-          }
+          yield* readCell( reg, index )
         }
       }
     }

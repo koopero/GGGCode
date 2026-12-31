@@ -114,6 +114,49 @@ their own marker, so different subsystems share the addressing without colliding
 reads a buffer back as a replayable `G20` write, which makes matrices round-trippable as
 source text.
 
+### Text buffers
+
+`G30 T"Text"` makes a buffer whose cells hold text, one text of any length to a cell. `S`
+counts texts, not characters. `G20`, `G10`, `G25` and `G1` work as they do for numbers:
+
+```text
+G30 L"names" T"Text" V"Lamp","Kitchen fan"
+G20 R"names" P1 V"Fan"
+G10 R"names"                  ; answers G20 R0 P0 V"Lamp","Fan"
+```
+
+- **A reference hands its text to the command, like a quoted string.** `L$names[0]`,
+  `T11 R$names[1]` and `G20 R$names[0] V5` all work. Where only a number will do, as in a
+  range, a coordinate or a subscript, a text cell yields nothing.
+- **`T"Text(16)"` sets a longest length**, in bytes of UTF-8. It is a ceiling, and reserves
+  no memory. A longer text fails with `OK F9; text too long` and the cell keeps what it had;
+  text is never cut short. A later `G30` can raise the limit, or remove it with `T"Text"`.
+  Lowering it fails while a text is too long for it.
+- **Text and numbers don't mix.** A number written to a text buffer fails with
+  `OK F9; not text`. A buffer of numbers passes over text, and the values after it move up.
+  A buffer can't change from one kind to the other.
+- **`G30` checks every value before it changes anything.** `G20` writes values as they
+  arrive, so those before a bad one stay.
+- **In a condition, text is true unless it is empty.** `T9 A$names[0]` runs its block if
+  the cell has any text, even `"0"`.
+- **`A` commands work on text:** they [join, split, pad, compare and read it](gggax.md).
+- **`G` commands can set and copy text, and nothing else.** `Q` operators other than `set` fail,
+  and so do `G40`, `G41` and `G42`, a command that would write numbers into a text
+  buffer, and a `T9` whose `R` names one.
+- **`P13` prints text and numbers together**, as a comment: `P13 A$names[0],": ",$on[0]`
+  answers `;Lamp: 1`. Two numbers in a row have a comma between them.
+- **A [stream](gggsx.md#streams-of-text) can hold text too**, opened with `S30 T"Text"`.
+- **A C++ build can leave out text buffers, streams and commands** with
+  [`GGGAX_ENABLE=0`](cxx.md#runtime-composition). `T"Text"` then fails with
+  `OK F9; unknown storage`, and `D5` doesn't list `Text`.
+- `G10` and `G25` always quote text, whatever `E` asks for, and start a new line after about
+  4096 bytes of it. A text too long to quote within a machine's `maxLineLength` can be stored
+  but not sent back to it.
+
+In a host, `new Matrix( { dim: [4], storage: "Text" } )` makes one, and `readText()` and
+`writeText()` reach its cells. The number methods do nothing to it.
+[C++ hosts](cxx.md#text-matrices) use `TextMatrixT`.
+
 ## Blocks, labels and jumps
 
 Every body the machine queues runs as a **block**: a procedure run (`T11`), the half of a
@@ -250,7 +293,8 @@ host's with everything that line sets running, or one `poll()`. The default is 8
 TypeScript and 4194304 in C++; 0 turns it off.
 
 A unit is about one value: read, written, sampled or stepped over. A `G41` costs a unit per
-kernel cell for every cell it writes, and text costs a unit per 8 characters. Going over
+kernel cell for every cell it writes, and text costs a unit per 8 characters. `A41`, `A45` and `A46` pay for the text they
+search and compare. Going over
 stops the line, drops what it queued, and fails with `OK F9; too much work`. The next line
 starts with a full allowance. A buffer command that is stopped has already written some of
 its cells.
@@ -294,7 +338,10 @@ limits. Each is in bytes, and 0 turns it off:
 - **The figures are close, not exact**: the sizes of what is stored, plus an allowance per
   object. Leave headroom; the fuzzer checks C++ stays under twice `maxMemory`. A device
   should set its own limits, below what it has free.
-- A host's own buffers don't count until a program resizes them. What a program prints
+- **Text counts by its length**, in bytes of UTF-8, on top of a fixed amount for each cell.
+  A cell given a shorter text gives the difference back.
+- A host's own buffers don't count until a program resizes them, though text a program
+  puts in one does. What a program prints
   doesn't count either: `run()` in TypeScript collects it for the caller.
 
 `machine.reset()` puts a machine back as the host set it up. It drops the half-read line,

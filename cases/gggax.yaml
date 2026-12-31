@@ -1,0 +1,506 @@
+# Text commands (gggax): A40 join, A41 split, A42 fit, A45 is, A46 which,
+# A47 number, A48 length. V goes in, W is the buffer the answers go to, and P the
+# first place there. What a text buffer then holds is checked with `exact`.
+
+# --- A40 join -----------------------------------------------------------------
+
+- name: join_line
+  description: "A40 joins texts and numbers into one text. D gives the decimals of every number."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" V21.4583
+    G30 L"line" T"Text" S2
+    A40 W"line" V"Temp ",$t[0],"°C" D1
+    A40 W"line" P1 V"Lamp ","on"
+    G10 R"line"
+  values: []
+  exact: true
+
+- name: join_as_printed
+  description: "Without B, A40 joins values as P13 prints them: text joins what is next to it, and two numbers in a row get a comma."
+  needs: [ gggpx, ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"line" T"Text" S1
+    P13 V"at ",1,2,"mm",3
+    A40 W"line" V"at ",1,2,"mm",3
+    G10 R"line"
+  values: []
+  exact: true
+
+- name: join_between
+  description: "With B, that text goes between every two values. B\"\" puts nothing between them, not even a comma."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"line" T"Text" S3
+    A40 W"line" P0 V"a",1,2,"b" B", "
+    A40 W"line" P1 V"a",1,2,"b" B""
+    A40 W"line" P2 V1,2,3 B0
+    G10 R"line"
+  values: []
+  exact: true
+
+- name: join_nothing
+  description: "A40 with no values gives the empty text."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"line" T"Text" V"old","old"
+    A40 W"line"
+    A40 W"line" P1 V$nothing B","
+    G10 R"line"
+  values: []
+  exact: true
+
+- name: join_decimals
+  description: "D writes exactly that many decimals. Halves round away from zero, and nothing rounds to -0. ∞ stays as it is."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"line" T"Text" S4
+    A40 W"line" P0 V0.125,-0.125,0.375,1.5,-0.001,7 D2 B" "
+    A40 W"line" P1 V0.5,1.5,2.5,-2.5,0.25,-0.25,99.5 D0 B" "
+    A40 W"line" P2 V∞,-∞,9.96875 D1 B" "
+    A40 W"line" P3 V0.5 D-3
+    G10 R"line"
+  values: []
+  exact: true
+
+- name: join_onto_itself
+  description: "Every answer is worked out before any is written, so W can also be read in V."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"log" T"Text" V"a"
+    A40 W"log" V$log[0],"b"
+    A40 W"log" V$log[0],"c",$log[0]
+    G10 R"log"
+  values: []
+  exact: true
+
+# --- A41 split ----------------------------------------------------------------
+
+- name: split_words
+  description: "Without B, A41 splits at runs of spaces, tabs and line breaks, and ignores those at the ends. Places it doesn't need become empty."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"word" T"Text" S4 V"old","old","old","old"
+    A41 W"word" V"  set\tlamp \r\n 5 "
+    G10 R"word"
+  values: []
+  exact: true
+
+- name: split_other_spaces
+  description: "Only those four are spaces to A41. A no-break space is a character like any other."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, unicode ]
+  program: |
+    G30 L"word" T"Text" S3
+    A41 W"word" V"10\u00a0km north"
+    G10 R"word"
+  values: []
+  exact: true
+
+- name: split_at
+  description: "With B, A41 splits at each one and keeps what is empty between two. H gets the number of pieces."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"field" T"Text" S6
+    G30 L"n" S1
+    A41 W"field" V"12.5,,lamp," B"," H"n"
+    G10 R"field"
+    G10 R"n"
+    A41 W"field" V"a -> b -> c" B" -> " H"n"
+    G10 R"field"
+    G10 R"n"
+  values: [ 4, 3 ]
+  exact: true
+
+- name: split_characters
+  description: "B\"\" splits a text into single characters: Unicode code points, however many bytes each takes."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, unicode ]
+  program: |
+    G30 L"c" T"Text" S5
+    A41 W"c" V"né☃💡" B""
+    G10 R"c"
+  values: []
+  exact: true
+
+- name: split_rest
+  description: "A41 never drops text: the last place takes whatever is left, unsplit."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"word" T"Text" S3
+    G30 L"n" S1
+    A41 W"word" V"say hello  to them " H"n"
+    G10 R"word"
+    A41 W"word" V"a,b,,c,d" B","
+    G10 R"word"
+    A41 W"word" V"abcde" B""
+    G10 R"word"
+    A41 W"word" P2 V" one two "
+    G10 R"word"
+    G10 R"n"
+  values: [ 3 ]
+  exact: true
+
+- name: split_nothing
+  description: "An empty text has no words and no characters, but it is one empty piece between separators."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"word" T"Text" S2
+    G30 L"n" S1
+    A41 W"word" V"  " H"n"
+    G10 R"n"
+    A41 W"word" V"" B"" H"n"
+    G10 R"n"
+    A41 W"word" V"" B"," H"n"
+    G10 R"n"
+    A41 W"word" H"n"
+    G10 R"n"
+  values: [ 0, 0, 1, 0 ]
+
+- name: split_overlap
+  description: "Separators are found from the left and don't overlap."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"part" T"Text" S4
+    A41 W"part" V"aXXXbXX" B"XX"
+    G10 R"part"
+  values: []
+  exact: true
+
+- name: split_joined
+  description: "Several values are joined first, as A40 joins them without B."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"part" T"Text" S3
+    A41 W"part" V"a b","c d"
+    G10 R"part"
+    A41 W"part" V1,2,3 B","
+    G10 R"part"
+  values: []
+  exact: true
+
+- name: split_replace
+  description: "Splitting at one text and joining with another replaces it."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, references ]
+  program: |
+    G30 L"part" T"Text" S8
+    G30 L"out" T"Text" S1
+    G30 L"n" S1
+    A41 W"part" V"a-b--c" B"-" H"n"
+    A40 W"out" V$part[0>$n[0]] B"_"
+    G10 R"out"
+  values: []
+  exact: true
+
+# --- A42 fit ------------------------------------------------------------------
+
+- name: fit_cut
+  description: "S is how many characters A42 keeps and X the one to start from. Without T nothing is padded."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" S3
+    A42 W"t" V"temperature","né☃💡z","ab" S4
+    G10 R"t"
+    A42 W"t" V"temperature","né☃💡z","ab" X1 S3
+    G10 R"t"
+    A42 W"t" V"temperature","né☃💡z","ab" X3
+    G10 R"t"
+  values: []
+  exact: true
+
+- name: fit_side
+  description: "T pads to S characters and says which side the text sits on. In the center, an odd one goes after."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" S3
+    A42 W"t" V"abc","é","too long" S6 T"left" B"."
+    G10 R"t"
+    A42 W"t" V"abc","é","too long" S6 T"right" B"."
+    G10 R"t"
+    A42 W"t" V"abc","é","too long" S6 T"center" B"."
+    G10 R"t"
+    A42 W"t" V"abc","é","too long" S6 T1
+    G10 R"t"
+  values: []
+  exact: true
+
+- name: fit_numbers
+  description: "A number is fine where text is wanted, with D decimals. B0 pads with zeros."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" S3
+    A42 W"t" V7,12,123 S2 T"right" B0
+    G10 R"t"
+    A42 W"t" V7,-2.5,0.25 S6 T"right" D2
+    G10 R"t"
+  values: []
+  exact: true
+
+- name: fit_clock
+  description: "Two numbers become a clock: pad each, then join them."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, references ]
+  program: |
+    G30 L"time" V7,5
+    G30 L"d" T"Text" S2
+    G30 L"clock" T"Text" S1
+    A42 W"d" V$time S2 T"right" B"0"
+    A40 W"clock" V$d B":"
+    G10 R"clock"
+  values: []
+  exact: true
+
+- name: fit_filler
+  description: "A longer B repeats, starting over on each side, and is cut to what is missing. B\"\" pads nothing."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" S2
+    A42 W"t" V"ab","" S7 T"center" B"-é☃"
+    G10 R"t"
+    A42 W"t" V"ab","" S7 T"left" B""
+    G10 R"t"
+  values: []
+  exact: true
+
+- name: fit_below_zero
+  description: "S, X and P below 0 count as 0."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" V"-","-"
+    A42 W"t" P-1 V"abc" X-2 S2
+    G10 R"t"
+    A42 W"t" V"abc" S-1
+    G10 R"t"
+  values: []
+  exact: true
+
+- name: fit_bad_side
+  description: "A side that doesn't exist fails, whether by name or by index."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" V"-"
+    A42 W"t" V"abc" S5 T"up"
+    A42 W"t" V"abc" S5 T9
+    G10 R"t"
+  values: []
+  statuses: [ OK, OZ, OZ, OK ]
+  exact: true
+
+# --- A45 is, A46 which --------------------------------------------------------
+
+- name: is_text
+  description: "A45 answers 1 for a text that is one of those in B, and 0 for any other. Upper and lower case are different."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"n" S5
+    A45 W"n" V"fan","Fan","","fan ",5 B"lamp","fan","","5"
+    G10 R"n"
+    A45 W"n" V"fan"
+    G10 R"n" S1
+  values: [ 1, 0, 1, 0, 1, 0 ]
+
+- name: is_condition
+  description: "Its answer is a condition: T9 A runs the block only when the text is the same."
+  needs: [ gggpx, gggtx, ggggx, gggax ]
+  tags: [ text, text commands, conditionals ]
+  program: |
+    G30 L"is" S1
+    A45 W"is" V"on" B"on","yes"
+    T9 A$is
+    P10 V1
+    T0
+    A45 W"is" V"off" B"on","yes"
+    T9 A$is
+    P10 V2
+    T0
+  values: [ 1 ]
+
+- name: which_text
+  description: "A46 gives the place in B of the first text that is the same, and -1 when there is none."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"names" T"Text" V"lamp","fan","heater","fan"
+    G30 L"at" S3
+    A46 W"at" V"fan","lamp","door" B$names
+    G10 R"at"
+  values: [ 1, 0, -1 ]
+
+- name: which_none
+  description: "N is the answer when there is none. A Uint8 buffer can't hold -1, so 255 is a good one there."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"at" S2 T"Uint8"
+    A46 W"at" V"door","fan" B"lamp","fan"
+    G10 R"at" E"V"
+    A46 W"at" V"door","fan" B"lamp","fan" N255
+    G10 R"at" E"V"
+  values: [ 0, 1, 255, 1 ]
+
+- name: which_writes_nothing
+  description: "A reference to place -1 is no cell, so a name that isn't known writes nothing."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, references ]
+  program: |
+    G30 L"names" T"Text" V"lamp","fan"
+    G30 L"level" S2
+    G30 L"at" S1
+    A46 W"at" V"fan" B$names
+    G20 R"level" P$at[0] V5
+    A46 W"at" V"door" B$names
+    G20 R"level" P$at[0] V9
+    G10 R"level"
+  values: [ 0, 5 ]
+
+# --- A47 number, A48 length ---------------------------------------------------
+
+- name: number_read
+  description: "A47 reads a whole text as a number, with any spaces, tabs or line breaks around it."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"n" S8
+    A47 W"n" V"40","-2.5","+3"," 7\t",".5","5.","1e2","250E-1"
+    G10 R"n"
+  values: [ 40, -2.5, 3, 7, 0.5, 5, 100, 25 ]
+
+- name: number_not
+  description: "N is the answer for a text that isn't a number. Names the language gives numbers, and hex, are texts like any other here."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"n" S10
+    A47 W"n" V"x","","-","1 2","1,2","1e","0x10","K","π","5°" N-1
+    G10 R"n"
+  values: [ -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 ]
+
+- name: number_not_default
+  description: "Without N, the answer is ∅."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"n" S2
+    A47 W"n" V"x","5"
+    G10 R"n"
+  values: [ 5 ]
+  exact: true
+  requiresFloat: true
+
+- name: number_infinity
+  description: "∞ reads back as A40 writes it, and a number needs no reading."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"n" S4
+    G30 L"t" T"Text" S1
+    A40 W"t" V-∞
+    A47 W"n" V$t[0],"∞",12.5,∞ N0
+    G10 R"n"
+  values: [ 12.5 ]
+  exact: true
+
+- name: length_characters
+  description: "A48 counts characters, not bytes. A number counts as the text it would be."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, unicode ]
+  program: |
+    G30 L"n" S5
+    A48 W"n" V"","né","☃💡","two words",120
+    G10 R"n"
+  values: [ 0, 2, 2, 9, 3 ]
+
+# --- where the answers go -----------------------------------------------------
+
+- name: answers_from
+  description: "P is the first place in W, as for G20: answers go on from there to the end of every axis, and those past it are passed over."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands, offset ]
+  program: |
+    G30 L"n" S3 V9,9,9
+    A48 W"n" P1 V"a","bc","def"
+    G10 R"n"
+    A48 W"n" P3 V"abcd"
+    G10 R"n"
+    G30 L"t" T"Text" S3,2 G1 V"."
+    A42 W"t" P1,0 V"a","b","c","d","e"
+    G10 R"t"
+    A41 W"t" P1,1 V"x y z"
+    G10 R"t"
+  values: [ 9, 1, 2, 9, 1, 2 ]
+  exact: true
+
+- name: answers_all_or_nothing
+  description: "A text over the longest length fails, and then nothing is written. One past the end of W is passed over, so its length doesn't matter."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text(3)" V"abc","def"
+    A42 W"t" V"x","long"
+    A40 W"t" V"é","é"
+    A41 W"t" V"x y z z"
+    G10 R"t"
+    A42 W"t" V"x","y","long"
+    G10 R"t"
+  values: []
+  statuses: [ OK, OZ, OZ, OZ, OK, OK, OK ]
+  exact: true
+
+- name: answers_wrong_buffer
+  description: "A40 to A42 need a buffer of text and A45 to A48 one of numbers. With none, or one that doesn't exist, they fail with F5."
+  needs: [ ggggx, gggax ]
+  tags: [ text, text commands ]
+  program: |
+    G30 L"t" T"Text" S1
+    A40 W"r" V"a"
+    A48 W"t" V"a"
+    A41 W"t" V"a" H"t"
+    A41 W"t" V"a" H"none"
+    A46 W"none" V"a"
+    A47 V"1"
+    G10 R"r"
+    G10 R"t"
+  values: [ 10, 20, 30 ]
+  statuses: [ OK, OZ, OZ, OZ, OZ, OZ, OZ, OK, OK ]
+  exact: true
+
+- name: text_command_line
+  description: "A typed line runs the procedure named by its first word, with the rest of its words to read."
+  needs: [ ggggx, gggtx, gggax ]
+  tags: [ text, text commands, procedures ]
+  program: |
+    G30 L"line" T"Text" V"set lamp 5"
+    G30 L"word" T"Text" S3
+    G30 L"names" T"Text" V"fan","lamp"
+    G30 L"level" S2
+    G30 L"at" S1
+    G30 L"n" S1
+    T10 L"set"
+    G20 R"level" P$at[0] V$n[0]
+    T0
+    A41 W"word" V$line[0]
+    A46 W"at" V$word[1] B$names
+    A47 W"n" V$word[2] N100
+    T11 R$word[0]
+    G10 R"level"
+  values: [ 0, 5 ]

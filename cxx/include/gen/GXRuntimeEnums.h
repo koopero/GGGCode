@@ -48,6 +48,15 @@ namespace ggg {
           case 24: return "0I";
           default: return nullptr;
         }
+  #if GGGAX_ENABLE
+      case EnumGroupIndex::Side:
+        switch ( value ) {
+          case 0: return "left";
+          case 1: return "right";
+          case 2: return "center";
+          default: return nullptr;
+        }
+  #endif
       default: return nullptr;
     }
   }

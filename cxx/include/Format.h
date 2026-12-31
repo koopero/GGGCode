@@ -34,6 +34,28 @@ namespace ggg {
     return NumberOps<N>::format( number );
   }
 
+  // With `decimals` digits after the point; below 0, however many it has.
+  template <typename N>
+  inline String FormatNumber( const N &number, int decimals ) {
+    return decimals < 0 ? NumberOps<N>::format( number ) : NumberOps<N>::format( number, decimals );
+  }
+
+  // The character of a UTF-8 text at byte `at`: its code point, and the bytes it
+  // takes. A byte that isn't part of a whole character is one by itself, so no
+  // byte stops the rest from being read.
+  inline size_t readCharacter( const String &text, size_t at, unsigned &point ) {
+    const uint8_t lead = (uint8_t) text[at];
+    point = lead;
+    const size_t extra = lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC0 ? 1 : 0;
+    unsigned bits = lead & ( extra == 3 ? 0x07 : extra == 2 ? 0x0F : 0x1F );
+    for ( size_t k = 1; k <= extra; k++ ) {
+      if ( at + k >= text.size() || ( (uint8_t) text[at + k] & 0xC0 ) != 0x80 ) return 1;
+      bits = ( bits << 6 ) | ( (uint8_t) text[at + k] & 0x3F );
+    }
+    if ( extra ) point = bits;
+    return extra + 1;
+  }
+
   // The encoding an E argument asks for (ggggx.encoding), by index or name: the
   // letter after a hex list's 0, or 0 for decimal, which is also what anything
   // unknown gives.

@@ -33,10 +33,10 @@ const INDEXES = [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ]
 const READ = [ "G1", ...INDEXES.map( i => `G10 R${i}` ) ]
 const MARK = "P13 A\"~~~~\""
 
-const generator = ( rnd:Random ) => new Generator( rnd, { hostile: 0 } )
+const generator = ( rnd:Random, text = false ) => new Generator( rnd, { hostile: 0, text } )
 const statements = ( rnd:Random, most:number, keep:RegExp ) => {
   const lines:string[] = []
-  const g = generator( rnd ), count = rnd.int( 1, most )
+  const g = generator( rnd, true ), count = rnd.int( 1, most )
   while ( lines.length < count ) {
     const next = g.statement( 3 )
     if ( next.every( l => keep.test( l ) ) ) lines.push( ...next )
@@ -88,7 +88,7 @@ const LAWS:Record<string, Law> = {
   replay: {
     engines: [ "ts", "double" ],
     shrink: true,
-    make: rnd => statements( rnd, 5, /^G(20|30|40|41|42) / ),
+    make: rnd => statements( rnd, 5, /^(G(20|30|40|41|42)|A4\d) / ),
     check: async ( lines, engine, all ) => {
       const out = data( after( await run( engine, [ ...PROLOGUE, ...lines, MARK, ...READ ] ) ) )
       for ( const other of [ all.ts, all.double ] ) {
@@ -136,7 +136,7 @@ const LAWS:Record<string, Law> = {
     engines: [ "ts", "double" ],
     shrink: true,
     make: rnd => Array.from( { length: rnd.int( 1, 4 ) }, () => [
-      ...statements( rnd, 3, /^(G(20|30 R|40|41|42|25) ?|T10|T0|T11)/ ), `G25 R${rnd.int( 0, 7 )}`,   // a new buffer is watched at the end, in index order
+      ...statements( rnd, 3, /^(G(20|30 R|40|41|42|25) ?|A4\d|T10|T0|T11)/ ), `G25 R${rnd.int( 0, 7 )}`,   // a new buffer is watched at the end, in index order
     ] ).flat().map( l => /^G25/.test( l ) ? l.replace( / E\S*/g, "" ) : l ),
     check: async ( lines, engine ) => {
       const out = await run( engine, [ ...PROLOGUE, ...INDEXES.map( i => `G25 R${i}` ), ...lines, "T0", "T0", ...INDEXES.map( i => `G25 R${i}` ), MARK, ...READ ] )
@@ -175,7 +175,7 @@ const LAWS:Record<string, Law> = {
   block: {
     engines: [ "ts", "double" ],
     shrink: true,
-    make: rnd => statements( rnd, 4, /^(G|P10|P13)/ ),
+    make: rnd => statements( rnd, 4, /^(G|A4|P10|P13)/ ),
     check: async ( lines, engine ) => {
       const plain = await run( engine, [ ...PROLOGUE, MARK, ...lines, ...READ ] )
       if ( failed( plain.filter( l => !/F5/.test( l ) ) ) ) return
@@ -194,7 +194,7 @@ const LAWS:Record<string, Law> = {
   noise: {
     engines: [ "ts", "double" ],
     shrink: true,
-    make: rnd => statements( rnd, 4, /^[GPT]/ ),
+    make: rnd => statements( rnd, 4, /^[AGPT]/ ),
     check: async ( lines, engine ) => {
       // Q30 writes random numbers.
       if ( lines.some( l => /[`;]|Q30|rand/.test( l ) || ( l.match( /"/g ) ?? [] ).length % 2 ) ) return
@@ -263,6 +263,31 @@ const LAWS:Record<string, Law> = {
       if ( again !== line && numbers( again ).join() !== numbers( line ).join() ) return `${engine.name}: first ${line.slice( 0, 150 )} | second ${again?.slice( 0, 150 )}`
     },
   },
+  // Text taken apart and put together again is the same, however few places A41
+  // had; A42 gives the size asked for; and a number written with D reads back.
+  text: {
+    engines: [ "ts", "double", "float", "fixed" ],
+    make: rnd => {
+      const piece = () => rnd.pick( [ "", "a", "b", "ab", "é", "☃x", "💡", ",", "-", " ", "x".repeat( 40 ), "12.5" ] )
+      const text = rnd.times( 0, 12, piece ).join( "" ), size = rnd.int( 0, 20 )
+      switch ( rnd.int( 0, 2 ) ) {
+        case 0: {
+          const at = rnd.pick( [ "", ",", "-", "a", "ab", "é", "💡", " ", "xx" ] )
+          return [ `G30 L"w" T"Text" S${rnd.int( 1, 8 )}`, `A41 W"w" V"${text}" B"${at}" H"n"`, `A40 W"o" V$w[0>$n[0]] B"${at}"`, `P10 V${text ? "$o" : "$o,1"}`, `P10 V"${text}"${text ? "" : ",1"}` ]
+        }
+        case 1: return [ `A42 W"o" V"${text}" S${size} X${rnd.int( 0, 3 )} T${rnd.int( 0, 2 )} B"${rnd.pick( [ " ", "é", "-=", "☃💡a" ] )}"`, "A48 W\"n\" V$o", "P10 V$n", `P10 V${size}` ]
+        default: {
+          const places = rnd.int( 0, 3 ), number = ( rnd.int( -9999, 9999 ) / 10 ** places ).toFixed( places )
+          return [ `A40 W"o" V${number} D${places}`, "A47 W\"n\" V$o", `A45 W"m" V$o B"${number.replace( /^-(0\.?0*)$/, "$1" )}"`, "P10 V$m[0],$n", `P10 V1,${number}` ]
+        }
+      }
+    },
+    check: async ( lines, engine ) => {
+      const out = data( after( await run( engine, [ ...PROLOGUE, "G30 L\"o\" T\"Text\" S1", "G30 L\"n\" S1", MARK, ...lines ] ) ) )
+      if ( out.length !== 2 ) return `${engine.name} text: ${out.length} answers`
+      return compare( [ out[1] ], [ out[0] ], `${engine.name} text` )
+    },
+  },
   // The number types agree, but for precision. Small tame numbers only.
   precision: {
     engines: [ "float", "fixed" ],
@@ -314,7 +339,7 @@ async function main() {
       if ( /Q\S*30|rand/i.test( lines.join( "\n" ) ) ) continue   // random numbers
       const engine = all[ rnd.pick( law.engines ) ]
       const check = async ( l:string[] ) => {
-        const fair = law.shrink ? tidy( l.join( "\n" ) ) && l.every( x => /^\s*([GPT]|$)/.test( x ) ) && !explained( l ) : !( l.length === 1 && explained( [ `P10 V${l[0]}` ] ) )
+        const fair = law.shrink ? tidy( l.join( "\n" ) ) && l.every( x => /^\s*([AGPT]|$)/.test( x ) ) && !explained( l ) : !( l.length === 1 && explained( [ `P10 V${l[0]}` ] ) )
         return fair ? await law.check( l, engine, all ).catch( e => e instanceof Unfair ? undefined : `broke: ${e.message}` ) : undefined
       }
       tried[name] = ( tried[name] ?? 0 ) + 1

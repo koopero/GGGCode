@@ -1,11 +1,12 @@
 import { GGG, GGGFail, Hooks, HookArgs } from "../ggg/Language"
-import { isNumber, isString } from "../common/util"
+import { isNumber, isString, utf8Length } from "../common/util"
 import { GXFails } from "./GXLanguage"
-import { StorageBytes, StorageTypes } from "./Storage"
-import Matrix from "../ggg/Matrix"
+import { StorageBytes, StorageGet } from "./Storage"
+import Matrix, { TextFails } from "../ggg/Matrix"
 import { TargetHookCode, TargetHookCommand, TargetHookValue } from "./Target"
 import { DimAsked, DimSize } from "../ggg/Dim"
-import { MatrixWrite } from "./MatrixWrite"
+import { MemoryPool } from "../ggg/Memory"
+import { MatrixWrite, MatrixWriteText } from "./MatrixWrite"
 
 
 
@@ -35,9 +36,9 @@ export function MatrixInitHookValue( arg:HookArgs ) {
   if ( code === GGG.Alias && isString( value ) ) {
     state.newName = value
   }
-  // V is held until the end so its place on the line, before or after G or S,
+  // V is held until the end so its place on the line, before or after G, S or T,
   // doesn't matter.
-  if ( code === GGG.Value && isNumber( value ) ) {
+  if ( code === GGG.Value ) {
     ( state.values = state.values || [] ).push( value )
   }
   if ( code === GGG.Repeat ) {
@@ -47,7 +48,7 @@ export function MatrixInitHookValue( arg:HookArgs ) {
 
 export function MatrixInitHookEnd( arg:HookArgs ) {
   const { machine, state } = arg
-  const { index, name, newName, storage, values, repeat } = state || {}
+  const { index, name, newName, storage, repeat } = state || {}
   let { dim } = state || {}
   const registers = machine.getRegisterList( Matrix )
 
@@ -60,27 +61,62 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   // may also mean the first one.
   let buffer = ( hasName || hasIndex ? machine.getMatrix( key ) : registers.named[key] ) as Matrix | undefined
 
+  // T0 is a storage too: Array.
+  const asked = storage === undefined || storage === "" || Number.isNaN( storage ) ? undefined : StorageGet( storage )
+  if ( storage !== undefined && !asked ) {
+    machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
+    return
+  }
+  const kind = asked || buffer?.storage || StorageGet( 0 )!
+
+  // A buffer of numbers takes the numbers in V; text among them is passed over.
+  let values:( number|string )[]|undefined = kind.text ? state.values : state.values?.filter( isNumber )
+  if ( !values?.length ) values = undefined
+
   // With no S, a new buffer is as long as its V.
   if ( !buffer && values && !( dim && dim.length ) ) {
     dim = [ values.length ]
   }
 
-  // T0 is a storage too: Array.
-  if ( storage !== undefined && ( storage === "" || Number.isNaN( storage ) || !StorageTypes.get( storage ) ) ) {
-    machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
+  if ( buffer && !!kind.text !== buffer.isText ) {
+    machine.outputFail( GGGFail.LimitExceeded, "text and numbers don't convert" )
     return
   }
-
   // The whole resulting shape counts: axes S leaves out keep their extent.
   const target = buffer
     ? buffer.resizeTarget( { dim, storage } )
-    : { dim: DimAsked( dim ), storage: StorageTypes.get( storage || 0 ), same: false }
+    : { dim: DimAsked( dim ), storage: kind, same: false }
+
+  // Text is checked before anything changes.
+  let text = 0
+  if ( kind.text ) {
+    const { longest } = kind
+    const tooLong = ( value:string ) => !!longest && utf8Length( value ) > longest
+    if ( values?.some( isNumber ) ) return machine.failText( TextFails.NotText )
+    // Only a lower limit than the buffer has can be too short for what it holds.
+    const lowered = buffer && longest && longest < ( buffer.storage.longest ?? Infinity )
+    if ( lowered && !machine.work( buffer.size + ( buffer.textBytes >> 3 ) ) ) return
+    if ( ( values as string[] )?.some( tooLong ) || ( lowered && buffer.data.some( tooLong ) ) ) {
+      return machine.failText( TextFails.TooLong )
+    }
+    if ( values ) {
+      // The bytes V will write, tiled or once.
+      const cells = DimSize( target.dim )
+      const lengths = values.map( value => utf8Length( value as string ) )
+      const sum = ( list:number[] ) => list.reduce( ( a, b ) => a + b, 0 )
+      const times = repeat ? Math.floor( cells / values.length ) : cells < values.length ? 0 : 1
+      const rest = repeat ? cells % values.length : times ? 0 : cells
+      text = times * sum( lengths ) + sum( lengths.slice( 0, rest ) )
+    }
+  }
   const finalName = isString( newName ) ? newName : buffer ? buffer.name : isString( key ) ? key : ""
   const renames = !!buffer && buffer.name !== finalName
   if ( !target.same || renames ) {
     const bytes = target.same ? 0 : StorageBytes( target.storage )
-    if ( !machine.checkMatrix( buffer, target.dim, bytes, finalName ) ) return
+    if ( !machine.checkMatrix( buffer, target.dim, bytes, finalName, text + ( buffer?.textBytes || 0 ) ) ) return
     if ( !target.same && !machine.work( DimSize( target.dim ) + ( buffer ? buffer.size : 0 ) ) ) return
+  } else if ( text && !machine.memory.fits( MemoryPool.Matrix, text ) ) {
+    return machine.failText( TextFails.OutOfMemory )
   }
 
   if ( !buffer ) {
@@ -104,8 +140,11 @@ export function MatrixInitHookEnd( arg:HookArgs ) {
   buffer.clear( { dim, storage } )
 
   // The same write as `G20 R<buffer> V...` (G1 to tile), after the reshape.
-  if ( values ) {
-    MatrixWrite( buffer, { data: values, fill: repeat, meter: machine.meter } )
+  if ( values && kind.text ) {
+    const failure = MatrixWriteText( machine, buffer, values, { fill: repeat } )
+    if ( failure ) return machine.failText( failure )
+  } else if ( values ) {
+    MatrixWrite( buffer, { data: values as number[], fill: repeat, meter: machine.meter } )
   }
 
   if ( isString( newName ) && buffer.name !== newName ) {

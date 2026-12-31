@@ -41,6 +41,18 @@ export function isUndefined( token:any ) : boolean {
   return token === undefined
 }
 
+// Bytes a string takes as UTF-8, the measure of text in both engines.
+export function utf8Length( text:string ) : number {
+  let bytes = text.length
+  for ( let i = 0; i < text.length; i++ ) {
+    const unit = text.charCodeAt( i )
+    if ( unit < 0x80 ) continue
+    // Two units of a surrogate pair make one character of four bytes.
+    bytes += unit < 0x800 || ( unit >= 0xD800 && unit < 0xE000 ) ? 1 : 2
+  }
+  return bytes
+}
+
 export function isFunction( token:any ) : token is ( ...args:any[] ) => any {
   return typeof token === "function"
 }

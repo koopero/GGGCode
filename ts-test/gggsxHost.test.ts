@@ -2,7 +2,7 @@ import { describe, expect, test } from "@jest/globals"
 import Machine from "../ts/ggg/Machine"
 import Format from "../ts/ggg/Format"
 import { GXCommands } from "../ts/ggggx/GXCommands"
-import gggsxCommands from "../ts/gggsx/gggsxCommands"
+import gggsxCommands, { Stream, TStream } from "../ts/gggsx/gggsxCommands"
 import {
   offerStream, boundStream, streamPush, streamEnd, streamPull, StreamEvents,
 } from "../ts/gggsx/StreamHost"
@@ -173,6 +173,88 @@ test( "a sink rounds as S10 E does: 3/255 printed with 6 digits is still 3", asy
 } )
 
 describe( "limits and reset", () => {
+  test( "a stream of text takes lines, strings and an array of strings", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S4 T"Text" E"0G"' )
+    const stream = boundStream( m, "in" )!
+    const snowman = new TextEncoder().encode( "\uFEFF☃\r\nb" )
+    expect( streamPush( m, "in", snowman.subarray( 0, 4 ) ) ).toBe( true )     // mid-character
+    expect( stream.peekText() ).toEqual( [] )
+    expect( streamPush( m, "in", snowman.subarray( 4 ) ) ).toBe( true )
+    expect( stream.peekText() ).toEqual( [ "\uFEFF☃" ] )
+    expect( streamPush( m, "in", "1\n2\n3\n4\n" ) ).toBe( false )             // four into three
+    expect( streamPush( m, "in", [ "x\ny", "" ] ) ).toBe( true )
+    expect( streamPush( m, "in", [ 1 ] ) ).toBe( false )
+    expect( streamEnd( m, "in" ) ).toBe( true )                               // "b" was waiting
+    expect( stream.peekText() ).toEqual( [ "\uFEFF☃", "x\ny", "", "b" ] )
+    expect( stream.peek() ).toEqual( [] )
+    await run( m, 'S30 L"n" M"in" S4' )
+    expect( streamPush( m, "in", [ "a" ] ) ).toBe( false )
+  } )
+
+  test( "a line that never ends is not kept for ever", async () => {
+    const m = machine()
+    m.limits.maxLineLength = 100
+    await run( m, 'S30 L"s" M"in" S4 T"Text"\nS30 L"t" M"out" S4 T"Text(5)"' )
+    for ( let i = 0; i < 50; i++ ) streamPush( m, "in", "x".repeat( 40 ) )
+    expect( boundStream( m, "in" )!.pendingText.length ).toBeLessThan( 110 )
+    streamPush( m, "in", "\n" + "y".repeat( 100 ) + "\nshort\n" )
+    expect( boundStream( m, "in" )!.peekText() ).toEqual( [ "y".repeat( 100 ), "short" ] )
+  } )
+
+  test( "a sink gives a line for each text, and drains", async () => {
+    const m = machine()
+    let told = 0
+    m.on( StreamEvents.Sink, () => told++ )
+    await run( m, 'S30 L"o" M"out" S4 T"Text"\nS20 R"o" V"Lamp","","Grüße"\nS20 R"o" V5\nS20 R"o"' )
+    expect( told ).toBe( 1 )
+    expect( new TextDecoder().decode( streamPull( m, "out", 2 ) ) ).toBe( "Lamp\n\n" )
+    expect( new TextDecoder().decode( streamPull( m, "out" ) ) ).toBe( "Grüße\n" )
+    expect( streamPull( m, "out" ).length ).toBe( 0 )
+  } )
+
+  test( "texts count against the stream limit until they are drained", async () => {
+    const m = machine()
+    await run( m, 'S30 L"s" M"in" S4 T"Text"' )
+    const empty = m.memory.used()
+    await run( m, 'S20 R"s" V"12345678","é"' )
+    expect( m.memory.used() ).toBe( empty + 10 )
+    await run( m, 'S15 R"s" S1' )
+    expect( m.memory.used() ).toBe( empty + 2 )
+    m.limits.maxStreamMemory = empty + 5
+    expect( await run( m, 'S20 R"s" V"1234"' ) ).toBe( "OK F9; out of memory\n" )
+    expect( streamPush( m, "in", "1234\n" ) ).toBe( false )
+    expect( streamPush( m, "in", "123\n" ) ).toBe( true )
+    expect( boundStream( m, "in" )!.peekText() ).toEqual( [ "é", "123" ] )
+    await run( m, 'S30 R"s"' )
+    expect( m.memory.used() ).toBe( empty )
+    m.reset()
+    expect( m.memory.used() ).toBe( 0 )
+  } )
+
+  test( "S10 starts a new line before one gets too long, and the lines replay", async () => {
+    const m = machine()
+    const text = "x".repeat( 1500 )
+    await run( m, `S30 L"s" S8 T"Text"\nS20 R"s" V"${text}","${text}","${text}","","${"y".repeat( 5000 )}","z"` )
+    const lines = ( await run( m, 'S10 R"s"' ) ).split( "\n" ).filter( l => l.startsWith( "S20" ) )
+    expect( lines.map( l => l.length ) ).toEqual( [ 8 + 2 * 1502 + 1, 8 + 1502 + 1 + 2, 8 + 5002, 8 + 3 ] )
+    await run( m, "S30 R0\n" + lines.join( "\n" ) )
+    expect( ( m.getRegisterList( TStream ).list[0] as Stream ).peekText() )
+      .toEqual( [ text, text, text, "", "y".repeat( 5000 ), "z" ] )
+  } )
+
+  test( "a peek counts the texts it copies", async () => {
+    const m = machine()
+    await run( m, 'G30 L"w" T"Text" S2\nS30 L"s" S4 T"Text"\nS20 R"s" V"12345678","abc"' )
+    const before = m.memory.used()
+    await run( m, 'S25 R"s" W"w"' )
+    expect( m.memory.used() ).toBe( before + 11 )
+    m.limits.maxMatrixMemory = 1
+    await run( m, 'S15 R"s"\nS20 R"s" V"a","b"\nS25 R"s" W"w"' )               // shorter: always fits
+    expect( await run( m, 'S20 R"s" V"longer"\nS25 R"s" W"w" P1' ) ).toBe( "OK\nOK F9; out of memory\n" )
+    expect( await run( m, 'G10 R"w"' ) ).toContain( 'V"a","b"' )
+  } )
+
   test( "reset drops streams and unbinds them, and the host's offers stay", async () => {
     const m = machine()
     await run( m, 'S30 L"s" M"in" S8\nS30 L"o" M"out" S8\nS20 R"s" V1,2' )

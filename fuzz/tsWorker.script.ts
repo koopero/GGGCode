@@ -51,7 +51,7 @@ function pulled( machine:KitchenSinkMachine ) {
   const stream = boundStream( machine, "out" )
   const bytes = streamPull( machine, "out" )
   if ( !stream || !bytes.length ) return ""
-  const text = streamEncoding( stream ) === "V"
+  const text = !stream.isText && streamEncoding( stream ) === "V"
   return `\nP10 V${text ? new TextDecoder().decode( bytes ).trim().replace( /\n/g, "," ) : bytes.join()}\n`
 }
 

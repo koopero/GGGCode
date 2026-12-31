@@ -29,6 +29,18 @@
 #error "GGGSX_ENABLE requires GGGGX_ENABLE"
 #endif
 
+// gggax, text: its commands (docs/gggax.md), and buffers and streams of it
+// (docs/runtime.md, "Text buffers"). ggggx and gggsx commands make those, so all
+// are on wherever ggggx is unless turned off, when Text is an unknown storage. A quoted text in a condition or a
+// P13 means the same either way.
+#ifndef GGGAX_ENABLE
+#define GGGAX_ENABLE GGGGX_ENABLE
+#endif
+
+#if GGGAX_ENABLE && !GGGGX_ENABLE
+#error "GGGAX_ENABLE requires GGGGX_ENABLE"
+#endif
+
 // Circular trigonometry is a semantic graphics/operator capability. CORDIC is
 // its fixed-point implementation; floating-point traits continue to use libm.
 #ifndef GGGGX_TRIG_ENABLE

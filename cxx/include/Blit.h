@@ -168,7 +168,7 @@ namespace ggg {
       WorkMeter *meter = nullptr ) {
     using Number = typename T::Number;
     using Coordinate = typename T::Coordinate;
-    if ( o.op == OperatorId::Unknown ) return false;
+    if ( o.op == OperatorId::Unknown || dest->holdsText() || source->holdsText() ) return false;
 
     int dimension = o.dimension;
     // D counts the leading channel axes, so it has to fit inside the dest's own

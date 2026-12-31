@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Text buffers, in both engines. `G30 T"Text"` makes a buffer that holds one
+  text of any length in each cell, and `T"Text(16)"` one with a longest length
+  in bytes of UTF-8. `G20`, `G10`, `G25` and `G1` work on them, and `$names[0]`
+  hands a cell's text to a command like a quoted string, so a buffer can hold
+  names of buffers and procedures. Operators, `G40`, `G41` and `G42` stay
+  numeric. Text counts against `maxMatrixMemory` by its length. See
+  [Text buffers](docs/runtime.md#text-buffers).
+- Streams of text, in both engines. `S30 T"Text"` opens one, and one text is one
+  value to `S20`, `S25`, `S15` and `S10`. A host's source gives it a text per
+  line, and a sink takes a line per text. See
+  [Streams of text](docs/gggsx.md#streams-of-text).
+- Seven commands for text, in both engines: `A40` joins values into one text,
+  `A41` splits one into many, `A42` cuts or pads to a size, `A45` and `A46` look a
+  text up in a list, `A47` reads it as a number, and `A48` gives its length. See
+  [gggax](docs/gggax.md).
+- `Matrix.readText()` and `writeText()` in TypeScript, and `TextMatrixT` and
+  `streamPushTexts()` in C++, for hosts.
+- C++ builds can leave text buffers, streams and commands out with `GGGAX_ENABLE=0`.
+
+### Changed
+
+- Text is truthy unless it is empty, in the `A`, `Y` and `N` of `T9` and `T21`.
+  No text used to be: `T9 A"x"` never ran its block, and `T9 N"x"` always did.
+- `P13` prints numbers as numbers: `P13 A"Lamp: ",1` answers `;Lamp: 1`. They used
+  to print as characters by code point, so `P13 V65` answered `;A` and now
+  answers `;65`.
+- `T1` names the new `Text` storage. It used to fail as an unknown storage.
+
 ## 0.7.0 — 2026-12-23
 
 GGGCode 0.7.0 adds streams, queues that pass values between a program and its

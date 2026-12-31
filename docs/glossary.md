@@ -444,6 +444,7 @@ Key operations:
 - `read(coordinate?, defaultValue?)`
 - `readNumber(coordinate?, defaultValue?)`
 - `readIndex(index, defaultValue?)`
+- `readText(coordinate?)` and `writeText(text, coordinate?)`, for a `"Text"` matrix
 - `clearData(value?)`
 - `writeImageData(imageData, options?)`
 - `saveImageData(imageData?, options?)`

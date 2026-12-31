@@ -93,6 +93,7 @@ function shapeOf( dest: Matrix, source: Matrix, table: Matrix, dimension: number
 // refused command leaves the destination untouched.
 export function mapProblem( dest: Matrix, source: Matrix, table: Matrix, options: MapOptions = {} ): string | undefined {
   if ( dest === table ) return "destination is the table"
+  if ( dest.isText || source.isText || table.isText ) return "a buffer holds text"
   const shape = shapeOf( dest, source, table, options.dimension ?? 0, options.lookupRank ?? 1 )
   if ( typeof shape === "string" ) return shape
   for ( const filter of options.filter ?? [] )

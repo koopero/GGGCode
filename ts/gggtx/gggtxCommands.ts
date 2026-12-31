@@ -150,9 +150,9 @@ const ProcedureInitCommand : Command = {
 // The A/Y/N condition shared by T9 and T21: A = all values truthy, Y = any,
 // N = none. Each code given is ANDed with the others; a code not given is null.
 const conditionArgs = {
-  "A": { description: "only if all values are truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
-  "Y": { description: "only if any value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
-  "N": { description: "only if no value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+  "A": { description: "only if all values are truthy", format: "comma-list:data;one-or-more" },
+  "Y": { description: "only if any value is truthy", format: "comma-list:data;one-or-more" },
+  "N": { description: "only if no value is truthy", format: "comma-list:data;one-or-more" },
 }
 
 const conditionReset = ( state:any ) => {
@@ -161,9 +161,13 @@ const conditionReset = ( state:any ) => {
   state.condN = null
 }
 
+// Every number but 0 is truthy, and every text but the empty one.
+const isTruthy = ( value:any ) : boolean =>
+  isString( value ) ? value !== "" : isNumber( value ) && value !== 0
+
 // Fold one value into the condition; true if the code was a condition code.
 const conditionValue = ( state:any, code:string|undefined, value:any ) : boolean => {
-  const truthy = ( typeof value === "number" ) && value !== 0
+  const truthy = isTruthy( value )
   if ( code === "A" ) state.condA = ( state.condA === null ? true : state.condA ) && truthy
   else if ( code === "Y" ) state.condY = ( state.condY === null ? false : state.condY ) || truthy
   else if ( code === "N" ) state.condN = ( state.condN === null ? true : state.condN ) && !truthy
@@ -181,9 +185,9 @@ const ConditionalCommand : Command = {
   keepsValues: true,
   description: "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise",
   args: {
-    "A": { description: "run if all values are truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
-    "Y": { description: "run if any value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
-    "N": { description: "run if no value is truthy", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+    "A": { description: "run if all values are truthy", format: "comma-list:data;one-or-more" },
+    "Y": { description: "run if any value is truthy", format: "comma-list:data;one-or-more" },
+    "N": { description: "run if no value is truthy", format: "comma-list:data;one-or-more" },
     [GGG.Value]: { description: "iterate the body once per value", type: ArgType.Number, format: "comma-list:number;one-or-more" },
     [GGG.Register]: { description: "iteration matrix register (name or index)", domain: MatrixRegisterDomain },
     [GGG.Offset]: { description: "scalar offset in the iteration register", type: ArgType.Number },

@@ -682,3 +682,180 @@
     S10 R"s"
   values: []
   statuses: [ OK, OZ, OK ]
+
+# --- text ---------------------------------------------------------------------
+
+- name: stream_text
+  description: "A stream of Text storage holds a text in each place, and S10 reads them back quoted."
+  needs: [ gggsx ]
+  tags: [ stream, text ]
+  program: |
+    S30 L"log" T"Text" S4
+    S20 R"log" V"door open","","5"
+    S10 R"log"
+    S1
+  values: []
+  exact: true
+
+- name: stream_text_drain
+  description: "S15 removes whole texts from the head, and pushes wrap round behind them."
+  needs: [ gggsx ]
+  tags: [ stream, text ]
+  program: |
+    S30 L"log" T"Text" S3
+    S20 R"log" V"a","b","c"
+    S15 R"log" S2
+    S20 R"log" V"d","e"
+    S10 R"log"
+    S10 R"log" P1 S1 E"0G"
+  values: []
+  exact: true
+
+- name: stream_text_not_numbers
+  description: "A number can't go in a stream of text, and the push is all or nothing."
+  needs: [ gggsx ]
+  tags: [ stream, text, failure ]
+  program: |
+    S30 L"log" T"Text" S8
+    S20 R"log" V"a",5
+    S20 R"log" V5
+    S10 R"log"
+  values: []
+  statuses: [ OK, OZ, OZ, OK ]
+
+- name: stream_text_longest
+  description: "Text(3) takes at most 3 bytes to a text: a push with a longer one fails whole."
+  needs: [ gggsx ]
+  tags: [ stream, text, failure ]
+  program: |
+    S30 L"log" T"Text(3)" S8
+    S20 R"log" V"abc","abcd"
+    S20 R"log" V"abc"
+    S10 R"log"
+  values: []
+  statuses: [ OK, OZ, OK, OK ]
+
+- name: stream_text_overflow
+  description: "Texts that don't all fit fail with StreamOverflow (F13), as numbers do."
+  needs: [ gggsx ]
+  tags: [ stream, text, failure ]
+  program: |
+    S30 L"log" T"Text" S2
+    S20 R"log" V"a"
+    S20 R"log" V"b","c"
+    S20 R"log" V"b" G1
+    S20 R"log" V"c"
+    S10 R"log"
+  values: []
+  statuses: [ OK, OK, OZ, OK, OZ, OK ]
+
+- name: stream_text_peek
+  description: "S25 copies texts into a text buffer and reports as for numbers. A later cell keeps its text."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek, text ]
+  program: |
+    G30 L"w" T"Text" V"x","y","z"
+    G30 L"ok" S3
+    S30 L"log" T"Text" S8
+    S20 R"log" V"a","b","c" G1
+    S25 R"log" W"w" H"ok" P1
+    G10 R"w"
+    G10 R"ok"
+  values: [ 0, 2, 1 ]
+  exact: true
+
+- name: stream_text_peek_mismatch
+  description: "S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had."
+  needs: [ ggggx, gggsx ]
+  tags: [ stream, peek, text, failure ]
+  program: |
+    G30 L"n" S2
+    G30 L"t" T"Text(1)" V"x","y"
+    S30 L"log" T"Text" S4
+    S30 L"num" S4
+    S20 R"log" V"a","bc"
+    S20 R"num" V1,2
+    S25 R"log" W"n"
+    S25 R"num" W"t"
+    S25 R"log" W"t"
+    G10 R"t"
+  values: []
+  statuses: [ OK, OK, OK, OK, OK, OK, OZ, OZ, OZ, OK ]
+
+- name: stream_text_reopen
+  description: "S30 without T keeps the storage, longest length included; with T it can change between text and numbers, since opening empties the stream."
+  needs: [ gggsx ]
+  tags: [ stream, text ]
+  program: |
+    S30 L"s" T"Text(3)" S4
+    S20 R"s" V"abc"
+    S30 L"s" S6
+    S20 R"s" V"abcd"
+    S30 L"s" T"Array"
+    S20 R"s" V"hi",3
+    S10 R"s"
+  values: [ 104, 105, 3 ]
+  statuses: [ OK, OK, OK, OZ, OK, OK, OK ]
+
+- name: stream_text_lines
+  description: "A host source gives a stream of text a line at a time. A line cut off at the end of a push waits, and CRLF ends a line too."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host, text ]
+  polls: [ 0, 1 ]
+  pushes:
+    - { at: 0, source: input, text: "door open\r\n\n1,2\nlamp" }
+    - { at: 1, source: input, text: " on", end: true }
+  program: |
+    S30 L"log" M"input" T"Text" E"0G"
+    T10 L"show"
+      S10 R"log"
+    T0
+    T12 R"show" S0 G2
+  values: []
+  exact: true
+
+- name: stream_text_line_too_long
+  description: "A line longer than the stream's longest length is skipped, even when it arrives in pieces."
+  needs: [ gggtx, gggsx ]
+  tags: [ stream, host, text ]
+  polls: [ 0, 1 ]
+  pushes:
+    - { at: 0, source: input, text: "abc\nabcd\nabcde" }
+    - { at: 1, source: input, text: "fgh\nabc\r\n" }
+  program: |
+    S30 L"log" M"input" T"Text(3)"
+    T10 L"show"
+      S10 R"log"
+    T0
+    T12 R"show" S0 G2
+  values: []
+  exact: true
+
+- name: stream_text_commands
+  description: "Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty."
+  needs: [ gggpx, ggggx, gggtx, gggsx ]
+  tags: [ stream, host, text, procedures ]
+  polls: [ 0 ]
+  pushes:
+    - { at: 0, source: input, text: "on\noff\non\n" }
+  program: |
+    G30 L"line" T"Text" S1
+    S30 L"in" M"input" T"Text"
+    T10 L"on"
+      P10 V1
+    T0
+    T10 L"off"
+      P10 V0
+    T0
+    T10 L"each"
+      T20 L"top"
+      G20 R"line" V""
+      S25 R"in" W"line"
+      T21 R"done" N$line[0]
+      T11 R$line[0]
+      S15 R"in" S1
+      T21 R"top"
+      T20 L"done"
+    T0
+    T12 R"each" S0 G1
+  values: [ 1, 0, 1 ]

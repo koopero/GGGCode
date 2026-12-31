@@ -68,7 +68,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
         [GGG.Size]: ArgsDimension,
         [GGG.Alias]: ArgsName,
         [GGG.Value]: {
-          description: "Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value.",
+          description: "Values to write from the first cell, as G20 after the reshape: numbers, or strings in a text buffer. With no S, a new buffer takes one cell per value.",
           type: ArgType.Number,
           format: "comma-list:number;one-or-more",
         },
@@ -122,7 +122,7 @@ function GXCommandsForNamespace( namespace?: GXNamespaceArg ) {
         [GGG.Register]: ArgsBufferRef,
         [GGG.Offset]: ArgsPosition,
         [GGG.Value]: {
-          description: "Values to write.",
+          description: "Values to write: numbers, or strings in a text buffer.",
           type: ArgType.Number,
           format: "comma-list:number;one-or-more",
         },

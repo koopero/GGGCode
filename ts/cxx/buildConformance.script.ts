@@ -28,6 +28,7 @@ const subsystemBits:Record<string,number> = {
   ggggx: 1 << 2,
   gggdx: 1 << 3,
   gggsx: 1 << 4,
+  gggax: 1 << 5,
 }
 
 function cEscape( s: string ): string {
@@ -109,7 +110,7 @@ async function build() {
   header += "namespace ggg_conformance {\n"
   header += `  constexpr double EPSILON = ${cNum( EPSILON )};\n`
   header += "  enum Subsystem : unsigned {\n"
-  header += "    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3, GGGSX = 1u << 4\n"
+  header += "    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3, GGGSX = 1u << 4, GGGAX = 1u << 5\n"
   header += "  };\n"
 
   // Per-case value arrays (a zero-length array is ill-formed in C++, so empty

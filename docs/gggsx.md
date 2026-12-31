@@ -62,6 +62,33 @@ A stream has:
 | encoding | how host bytes map to values (`ggggx.encoding`) |
 | binding | optional host source or sink name |
 
+### Streams of text
+
+`S30 T"Text"` opens a stream that holds a text in each place, of any length, and
+`T"Text(16)"` one whose texts are at most 16 bytes of UTF-8, as for a
+[text buffer](runtime.md#text-buffers):
+
+```ggg
+S30 L"log" T"Text" S8
+S20 R"log" V"door open","fan on"
+S10 R"log"                     ; S20 R0 V"door open","fan on"
+```
+
+- One text is one value, however long, in every count: capacity, peek, drain and
+  status.
+- `S20` takes only texts. A number fails with `OK F9; not text`, and a text over the
+  longest length with `OK F9; text too long`. Either way nothing is pushed.
+- `S25` copies texts into a text buffer. Text and numbers don't mix there either:
+  `OK F9; text and numbers don't convert`. If one text is too long for the
+  window, none are copied. The status buffer `H` always holds numbers.
+- `S10` always quotes text, whatever `E` asks for, and starts another `S20` line after
+  about 4096 bytes of it.
+- A host's bytes are [lines](#host-binding), whatever `E` says.
+- A text takes stream memory until it is drained.
+
+In a stream of numbers, a text in `V` is still its characters' code points, as `P10`
+prints them.
+
 ## Commands
 
 | command | name | mirrors | summary |
@@ -110,7 +137,7 @@ table like the rest of gggsx.
 | arg | kind | meaning |
 | --- | --- | --- |
 | `R` | reference | stream (index or name) |
-| `V` | number list | values to append, in order |
+| `V` | number list | values to append, in order; texts for a stream of text |
 | `G` | boolean | end the stream after these values |
 
 - **A push is all or nothing.** If the values do not all fit in the free
@@ -255,6 +282,7 @@ ggg::offerStream( &machine, "input", false );   // false: a source
 ggg::offerStream( &machine, "output", true );   // true: a sink
 ggg::streamPush( &machine, "input", bytes, size );
 ggg::streamPushText( &machine, "input", "1,2,3\n" );
+ggg::streamPushTexts( &machine, "input", { "door open" } );   // for a stream of text
 ggg::streamEnd( &machine, "input" );
 ggg::streamPull( &machine, "output", out );     // appends to a std::vector<uint8_t>
 
@@ -284,6 +312,11 @@ which defaults from its storage type:
   the range `1:3`, is skipped.
 - A string pushed by the host is always decimal text, and an array of numbers
   goes in as values, whatever the encoding.
+- **A stream of text** takes bytes or a string as lines, one text to a line, ended by
+  LF or CRLF. A line cut off at the end of a push waits for the rest, and `streamEnd`
+  reads it as it stands. A line over the stream's longest length is skipped, as is
+  one over `limits.maxLineLength` in a stream without one. An array of strings goes in
+  as values, line breaks and all.
 - `streamEnd` reads a number still waiting for a delimiter, then marks the
   stream ended (status cell 2 of `S25`).
 
@@ -294,6 +327,7 @@ which defaults from its storage type:
 | `0G` / `0H` | one byte per value, floored and clamped as `G10 E` does |
 | `0I` / `0J` | one byte per two values; an odd last value waits for its pair |
 | `V` (decimal) | one value per line |
+| a stream of text | one text per line, as it is: a line break inside one gives two lines |
 
 **Default encodings.** A stream with no `E` uses its storage type's encoding,
 the same one `G10` uses. These are chosen so every value the storage holds

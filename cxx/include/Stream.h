@@ -15,6 +15,8 @@ namespace ggg {
   // stream's storage, so values are clamped and quantized exactly as a G30
   // buffer of that storage would hold them. Every position the language sees
   // is relative to the head; the ring underneath is never visible.
+  //
+  // A stream of Text storage holds a text in each place instead of a number.
   template <class T = DefaultTraits>
   class StreamT : public ListItem {
   public:
@@ -22,6 +24,7 @@ namespace ggg {
 
     MatrixBaseT<T> *ring = nullptr;          // null when the capacity is 0
     const StorageDescriptor *storage = &StorageDescriptors[0];
+    Index longest = 0;                       // of Text( longest ), else 0
     Index head = 0;
     Index available = 0;
     bool ended = false;
@@ -37,7 +40,7 @@ namespace ggg {
     // delimiter.
     String binding;
     String pendingText;
-    // What the ring, the stream and its name take from the stream pool.
+    // What the ring, its texts, the stream and its name take from the stream pool.
     MemoryCharge charge;
 
     ~StreamT() { setRing( nullptr ); }
@@ -50,8 +53,25 @@ namespace ggg {
     Index capacity() const { return ring ? ring->sizeScalar() : 0; }
     Index freeSpace() const { return ended ? 0 : capacity() - available; }
 
+    // Its values are text: pushText and textAt reach them, and push does nothing.
+    bool holdsText() const { return storage->text; }
+
+    // Why a text can't go in a stream of text, or nullptr.
+    const char * refusal( const String &text ) const {
+      return longest && text.size() > (size_t) longest ? TextFails::TooLong : nullptr;
+    }
+
+    // Empty `count` texts from the head, and give back the memory they took.
+    void forget( Index count ) {
+      if ( !ring || !holdsText() ) return;
+      const size_t held = ring->textBytes();
+      for ( Index i = 0; i < count; i++ ) ring->writeText( String(), ( head + i ) % capacity() );
+      charge.giveBack( held - ring->textBytes() );
+    }
+
     // Empty the stream and clear `ended`.
     void reset() {
+      forget( available );
       head = 0;
       available = 0;
       ended = false;
@@ -60,18 +80,41 @@ namespace ggg {
 
     // All or nothing: false, and nothing appended, when the values don't fit.
     bool push( const std::vector<Number> &values ) {
-      if ( (Index) values.size() > freeSpace() ) return false;
-      const Index cap = capacity();
-      for ( const Number &value : values ) {
-        ring->writeScalarFloat( value, ( head + available ) % cap );
+      if ( (Index) values.size() > freeSpace() || holdsText() ) return false;
+      for ( const Number &value : values ) append( value );
+      return true;
+    }
+
+    // One value, once freeSpace() has been checked.
+    void append( Number value ) {
+      ring->writeScalarFloat( value, ( head + available ) % capacity() );
+      available++;
+    }
+
+    // As push, for a stream of text: every one has passed refusal(). Their memory
+    // is reserved first; answers TextFails::OutOfMemory when there is none.
+    const char * pushText( MemoryBudget &memory, const std::vector<String> &texts, bool &pushed ) {
+      pushed = false;
+      if ( (Index) texts.size() > freeSpace() || !holdsText() ) return nullptr;
+      size_t bytes = 0;
+      for ( const String &text : texts ) bytes += text.size();
+      if ( !charge.add( memory, MemoryPool::Stream, bytes ) ) return TextFails::OutOfMemory;
+      for ( const String &text : texts ) {
+        ring->writeText( text, ( head + available ) % capacity() );
         available++;
       }
-      return true;
+      pushed = true;
+      return nullptr;
     }
 
     // The value `offset` places after the head (offset < available).
     Number at( Index offset ) const {
       return ring->readScalarFloat( ( head + offset ) % capacity(), 0 );
+    }
+
+    // The same for a stream of text.
+    const String & textAt( Index offset ) const {
+      return *ring->readText( ( head + offset ) % capacity() );
     }
 
     // How many values a read of up to `count` from `offset` would give.
@@ -85,6 +128,7 @@ namespace ggg {
     // Remove up to `count` values (all when negative) from the head.
     Index drain( Index count ) {
       Index n = ( count < 0 || count > available ) ? available : count;
+      forget( n );
       if ( capacity() ) head = ( head + n ) % capacity();
       available -= n;
       return n;

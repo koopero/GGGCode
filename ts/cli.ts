@@ -91,7 +91,7 @@ export function attachPNGOutput( machine:Machine, template:string ) {
 
 // Canonical names of every built-in extension, in load order. Used by the
 // `--all` / `-a` option to load them all.
-const builtinExtensions = [ "gggpx", "ggggx", "gggtx", "gggsx", "gggdx" ]
+const builtinExtensions = [ "gggpx", "ggggx", "gggtx", "gggsx", "gggax", "gggdx" ]
 
 function loadCommandsFromBuiltinExtension( name:string ) {
   switch( name ) {
@@ -114,6 +114,10 @@ function loadCommandsFromBuiltinExtension( name:string ) {
     case "s":
     case "gggsx":
       return require("./gggsx/gggsxCommands").default
+
+    case "a":
+    case "gggax":
+      return require("./gggax/gggaxCommands").default
   }
 
   throw new Error(`Built-in extension not found: ${name}`)

@@ -4,7 +4,7 @@ import { GXCode, GXCommandNumbers, GXFails, GXNamespace, GXNamespaceArg } from "
 import { BoxRegions } from "./Regions"
 import { DimOffset, DimPad, DimSize } from "../ggg/Dim"
 import { Matrix } from "../ggggx"
-import { isArray } from "../common/util"
+import { isArray, isString, utf8Length } from "../common/util"
 import { MemoryPool } from "../ggg/Memory"
 import { ceil, min } from "../common/math"
 
@@ -24,7 +24,9 @@ export type MatrixReadCodeOptions = {
 // whose lowest non-zero axis is j, up to the next boundary of axis j + 1. These
 // split a flat [start, end) run into such pieces -- one for 1-D buffers, at most
 // one per axis otherwise.
-export function *ReplayPieces( dim: number[], start: number, end: number ): Generator<[ number, number ]> {
+// `fits` may end a piece sooner.
+export function *ReplayPieces( dim: number[], start: number, end: number,
+  fits = ( start: number, end: number ) => end ): Generator<[ number, number ]> {
   const total = DimSize( dim )
   let pos = start
   while ( pos < end ) {
@@ -40,7 +42,7 @@ export function *ReplayPieces( dim: number[], start: number, end: number ): Gene
       rest = Math.floor( rest / size )
       stride *= size
     }
-    const pieceEnd = min( end, ( Math.floor( pos / span ) + 1 ) * span )
+    const pieceEnd = fits( pos, min( end, ( Math.floor( pos / span ) + 1 ) * span ) )
     yield [ pos, pieceEnd ]
     pos = pieceEnd
   }
@@ -71,10 +73,26 @@ export function boxFits( machine:any, buffer:Matrix, offset:number[] = [], size:
   return machine.work( rows )
 }
 
-// How many values a replayable line carries.
+// The work in a replayable line: a unit for each value, and one for every 8
+// bytes of a text.
 export const lineValues = ( line:Token ) => {
   const data = line.args?.[ line.args.length - 1 ]?.data
-  return isArray( data ) ? data.length : 1
+  if ( !isArray( data ) ) return 1
+  return ( data as any[] ).reduce( ( sum, value ) => sum + 1 + ( isString( value ) ? utf8Length( value ) >> 3 : 0 ), 0 )
+}
+
+// Bytes of text a replayable line may carry, so that it stays well inside
+// limits.maxLineLength. A longer text has a line to itself.
+const LineText = 4096
+
+// Where a line of texts that starts at `start` has to end.
+export const textLineEnd = ( readText:( index:number ) => string|undefined ) => ( start:number, end:number ) => {
+  let bytes = 0
+  for ( let i = start; i < end; i++ ) {
+    bytes += utf8Length( readText( i ) || "" )
+    if ( bytes > LineText && i > start ) return i
+  }
+  return end
 }
 
 export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
@@ -101,7 +119,8 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
     }= options
     
     const { name = "", index = -1, dim, storage } = matrix
-    encoding = encoding || storage.encoding 
+    // Text is always quoted, whatever encoding was asked for.
+    encoding = storage.text ? storage.encoding : encoding || storage.encoding
 
     if ( header ) {
       if ( MatrixInit ) {
@@ -128,8 +147,9 @@ export function MatrixReadForNamespace( namespace?: GXNamespaceArg ) {
       for ( let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++ ) {
         const chunkStart = start + chunkIndex * chunk
         const chunkEnd = Math.min( chunkStart + chunk, end )
-        for ( const [ pieceStart, pieceEnd ] of ReplayPieces( dim, chunkStart, chunkEnd ) ) {
-          const data = matrix.read( pieceStart, new Array( pieceEnd - pieceStart ) ) as number[]
+        for ( const [ pieceStart, pieceEnd ] of ReplayPieces( dim, chunkStart, chunkEnd, storage.text ? textLineEnd( i => matrix.readText( i ) ) : undefined ) ) {
+          const data = storage.text ? matrix.data.slice( pieceStart, pieceEnd ) as string[]
+            : matrix.read( pieceStart, new Array( pieceEnd - pieceStart ) ) as number[]
           if ( MatrixWrite ) {
             yield {
               command: commandName( MatrixWrite ),

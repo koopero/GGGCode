@@ -71,9 +71,9 @@ export class MemoryBudget {
     return true
   }
 
-  // Add to what `owner` holds.
+  // Add to what `owner` holds, or with a negative number give some of it back.
   add( owner:object, pool:MemoryPool, bytes:number ) : boolean {
-    return this.charge( owner, pool, ( this.charges.get( owner )?.bytes || 0 ) + bytes )
+    return this.charge( owner, pool, Math.max( 0, ( this.charges.get( owner )?.bytes || 0 ) + bytes ) )
   }
 
   release( owner:object ) {

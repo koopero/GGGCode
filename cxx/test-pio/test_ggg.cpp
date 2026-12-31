@@ -355,6 +355,15 @@ struct ConformanceMachineT : public ggg::MachineT<T> {
       this->addCommand( new ggg::StreamDescribeT<T>() );
       this->addCommand( new ggg::StreamOpenT<T>() );
     }
+    if ( subsystemMask & ggg_conformance::GGGAX ) {
+      this->addCommand( new ggg::TextJoinT<T>() );
+      this->addCommand( new ggg::TextSplitT<T>() );
+      this->addCommand( new ggg::TextFitT<T>() );
+      this->addCommand( new ggg::TextIsT<T>() );
+      this->addCommand( new ggg::TextWhichT<T>() );
+      this->addCommand( new ggg::TextNumberT<T>() );
+      this->addCommand( new ggg::TextLengthT<T>() );
+    }
     if ( subsystemMask & ggg_conformance::GGGDX ) {
       this->addCommand( new ggg::LanguageDescriptionT<T>() );
       this->addCommand( new ggg::LanguageBasicsT<T>() );
@@ -642,7 +651,7 @@ void test_conformance_fixed() {
   // cases explicitly marked as requiring an IEEE floating backend.
   int skippedForFloat = 0;
   runConformance<ggg::FixedTraits>( false, false, &skippedForFloat );
-  TEST_ASSERT_EQUAL_INT( 4, skippedForFloat );
+  TEST_ASSERT_EQUAL_INT( 5, skippedForFloat );
 }
 
 struct FixedPrintMachine : public ggg::MachineT<ggg::FixedTraits> {
@@ -797,6 +806,71 @@ void test_stream_host_sinks() {
     m.go( "S30 L\"o\" M\"out\" S8\nS20 R\"o\" V1\nS20 R\"o\" G1" );
     TEST_ASSERT_EQUAL_INT( 1, (int) m.sinks.size() );
     TEST_ASSERT_EQUAL_STRING( "out", m.sinks[0].c_str() );
+  }
+}
+
+void test_stream_host_text() {
+  const auto texts = []( StreamHostMachine &m, const char *name ) {
+    ggg::String all;
+    auto *stream = ggg::boundStream( &m, name );
+    for ( ggg::Index i = 0; i < stream->available; i++ ) all += "[" + stream->textAt( i ) + "]";
+    return all;
+  };
+  {
+    StreamHostMachine m;   // lines, whatever the encoding, split anywhere
+    m.go( "S30 L\"s\" M\"in\" S4 T\"Text\" E\"0G\"" );
+    TEST_ASSERT_TRUE( m.pushBytes( { 0xe2, 0x98 } ) );
+    TEST_ASSERT_TRUE( m.pushBytes( { 0x83, '\r', '\n', 'b' } ) );
+    TEST_ASSERT_EQUAL_STRING( "[\xE2\x98\x83]", texts( m, "in" ).c_str() );
+    TEST_ASSERT_FALSE( m.pushText( "1\n2\n3\n4\n" ) );   // four into three
+    TEST_ASSERT_TRUE( ggg::streamPushTexts( &m, "in", { "x\ny", "" } ) );
+    TEST_ASSERT_TRUE( ggg::streamEnd( &m, "in" ) );       // "b" was waiting
+    TEST_ASSERT_EQUAL_STRING( "[\xE2\x98\x83][x\ny][][b]", texts( m, "in" ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // a line that never ends is not kept for ever
+    m.limits.maxLineLength = 100;
+    m.go( "S30 L\"s\" M\"in\" S4 T\"Text\"" );
+    for ( int i = 0; i < 50; i++ ) m.pushText( ggg::String( 40, 'x' ).c_str() );
+    TEST_ASSERT_LESS_THAN( 110, (int) ggg::boundStream( &m, "in" )->pendingText.size() );
+    m.pushText( ( "\n" + ggg::String( 100, 'y' ) + "\nshort\n" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( ( "[" + ggg::String( 100, 'y' ) + "][short]" ).c_str(), texts( m, "in" ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // S10 starts a new line before one gets too long
+    const ggg::String x( 1500, 'x' ), y( 5000, 'y' ), q( "\"" ), next( "\",\"" );
+    m.go( ( "S30 L\"s\" S8 T\"Text\"\nS20 R\"s\" V\"" + x + next + x + next + x + next + next + y + next + "z\"" ).c_str() );
+    m.out.clear();
+    m.go( "S10 R\"s\"" );
+    const ggg::String line( "S20 R0 V\"" ), end( "\"\n" );
+    TEST_ASSERT_TRUE( m.out == line + x + next + x + end + line + x + next + end + line + y + end + line + "z" + end + "OK\n" );
+  }
+  {
+    StreamHostMachine m;   // a sink gives a line for each
+    m.go( "S30 L\"o\" M\"out\" S4 T\"Text\"\nS20 R\"o\" V\"Lamp\",\"\",\"Fan\"" );
+    std::vector<uint8_t> b;
+    ggg::streamPull( &m, "out", b, 2 );
+    TEST_ASSERT_EQUAL_STRING( "Lamp\n\n", std::string( b.begin(), b.end() ).c_str() );
+    b = m.pull();
+    TEST_ASSERT_EQUAL_STRING( "Fan\n", std::string( b.begin(), b.end() ).c_str() );
+  }
+  {
+    StreamHostMachine m;   // texts take stream memory until they are drained
+    m.go( "S30 L\"s\" M\"in\" S4 T\"Text\"" );
+    const size_t empty = m.memory.used();
+    m.go( "S20 R\"s\" V\"12345678\",\"\xC3\xA9\"" );
+    TEST_ASSERT_EQUAL_INT( (int) empty + 10, (int) m.memory.used() );
+    m.go( "S15 R\"s\" S1" );
+    TEST_ASSERT_EQUAL_INT( (int) empty + 2, (int) m.memory.used() );
+    m.limits.maxStreamMemory = (ggg::Index) empty + 5;
+    m.go( "S20 R\"s\" V\"1234\"" );
+    TEST_ASSERT_FALSE( m.pushText( "1234\n" ) );
+    TEST_ASSERT_TRUE( m.pushText( "123\n" ) );
+    TEST_ASSERT_EQUAL_STRING( "[\xC3\xA9][123]", texts( m, "in" ).c_str() );
+    m.go( "S30 R\"s\"" );
+    TEST_ASSERT_EQUAL_INT( (int) empty, (int) m.memory.used() );
+    m.reset();
+    TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
   }
 }
 
@@ -1015,6 +1089,215 @@ void test_memory_and_reset() {
 // A host may delete its matrices before the machine or after it. Without a
 // memory checker a stray read goes unseen, so the first pass keeps the matrix but
 // marks it as program-made: a destructor that looks at it would release it.
+// Text buffers beyond what cases/text.yaml covers: the host's side, memory,
+// reset and long lines. Mirrors ts-test/TextMatrix.test.ts.
+void test_matrix_text() {
+  using Text = ggg::TextMatrixT<ggg::FloatTraits>;
+  const auto quoted = []( const char *start, size_t length, const char *end = "\"\n" ) {
+    return std::string( start ) + std::string( length, 'x' ) + end;
+  };
+  const char *refused = "OK F9; out of memory\n";
+
+  // The host's own handle.
+  Text names( { 2, 2 }, 4 );
+  TEST_ASSERT_EQUAL_STRING( "Text(4)", names.storageName() );
+  TEST_ASSERT_TRUE( names.writeText( "a", 0 ) );
+  TEST_ASSERT_TRUE( names.writeText( "abcd", 3 ) );
+  TEST_ASSERT_FALSE( names.writeText( "abcde", 3 ) );
+  TEST_ASSERT_FALSE( names.writeText( "a", 4 ) );
+  TEST_ASSERT_EQUAL_STRING( "abcd", names.readText( 3 )->c_str() );
+  TEST_ASSERT_NULL( names.readText( 4 ) );
+  TEST_ASSERT_EQUAL_INT( 5, (int) names.textBytes() );
+  names.writeScalarFloat( 7, 0 );                              // no numbers here
+  float number = -1;
+  TEST_ASSERT_FALSE( names.readScalarChecked( 0, number ) );
+  TEST_ASSERT_TRUE( names.reshape( { 1, 2 } ) );
+  TEST_ASSERT_EQUAL_STRING( "a", names.readText( 0 )->c_str() );
+  TEST_ASSERT_EQUAL_INT( 1, (int) names.textBytes() );
+
+  MatrixCmdMachine m;
+  ggg::addConfiguredCommands<ggg::FloatTraits>( &m );
+  auto ran = [&]( const std::string &program ) { m.out.clear(); m.run( program ); return m.out; };
+
+  // Text counts against the budget, and comes back.
+  m.limits.maxMatrixMemory = 2000;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 L\"a\" T\"Text\" S4\n" ).c_str() );
+  const size_t empty = m.memory.used();
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( quoted( "G20 R\"a\" V\"", 1000 ) ).c_str() );
+  TEST_ASSERT_EQUAL_INT( (int) empty + 1000, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_STRING( refused, ran( quoted( "G20 R\"a\" P1 V\"", 1000 ) ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "", m.getRegister( 0 )->readText( 1 )->c_str() );
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( quoted( "G20 R\"a\" G1 V\"", 300 ) ).c_str() );
+  TEST_ASSERT_EQUAL_INT( (int) empty + 1200, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G20 R\"a\" G1 V\"\"\n" ).c_str() );
+  TEST_ASSERT_EQUAL_INT( (int) empty, (int) m.memory.used() );
+
+  // G30 sees that V fits before it changes anything.
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 R\"a\" S2 V\"keep\",\"me\"\n" ).c_str() );
+  const size_t held = m.memory.used();
+  TEST_ASSERT_EQUAL_STRING( refused, ran( quoted( "G30 R\"a\" S8 G1 V\"", 250 ) ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( refused, ran( quoted( "G30 R\"a\" G1 V\"", 900 ) ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( refused, ran( quoted( "G30 L\"b\" T\"Text\" S8 G1 V\"", 250 ) ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 1, (int) m.registers->count() );
+  TEST_ASSERT_EQUAL_INT( (int) held, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_STRING( "G20 R0 P0 V\"keep\",\"me\"\nOK\n", ran( "G10 R0\n" ).c_str() );
+
+  // A reshape or a new longest length moves the count with the text.
+  TEST_ASSERT_EQUAL_STRING( "OK\nOK\n", ran( "G30 R\"a\" T\"Text(9)\"\nG30 R\"a\" S1\n" ).c_str() );
+  TEST_ASSERT_EQUAL_INT( (int) ( held - 2 - sizeof( ggg::String ) ), (int) m.memory.used() );
+  m.reset();
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+
+  // Text a program puts in a host's matrix counts until reset, which leaves it
+  // there and gives the matrix its shape back.
+  auto *host = new Text( { 2 }, 400 );
+  host->writeText( "host", 0 );
+  host->name = "host";
+  m.addRegister( host );
+  m.limits.maxMatrixMemory = 500;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( quoted( "G20 R\"host\" V\"", 400 ) ).c_str() );
+  TEST_ASSERT_EQUAL_INT( 396, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_STRING( refused, ran( quoted( "G20 R\"host\" P1 V\"", 400 ) ).c_str() );
+  m.reset();
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+  TEST_ASSERT_EQUAL_INT( 400, (int) host->readText( 0 )->size() );
+  m.limits.maxMatrixMemory = 5000;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 R\"host\" S2,2 V\"a\",\"b\",\"c\"\n" ).c_str() );
+  m.reset();
+  TEST_ASSERT_EQUAL_INT( 2, (int) host->size );
+  TEST_ASSERT_EQUAL_STRING( "b", host->readText( 1 )->c_str() );
+  TEST_ASSERT_EQUAL_INT( 0, (int) m.memory.used() );
+  host->locked = true;
+  TEST_ASSERT_EQUAL_STRING( "OK\n", ran( "G30 R\"host\" V\"c\"\n" ).c_str() );
+  TEST_ASSERT_NOT_NULL( strstr( ran( "G30 R\"host\" S3\n" ).c_str(), "F9; buffer is locked" ) );
+  TEST_ASSERT_NOT_NULL( strstr( ran( "G30 R\"host\" T\"Text\"\n" ).c_str(), "F9; buffer is locked" ) );
+
+  // Long texts split over lines that replay; one past a line's share has a line
+  // to itself.
+  m.limits.maxMatrixMemory = 1 << 20;
+  ran( quoted( "G30 L\"l\" T\"Text\" V\"a\",\"", 9000, "\",\"b\",\"c\"\n" ) );
+  const std::string lines = ran( "G10 R\"l\"\n" );
+  TEST_ASSERT_EQUAL_INT( 14 + 1 + 9013 + 1 + 18 + 1 + 3, (int) lines.size() );
+  TEST_ASSERT_NOT_NULL( strstr( lines.c_str(), "\nG20 R1 P2 V\"b\",\"c\"\nOK\n" ) );
+  const std::string copy = ran( "G30 L\"copy\" T\"Text\" S4\n" + lines + "G10 R1\n" );
+  TEST_ASSERT_TRUE( copy.size() > lines.size() && copy.compare( copy.size() - lines.size(), lines.size(), lines ) == 0 );
+
+  // Text costs work by its length.
+  m.limits.maxWork = 1000;
+  TEST_ASSERT_NOT_NULL( strstr( ran( "P13 A$l,$l,$l\n" ).c_str(), "F9; too much work" ) );
+}
+
+// A number with a set count of decimals, in every number type: the same text as
+// JavaScript's toFixed.
+template <class N> static void checkDecimals() {
+  const auto text = []( N value, int decimals ) { return ggg::FormatNumber( value, decimals ); };
+  const auto part = []( long over, long under ) { return ggg::NumberOps<N>::ratio( over, under ); };
+  TEST_ASSERT_EQUAL_STRING( "0.13", text( part( 1, 8 ), 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "-0.13", text( part( -1, 8 ), 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "0.38", text( part( 3, 8 ), 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "0.375", text( part( 3, 8 ), 3 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "3", text( part( 5, 2 ), 0 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "10", text( part( 19, 2 ), 0 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "-100", text( part( -199, 2 ), 0 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "21.5", text( part( 257, 12 ) + part( 1, 24 ), 1 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "0.0", text( part( -1, 1000 ), 1 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "7.0000000000000000", text( N( 7 ), 16 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "\xE2\x88\x9E", text( ggg::NumberOps<N>::infinity(), 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "0.5", text( part( 1, 2 ), -1 ).c_str() );
+}
+void test_decimals() {
+  checkDecimals<double>();
+  checkDecimals<float>();
+  checkDecimals<ggg::FixedTraits::Number>();
+  TEST_ASSERT_EQUAL_STRING( "1.00", ggg::FormatNumber( 1.005, 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "1e+21", ggg::FormatNumber( 1e21, 2 ).c_str() );
+  TEST_ASSERT_EQUAL_STRING( "\xE2\x88\x85", ggg::FormatNumber( (double) NAN, 2 ).c_str() );
+}
+
+// Text commands beyond what cases/gggax.yaml covers: limits, memory, a host's
+// own buffers, and bytes that aren't UTF-8. Mirrors ts-test/gggax.test.ts.
+void test_text_commands() {
+  const auto x = []( size_t length ) { return std::string( length, 'x' ); };
+  const char *noMemory = "OK F9; out of memory\n", *noWork = "OK F9; too much work\n";
+  const auto machine = []() {
+    auto m = std::make_unique<MatrixCmdMachine>();
+    ggg::addConfiguredCommands<ggg::FloatTraits>( m.get() );
+    return m;
+  };
+  const auto ran = []( MatrixCmdMachine &m, const std::string &program ) { m.out.clear(); m.run( program + "\n" ); return m.out; };
+  const auto text = []( MatrixCmdMachine &m, const char *name, int cell ) { return *m.resolveRegisterByName( name )->readText( cell ); };
+
+  {   // New text counts against the budget, and too much of it changes nothing.
+    auto held = machine();
+    MatrixCmdMachine &m = *held;
+    m.limits.maxMatrixMemory = 2000;
+    ran( m, "G30 L\"a\" T\"Text\" S3 V\"" + x( 500 ) + "\",\"b\",\"c\"" );
+    const size_t used = m.memory.used();
+    TEST_ASSERT_EQUAL_STRING( "OK\n", ran( m, "A40 W\"a\" P1 V$a[0],$a[0]" ).c_str() );
+    TEST_ASSERT_EQUAL_INT( (int) used + 999, (int) m.memory.used() );
+    TEST_ASSERT_EQUAL_STRING( noMemory, ran( m, "A42 W\"a\" V\"x\",$a[1],$a[1]" ).c_str() );
+    TEST_ASSERT_EQUAL_INT( 500, (int) text( m, "a", 0 ).size() );
+    TEST_ASSERT_EQUAL_INT( 1000, (int) text( m, "a", 1 ).size() );
+    TEST_ASSERT_EQUAL_STRING( "c", text( m, "a", 2 ).c_str() );
+    TEST_ASSERT_EQUAL_INT( (int) used + 999, (int) m.memory.used() );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", ran( m, "A41 W\"a\"" ).c_str() );
+    TEST_ASSERT_EQUAL_INT( (int) used - 502, (int) m.memory.used() );
+  }
+  {   // A big size is refused before anything is built.
+    auto held = machine();
+    MatrixCmdMachine &m = *held;
+    ran( m, "G30 L\"a\" T\"Text\" V\"keep\"" );
+    TEST_ASSERT_EQUAL_STRING( noWork, ran( m, "A42 W\"a\" V\"x\" S1000000000 T\"left\"" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( noWork, ran( m, "A42 W\"a\" V\"x\" S1e30 T\"right\" B\"\xE2\x98\x83\"" ).c_str() );
+    m.limits.maxWork = 0;                          // then its memory is what counts
+    TEST_ASSERT_EQUAL_STRING( noMemory, ran( m, "A42 W\"a\" V\"x\" S1e30 T\"right\" B\"\xE2\x98\x83\"" ).c_str() );
+    m.limits.maxMemory = 100000;
+    TEST_ASSERT_EQUAL_STRING( noMemory, ran( m, "A42 W\"a\" V\"x\" S1000000 T\"left\"" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( noMemory, ran( m, "A40 W\"a\" V0:200 B\"" + x( 1000 ) + "\"" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "keep", text( m, "a", 0 ).c_str() );
+  }
+  {   // Searching and comparing cost work by the characters looked at.
+    auto held = machine();
+    MatrixCmdMachine &m = *held;
+    m.limits.maxWork = 20000;
+    ran( m, "G30 L\"a\" T\"Text\" S2 V\"" + x( 4000 ) + "\"" );
+    ran( m, "G30 L\"b\" T\"Text\" S2 V\"" + x( 400 ) + "y\"" );
+    TEST_ASSERT_EQUAL_STRING( noWork, ran( m, "A41 W\"a\" V$a[0] B$b[0]" ).c_str() );
+    TEST_ASSERT_EQUAL_INT( 4000, (int) text( m, "a", 0 ).size() );
+    ran( m, "G30 L\"n\" S200\nG30 L\"many\" T\"Text\" S200 G1 V\"x\",\"y\"\nG30 L\"all\" T\"Text\" S201 G1 V\"z\"" );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", ran( m, "A46 W\"n\" V$many B$many" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( noWork, ran( m, "A46 W\"n\" V$many B$all N7" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "G20 R2 P0 V0,1\nOK\n", ran( m, "G10 R\"n\" S2" ).c_str() );
+  }
+  {   // A locked buffer takes answers, and a watcher sees them.
+    auto held = machine();
+    MatrixCmdMachine &m = *held;
+    auto *host = new ggg::TextMatrixT<ggg::FloatTraits>( { 2 }, 8 );
+    host->writeText( "a", 0 );
+    host->writeText( "b", 1 );
+    host->name = "host";
+    host->locked = true;
+    m.addRegister( host );
+    ran( m, "G25 R\"host\"" );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", ran( m, "A42 W\"host\" V\"a\",\"new\"" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "G20 R0 P1 V\"new\"\nOK\n", ran( m, "G25 R\"host\"" ).c_str() );
+  }
+  {   // A byte that isn't part of a whole character is one by itself.
+    auto held = machine();
+    MatrixCmdMachine &m = *held;
+    auto *host = new ggg::TextMatrixT<ggg::FloatTraits>( { 1 } );
+    host->writeText( "\xFF" "a\xE2\x98" "b\xC3", 0 );
+    host->name = "raw";
+    m.addRegister( host );
+    ran( m, "G30 L\"n\" S1\nG30 L\"c\" T\"Text\" S7" );
+    TEST_ASSERT_EQUAL_STRING( "OK\n", ran( m, "A48 W\"n\" V$raw" ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "G20 R1 P0 V6\nOK\n", ran( m, "G10 R\"n\"" ).c_str() );
+    ran( m, "A41 W\"c\" V$raw B\"\"" );
+    TEST_ASSERT_EQUAL_STRING( "\xE2", text( m, "c", 2 ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "\xC3", text( m, "c", 5 ).c_str() );
+    TEST_ASSERT_EQUAL_STRING( "", text( m, "c", 6 ).c_str() );
+  }
+}
 void test_matrix_lifetime() {
   using Host = ggg::Matrix<float,false,ggg::FloatTraits>;
   struct Counted : public Host {
@@ -1918,6 +2201,9 @@ int main() {
   RUN_TEST(test_matrix_commands);
   RUN_TEST(test_matrix_locked);
   RUN_TEST(test_memory_and_reset);
+  RUN_TEST(test_matrix_text);
+  RUN_TEST(test_decimals);
+  RUN_TEST(test_text_commands);
   RUN_TEST(test_matrix_lifetime);
   RUN_TEST(test_work);
   RUN_TEST(test_stored_values_survive);
@@ -1938,6 +2224,7 @@ int main() {
   RUN_TEST(test_fixed_number_machine);
   RUN_TEST(test_stream_host_sources);
   RUN_TEST(test_stream_host_sinks);
+  RUN_TEST(test_stream_host_text);
   RUN_TEST(test_stream_host_binding);
   RUN_TEST(test_stream_limits);
   UNITY_END();

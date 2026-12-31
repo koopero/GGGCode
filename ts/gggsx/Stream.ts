@@ -1,5 +1,6 @@
-import Matrix from "../ggg/Matrix"
-import { MemoryPerObject } from "../ggg/Memory"
+import { isString, utf8Length } from "../common/util"
+import Matrix, { TextFails } from "../ggg/Matrix"
+import { MemoryPerObject, MemoryPool } from "../ggg/Memory"
 import { StorageBytes, StorageProps, StorageType } from "../ggggx/Storage"
 import {
   EnumDomainKind,
@@ -13,6 +14,8 @@ import {
 // storage types (clamping, quantizing) as a G30 buffer of that storage. Every
 // position the language sees is relative to the head: 0 is the oldest value
 // still held, and the ring underneath is never visible.
+//
+// A stream of Text storage holds a text in each place instead of a number.
 //
 
 export enum GGGSXEnumGroupIndex {
@@ -68,6 +71,25 @@ export class Stream {
     return this.ring.storage
   }
 
+  // Its values are text: pushText and peekText reach them, and push and peek
+  // do nothing.
+  get isText() : boolean {
+    return this.ring.isText
+  }
+
+  // Why a value can't go in a stream of text.
+  refusal( value:unknown ) : TextFails|undefined {
+    const { longest } = this.storage
+    if ( !isString( value ) ) return TextFails.NotText
+    if ( longest && utf8Length( value ) > longest ) return TextFails.TooLong
+  }
+
+  // Empty `count` texts from the head, so that they take no memory.
+  private forget( count:number ) {
+    if ( !this.isText ) return
+    for ( let i = 0; i < count; i++ ) this.ring.writeText( "", ( this.head + i ) % this.capacity )
+  }
+
   // Empty the stream and clear `ended`; a new capacity or storage reallocates.
   reset( capacity?:number, storage?:StorageProps ) {
     if ( capacity !== undefined || storage !== undefined ) {
@@ -75,8 +97,10 @@ export class Stream {
       this.ring = new Matrix( {
         dim: [ this.capacity ],
         // Matrix takes a storage name or index, not the resolved type.
-        storage: storage ?? this.ring.storage.index,
+        storage: storage ?? this.ring.storage.name as StorageProps,
       } )
+    } else {
+      this.forget( this.available )
     }
     this.head = 0
     this.available = 0
@@ -87,10 +111,20 @@ export class Stream {
 
   // All or nothing: false (and nothing appended) when the values don't fit.
   push( values:number[] ) : boolean {
-    if ( values.length > this.free ) return false
+    if ( values.length > this.free || this.isText ) return false
     const { capacity } = this
     for ( const value of values ) {
       this.ring.write( [ value ], ( this.head + this.available ) % capacity )
+      this.available++
+    }
+    return true
+  }
+
+  // As push, for a stream of text. The machine counts the memory: pushTexts.
+  pushText( texts:string[] ) : boolean {
+    if ( !this.isText || texts.length > this.free || texts.some( text => this.refusal( text ) ) ) return false
+    for ( const text of texts ) {
+      this.ring.writeText( text, ( this.head + this.available ) % this.capacity )
       this.available++
     }
     return true
@@ -106,17 +140,50 @@ export class Stream {
     const start = Math.max( 0, offset )
     const n = this.span( offset, count )
     const out:number[] = []
+    if ( this.isText ) return out
     for ( let i = 0; i < n; i++ ) {
       out.push( this.ring.readIndex( ( this.head + start + i ) % this.capacity, 0 ) )
     }
     return out
   }
 
+  // As peek, for a stream of text.
+  peekText( offset:number = 0, count:number = Infinity ) : string[] {
+    const start = Math.max( 0, offset )
+    const n = this.isText ? this.span( offset, count ) : 0
+    return Array.from( { length: n }, ( _, i ) => this.ring.readText( ( this.head + start + i ) % this.capacity ) || "" )
+  }
+
   // Remove up to `count` values from the head; returns how many went.
   drain( count:number = Infinity ) : number {
     const n = Math.max( 0, Math.min( count, this.available ) )
+    this.forget( n )
     if ( this.capacity ) this.head = ( this.head + n ) % this.capacity
     this.available -= n
     return n
   }
+}
+
+// Bring a stream's memory up to date with its shape, name and texts.
+export function chargeStream( machine:any, stream:Stream ) {
+  machine.memory.charge( stream, MemoryPool.Stream,
+    streamMemory( stream.capacity, stream.storage, stream.name ) + stream.ring.textBytes )
+}
+
+// Put texts on the end of a stream, all or nothing, and count their memory.
+// False when they don't fit the stream; the caller has asked stream.refusal().
+export function pushTexts( machine:any, stream:Stream, texts:string[] ) : TextFails.OutOfMemory|boolean {
+  if ( texts.length > stream.free ) return false
+  const bytes = texts.reduce( ( sum, text ) => sum + utf8Length( text ), 0 )
+  if ( !machine.memory.fits( MemoryPool.Stream, bytes ) ) return TextFails.OutOfMemory
+  if ( !stream.pushText( texts ) ) return false
+  chargeStream( machine, stream )
+  return true
+}
+
+// Remove up to `count` values from the head, and give back what texts took.
+export function drainStream( machine:any, stream:Stream, count?:number ) : number {
+  const n = stream.drain( count )
+  if ( n && stream.isText ) chargeStream( machine, stream )
+  return n
 }

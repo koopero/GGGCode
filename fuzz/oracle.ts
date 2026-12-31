@@ -48,6 +48,9 @@ function close( a:number, b:number, hex:boolean ) {
   return Math.abs( a - b ) <= Math.max( hex ? 1.01 : 1e-6, 2e-5 * Math.max( Math.abs( a ), Math.abs( b ) ) )
 }
 
+// Quoted text may hold numbers a program wrote there, with C++'s 6 digits.
+const roughText = ( word:string ) => word.replace( /\d+\.\d+(e[-+]?\d+)?|\d+e[-+]?\d+|\d{7,}/gi, n => Number( n ).toPrecision( 5 ) )
+
 const linesOf = ( out:string ) => out.split( "\n" ).map( words ).filter( w => w.length )
 
 // Undefined when equal, else a short account of the first difference.
@@ -59,6 +62,7 @@ export function difference( a:string, b:string ):string | undefined {
     if ( !p || !q || p.length !== q.length ) return report
     for ( let j = 0; j < p.length; j++ ) {
       if ( p[j] === q[j] ) continue
+      if ( p[j].includes( "\"" ) && roughText( p[j] ) === roughText( q[j] ) ) continue
       const m = p[j].match( numberWord ), n = q[j].match( numberWord )
       if ( !m || !n || m[1] !== n[1] ) return report
       const u = numbersOf( m[2] ), v = numbersOf( n[2] )
@@ -124,9 +128,10 @@ export class Judge {
   // Leaves out what would bury new findings: malformed lines, programs a known
   // bug explains, runs that hit a limit or a full queue (TS ends the whole
   // program there, and C++, which reads a stream, goes on with the host's next
-  // line), and output the harness cut at 8 MB.
+  // line), and output the harness cut at 8 MB. An F9 that only refuses its own
+  // command is no limit.
   private fair( program:string, out:string ) {
-    return tidy( program ) && !/ F[29]\b/.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
+    return tidy( program ) && !/ F2\b| F9\b(?!; (unknown storage|not text|text too long|text and numbers|a buffer holds text|unknown side))/.test( out ) && !this.explained( program.split( "\n" ).filter( l => !fixed.has( l ) ) )
   }
 
   // One engine on its own: enough to look for a finding that names it.
