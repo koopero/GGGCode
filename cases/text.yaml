@@ -1,0 +1,344 @@
+# Text buffers (ggggx, storage "Text"): one text of any length per cell. The case
+# format compares numbers only, so what a text buffer holds is checked with
+# `exact`, or read as a number would be: P10 prints a text as its code points.
+
+- name: text_create
+  description: "T\"Text\" makes a buffer of text. With no S it has one cell per text in V, and G10 answers with a G20 that writes the same texts back."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" V"Lamp","Fan","Kitchen light"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_empty_cells
+  description: "A new cell holds the empty text."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" S2,2 V"Lamp"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_print
+  description: "A reference to a text cell gives the command its text, just like a quoted string. P10 prints a string as its code points."
+  needs: [ gggpx, ggggx ]
+  tags: [ text, references, print ]
+  program: |
+    G30 L"names" T"Text" V"Hi","é☃"
+    P10 V$names[0]
+    P10 V$names[1]
+  values: [ 72, 105, 233, 9731 ]
+
+- name: text_print_all
+  description: "A bare reference reads every cell in order, and text and numbers mix in one list."
+  needs: [ gggpx, ggggx ]
+  tags: [ text, references, print ]
+  program: |
+    G30 L"names" T"Text" V"a","bc"
+    P10 V1,$names,2
+  values: [ 1, 97, 98, 99, 2 ]
+
+- name: text_print_range
+  description: "A subscript picks text cells as it picks number cells: ranges, lists and other references."
+  needs: [ gggpx, ggggx ]
+  tags: [ text, references ]
+  program: |
+    G30 L"names" T"Text" V"a","b","c"
+    G30 L"order" V2,0
+    P10 V$names[1:]
+    P10 V$names[$order]
+  values: [ 98, 99, 99, 97 ]
+
+- name: text_offsets
+  description: "$names@[...] gives the offsets of text cells, which are numbers."
+  needs: [ gggpx, ggggx ]
+  tags: [ text, references ]
+  program: |
+    G30 L"names" T"Text" V"a","b","c"
+    P10 V$names@[1:2]
+  values: [ 1, 2 ]
+
+- name: text_not_a_number
+  description: "Where only a number will do -- a range, an axis, a subscript -- a text cell yields nothing."
+  needs: [ gggpx, ggggx ]
+  tags: [ text, references ]
+  program: |
+    G30 L"names" T"Text" V"5"
+    P10 V7,0:$names[0],8
+    P10 V$r[$names[0]],9
+  values: [ 7, 8, 9 ]
+
+- name: text_grows
+  description: "A cell takes text of any length, and its neighbours stay as they are."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"names" T"Text" V"a","b","c"
+    G20 R"names" P1 V"a much longer text than the one that was here before"
+    G10 R"names"
+    G20 R"names" P1 V"b"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_write_box
+  description: "G20 writes texts from P to the end of every axis, as it does numbers."
+  needs: [ ggggx ]
+  tags: [ text, matrix, offset ]
+  program: |
+    G30 L"names" T"Text" S2,2 V"a","b","c","d"
+    G20 R"names" P1,0 V"x","y"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_copy
+  description: "A reference copies text from one buffer to another."
+  needs: [ ggggx ]
+  tags: [ text, matrix, references ]
+  program: |
+    G30 L"names" T"Text" V"Lamp","Fan"
+    G30 L"copy" T"Text" V$names[1],$names[0]
+    G10 R"copy"
+  values: []
+  exact: true
+
+- name: text_repeat
+  description: "G1 repeats texts to fill the buffer."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" S5 G1 V"on","off"
+    G10 R"names"
+    G20 R"names" P1 G1 V"?"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_escapes
+  description: "Quotes, backslashes, line breaks and characters outside ASCII come back as they went in, on one line."
+  needs: [ ggggx ]
+  tags: [ text, matrix, unicode ]
+  program: |
+    G30 L"names" T"Text" V"say \"hi\"","a\\b","two\nlines","a;b","\u00e9 💡"
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_reshape
+  description: "A reshape keeps the text in every cell inside both shapes. Cells it adds are empty."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" S2,2 V"a","b","c","d"
+    G30 R"names" S3,1
+    G10 R"names"
+  values: []
+  exact: true
+
+- name: text_encoding_ignored
+  description: "Text always reads back quoted, whatever encoding E asks for."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"names" T"Text" V"Lamp"
+    G10 R"names" E"0H"
+  values: []
+  exact: true
+
+- name: text_list
+  description: "G1 lists a text buffer with its storage, longest length included."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"names" T"Text" S4
+    G30 L"codes" T"Text(3)" S2,2
+    G1
+  values: []
+  exact: true
+
+- name: text_longest
+  description: "T\"Text(4)\" holds at most 4 bytes of UTF-8 in a cell. A longer text fails with F9 and the cell keeps what it had: nothing is ever cut short."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"codes" T"Text(4)" V"LAMP","☃"
+    G20 R"codes" P0 V"LAMPS"
+    G20 R"codes" P1 V"☃☃"
+    G10 R"codes"
+  values: []
+  statuses: [ OK, OZ, OZ, OK ]
+  exact: true
+
+- name: text_longest_change
+  description: "The longest length can be raised or removed. Lowering it fails while a text is too long for it, and changes nothing."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"codes" T"Text(4)" V"LAMP"
+    G30 R"codes" T"Text(2)"
+    G30 R"codes" T"Text(8)"
+    G30 R"codes" S2
+    G1
+    G30 R"codes" T"Text"
+    G1
+  values: []
+  statuses: [ OK, OZ, OK, OK, OK, OK, OK ]
+  exact: true
+
+- name: text_longest_bad
+  description: "A longest length is a whole number of at least 1. Anything else is an unknown storage."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"a" T"Text(0)"
+    G30 L"a" T"Text(-1)"
+    G30 L"a" T"Text(1.5)"
+    G30 L"a" T"Text()"
+    G30 L"a" T"text"
+  values: []
+  status: OZ
+
+- name: text_longest_no_cells
+  description: "A buffer made with neither S nor V has no cells yet. Its longest length can change all the same."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"codes" T"Text(2)"
+    G30 R"codes" T"Text(8)"
+    G30 R"codes" S2 V"LAMP"
+    G10 R"codes"
+  values: []
+  exact: true
+
+- name: text_refuses_numbers
+  description: "A number can't go in a text buffer. G20 takes values one at a time, so those before the number are written."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G30 L"names" T"Text" V"a","b","c"
+    G20 R"names" V"x",5,"z"
+    G10 R"names"
+  values: []
+  statuses: [ OK, OZ, OK ]
+  exact: true
+
+- name: text_init_checks_first
+  description: "G30 checks every value before it changes anything, so a failure leaves the buffer as it was."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" V"a","b"
+    G30 R"names" S3 V"x",5
+    G30 R"names" S3 T"Text(2)" V"x","long"
+    G30 L"new" T"Text" V5
+    G1
+    G10 R"names"
+  values: []
+  statuses: [ OK, OZ, OZ, OZ, OK, OK ]
+  exact: true
+
+- name: text_number_buffer
+  description: "A buffer of numbers passes over text, and the values after it move up."
+  needs: [ ggggx ]
+  tags: [ text, matrix ]
+  program: |
+    G20 R"r" V"Lamp",5
+    G10 R"r"
+  values: [ 5, 20, 30 ]
+
+- name: text_no_convert
+  description: "Text and numbers don't turn into each other: changing a buffer from one to the other fails."
+  needs: [ ggggx ]
+  tags: [ text, matrix, init ]
+  program: |
+    G30 L"names" T"Text" V"5"
+    G30 R"names" T"Array"
+    G30 R"r" T"Text"
+    G10 R"names"
+    G10 R"r"
+  values: [ 10, 20, 30 ]
+  statuses: [ OK, OZ, OZ, OK, OK ]
+  exact: true
+
+- name: text_only_set
+  description: "Text can be set and nothing else: any other operator fails."
+  needs: [ ggggx ]
+  tags: [ text, matrix, operators ]
+  program: |
+    G30 L"names" T"Text" V"a"
+    G20 R"names" Q"add" V"b"
+    G20 R"names" Q"set" V"c"
+    G10 R"names"
+  values: []
+  statuses: [ OK, OZ, OK, OK ]
+  exact: true
+
+- name: text_no_blit
+  description: "G40, G41 and G42 work on numbers, so a text buffer in any of their places fails."
+  needs: [ ggggx ]
+  tags: [ text, blit ]
+  program: |
+    G30 L"names" T"Text" S3
+    G40 R"names" W"r"
+    G40 R"r" W"names"
+    G41 R"r" W"m" M"names"
+    G42 R"r" W"m" M"names"
+  values: []
+  statuses: [ OK, OZ, OZ, OZ, OZ ]
+
+- name: text_watch
+  description: "G25 watches a text buffer like any other: the header and every text first, then only the cells that changed."
+  needs: [ ggggx ]
+  tags: [ text, matrix, watch ]
+  program: |
+    G30 L"names" T"Text" V"a","b","c"
+    G25 R"names"
+    G20 R"names" P1 V"B"
+    G20 R"names" P2 V"c"
+    G25 R"names"
+    G25 R"names"
+  values: []
+  exact: true
+
+- name: text_selects
+  description: "Text from a buffer works wherever a command takes a string: here it names the buffer to make and the one to read."
+  needs: [ ggggx ]
+  tags: [ text, references ]
+  program: |
+    G30 L"names" T"Text" V"left","right"
+    G30 L$names[1] V7,8
+    G10 R$names[1]
+  values: [ 7, 8 ]
+
+- name: text_calls
+  description: "A text buffer can hold the names of procedures to run."
+  needs: [ gggpx, gggtx, ggggx ]
+  tags: [ text, references, procedures ]
+  program: |
+    T10 L"red"
+    P10 V1
+    T0
+    T10 L"blue"
+    P10 V2
+    T0
+    G30 L"steps" T"Text" V"blue","red"
+    T11 R$steps[0]
+    T11 R$steps[1]
+  values: [ 2, 1 ]
+
+- name: text_not_a_loop_register
+  description: "T9 writes each value into its R buffer, and a number can't go in one of text. The loop fails before its body runs, and the program goes on."
+  needs: [ gggpx, gggtx, ggggx ]
+  tags: [ text, iteration ]
+  program: |
+    G30 L"names" T"Text" V"a"
+    T9 V1,2 R"names"
+    P10 V7
+    T0
+    P10 V8
+  values: [ 8 ]
+  statuses: [ OK, OZ, OK ]

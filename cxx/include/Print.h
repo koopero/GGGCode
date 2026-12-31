@@ -99,37 +99,11 @@ namespace ggg {
       if ( takeEncoding( true ) ) return;
       writeCode();
 
-      const String &text = string;
-      size_t i = 0;
-      while ( i < text.size() ) {
-        uint8_t lead = (uint8_t) text[i];
-        unsigned cp;
-        int extra = 0;
-        if ( lead >= 0xF0 ) { cp = lead & 0x07; extra = 3; }
-        else if ( lead >= 0xE0 ) { cp = lead & 0x0F; extra = 2; }
-        else if ( lead >= 0xC0 ) { cp = lead & 0x1F; extra = 1; }
-        else { cp = lead; }  // ASCII, or a stray continuation byte
-
-        size_t used = 1;  // ASCII, or a malformed lead: the byte alone
-        if ( extra > 0 ) {
-          unsigned acc = cp;
-          bool valid = true;
-          for ( int k = 1; k <= extra; k++ ) {
-            if ( i + (size_t) k >= text.size() || ( (uint8_t) text[i + k] & 0xC0 ) != 0x80 ) {
-              valid = false;
-              break;
-            }
-            acc = (acc << 6) | ( (uint8_t) text[i + k] & 0x3F );
-          }
-          if ( valid ) {
-            cp = acc;
-            used = (size_t) extra + 1;
-          }
-        }
-
-        number = (Number) cp;
+      for ( size_t i = 0; i < string.size(); ) {
+        unsigned point;
+        i += readCharacter( string, i, point );
+        number = (Number) point;
         printNumber();
-        i += used;
       }
     }
 
@@ -140,8 +114,11 @@ namespace ggg {
   };
   using PrintNumbers = PrintNumbersT<>;
 
+  // Text and numbers in the order given. Two numbers in a row have a comma
+  // between them, as in a list; text joins what is next to it.
   template <class T = DefaultTraits>
   class PrintStringT : virtual public CommandTypeT<T> {
+    bool afterNumber = false;
   protected:
     using Base = CommandTypeT<T>;
     using Base::machine; using Base::code; using Base::number;
@@ -158,40 +135,20 @@ namespace ggg {
     }
 
     void hookCommand() override {
+      afterNumber = false;
       machine->output( Comment );
     }
     void hookString() override {
       String text = string;
       for ( Char &c : text ) c = inComment( c );
       machine->output( text );
+      afterNumber = false;
     }
 
-
     void hookNumber() override {
-      // A number that is no code point prints as U+FFFD, the replacement character.
-      const long point = toInteger<long>( NumberOps<Number>::floor( number ) );
-      const bool valid = number == number && point >= 0 && point <= 0x10FFFF
-        && !( point >= 0xD800 && point <= 0xDFFF );
-      unsigned int codepoint = valid ? (unsigned int) point : 0xFFFD;
-      if (codepoint <= 0x7F) {
-          // Single byte (ASCII)
-          machine->output( inComment( (Char) codepoint ) );
-      } else if (codepoint <= 0x07FF) {
-          // Two bytes
-          machine->output(static_cast<uint8_t>(0xC0 | ((codepoint >> 6) & 0x1F)));
-          machine->output(static_cast<uint8_t>(0x80 | (codepoint & 0x3F)));
-      } else if (codepoint <= 0xFFFF) {
-          // Three bytes
-          machine->output(static_cast<uint8_t>(0xE0 | ((codepoint >> 12) & 0x0F)));
-          machine->output(static_cast<uint8_t>(0x80 | ((codepoint >> 6) & 0x3F)));
-          machine->output(static_cast<uint8_t>(0x80 | (codepoint & 0x3F)));
-      } else if (codepoint <= 0x10FFFF) {
-          // Four bytes
-          machine->output(static_cast<uint8_t>(0xF0 | ((codepoint >> 18) & 0x07)));
-          machine->output(static_cast<uint8_t>(0x80 | ((codepoint >> 12) & 0x3F)));
-          machine->output(static_cast<uint8_t>(0x80 | ((codepoint >> 6) & 0x3F)));
-          machine->output(static_cast<uint8_t>(0x80 | (codepoint & 0x3F)));
-      }
+      if ( afterNumber ) machine->output( GGG::Comma );
+      machine->output( FormatNumber( number ) );
+      afterNumber = true;
     }
 
     void hookFinish() override {

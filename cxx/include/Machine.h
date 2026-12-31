@@ -320,13 +320,14 @@ namespace ggg {
         m->watchSpec.clear();
         m->watchRank = 0;
         m->watchCharge.clear();
+        // Text a program put in a host's matrix is the host's from now on.
+        m->charge.clear();
         if ( !m->changedByProgram ) continue;
         m->changedByProgram = false;
         m->name = m->hostName;
         renamed = true;
         // If the memory isn't there the matrix keeps the shape it has.
         if ( m->dim != m->hostDim ) m->reshape( m->hostDim );
-        m->charge.clear();
       }
       if ( renamed ) registers->removeIf( []( MatrixBaseT<T> * ) { return false; }, []( MatrixBaseT<T> * ) {} );
     }
@@ -1154,17 +1155,57 @@ namespace ggg {
       return index;
     }
 
+    // Put one value a program gives in a cell of a matrix of text; nullptr is a
+    // number. Answers why it can't be, leaving the cell as it was, or nullptr.
+    // A cell outside the matrix is passed over, as a number is.
+    const char * writeText( MatrixBaseT<T> * reg, Index index, const String * value ) {
+      const String * held = reg->readText( index );
+      if ( !held ) return nullptr;
+      if ( !value ) return TextFails::NotText;
+      const size_t bytes = value->size(), before = held->size();
+      if ( reg->longestText() && bytes > (size_t) reg->longestText() ) return TextFails::TooLong;
+      if ( !meter.spendText( bytes ) ) return nullptr;
+      if ( bytes > before && !reg->charge.add( memory, MemoryPool::Matrix, bytes - before ) )
+        return TextFails::OutOfMemory;
+      reg->writeText( *value, index );
+      if ( bytes < before ) reg->charge.giveBack( before - bytes );
+      return nullptr;
+    }
+
+    // Report what writeText() answered. Too little memory stops the run, as it
+    // does for any buffer.
+    void failText( const char * why ) {
+      if ( why == TextFails::OutOfMemory ) abortRun( (Int) GGGFail::LimitExceeded, why );
+      else outputFail( (Int) GGGFail::LimitExceeded, why );
+    }
+
     // Hand fn every value a reference yields, as Solve.solveReference does in
     // the TS reference: a bare $name reads the whole register, $name[sub] the
     // value of every cell sub names, and $name@[sub] those cells' flat offsets.
-    // An unknown register yields nothing.
+    // An unknown register yields nothing. The cells of a matrix of text go to
+    // `text` instead; without it they yield nothing, as only a number will do.
     template <class F>
     void forEachReferenceValue( const String & name, bool hasSub, bool offset, const String & sub, F fn ) {
+      forEachReferenceValue( name, hasSub, offset, sub, fn, []( const String & ) {} );
+    }
+
+    template <class F, class TextF>
+    void forEachReferenceValue( const String & name, bool hasSub, bool offset, const String & sub, F fn, TextF text ) {
       MatrixBaseT<T> * reg = resolveRegisterByName( name );
       if ( !reg ) return;
+      const auto readText = [&]( Index at ) {
+        const String * value = reg->readText( at );
+        if ( !value ) return;
+        if ( meter.spendText( value->size() ) ) text( *value );
+        else stopSolving();
+      };
       const auto readAll = [&]() {
         Index n = reg->sizeScalar();
-        for ( Index i = 0; i < n && spend(); i++ ) fn( reg->readScalarFloat( i, 0 ) );
+        const bool texts = reg->holdsText();
+        for ( Index i = 0; i < n && spend(); i++ ) {
+          if ( texts ) readText( i );
+          else fn( reg->readScalarFloat( i, 0 ) );
+        }
       };
       if ( !hasSub || sub.empty() ) {
         readAll();
@@ -1184,6 +1225,10 @@ namespace ggg {
         // guard is written as !( at >= 0 ) so it rejects a NaN index -- which
         // compares false against everything -- without naming NaN.
         if ( !( at >= 0 ) ) return;
+        if ( reg->holdsText() ) {
+          readText( (Index) at );
+          return;
+        }
         Number val;
         if ( reg->readScalarChecked( (Index) at, val ) ) fn( val );
       } );
@@ -1660,7 +1705,8 @@ namespace ggg {
       if ( state.numbers.size() == 1 && state.symbols.empty() ) {
         const auto & ref = state.refs[0];
         forEachReferenceValue( ref.name, ref.hasSub, ref.offset, ref.sub,
-                               [&]( Number v ) { dataAppend( v ); } );
+                               [&]( Number v ) { dataAppend( v ); },
+                               [&]( const String & v ) { dataAppend( v ); } );
         return;
       }
       std::vector<std::vector<Number>> slots;
@@ -2302,6 +2348,12 @@ namespace ggg {
     void enqueueLoop( const std::vector<Number> & values, const std::vector<String> & body,
                       bool hasReg, bool regByName, const String & regName, Index regIndex,
                       Index regOffset = 0 ) {
+      // A pass's value is a number, which a matrix of text can't take.
+      MatrixBaseT<T> * reg = hasReg ? iterRegister( regByName, regName, regIndex ) : nullptr;
+      if ( reg && reg->holdsText() ) {
+        failText( TextFails::NotText );
+        return;
+      }
       // Counted before anything is built: a long list of values times a long
       // body is far more than the queue would take.
       const size_t each = body.size() + ( hasReg ? 1 : 0 );
@@ -2337,11 +2389,15 @@ namespace ggg {
       chargeQueue();
     }
 
+    MatrixBaseT<T> * iterRegister( bool byName, const String & name, Index index ) {
+      return byName ? registers->getByName( name ) : registers->getByIndex( index );
+    }
+
     // Write a scalar at a flat offset in the iteration register, addressable by
     // name or index. An on-demand register is sized through that offset.
     void setIterRegister( bool byName, const String & name, Index index, Number value,
                           Index offset = 0 ) {
-      MatrixBaseT<T> * reg = byName ? registers->getByName( name ) : registers->getByIndex( index );
+      MatrixBaseT<T> * reg = iterRegister( byName, name, index );
       if ( !reg ) {
         // Held to the same limits as a buffer G30 makes. Registers are dense: a
         // new one by index takes the next index.

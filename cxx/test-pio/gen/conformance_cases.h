@@ -8,7 +8,7 @@
 namespace ggg_conformance {
   constexpr double EPSILON = 0.00010000000000000000;
   enum Subsystem : unsigned {
-    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3, GGGSX = 1u << 4
+    GGGPX = 1u << 0, GGGTX = 1u << 1, GGGGX = 1u << 2, GGGDX = 1u << 3, GGGSX = 1u << 4, GGGAX = 1u << 5
   };
   static const double values_blit_box_default[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 };
   static const double values_blit_box_full[] = { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 };
@@ -60,7 +60,10 @@ namespace ggg_conformance {
   static const double values_convolve_operator_add[] = { 13.0, 16.0, 15.0, 19.0, 25.0, 21.0, 25.0, 34.0, 27.0 };
   static const double values_flow_define_run[] = { 42.0 };
   static const double values_flow_nested[] = { 7.0 };
-  static const double values_cond_all_string[] = { 2.0 };
+  static const double values_cond_all_string[] = { 1.0 };
+  static const double values_cond_string_zero[] = { 1.0 };
+  static const double values_cond_any_string[] = { 1.0 };
+  static const double values_cond_none_string[] = { 1.0 };
   static const double values_cond_all_true[] = { 42.0 };
   static const double values_cond_any_true[] = { 42.0 };
   static const double values_cond_nested_skip[] = { 2.0 };
@@ -87,6 +90,22 @@ namespace ggg_conformance {
   static const double values_proc_run_quoted_semicolon[] = { 97.0, 59.0, 98.0 };
   static const double values_proc_index_or_name[] = { 1.0, 2.0, 3.0, 2.0 };
   static const double values_flow_comment_runs_once[] = { 7.0 };
+  static const double values_split_at[] = { 4.0, 3.0 };
+  static const double values_split_rest[] = { 3.0 };
+  static const double values_split_nothing[] = { 0.0, 0.0, 1.0, 0.0 };
+  static const double values_is_text[] = { 1.0, 0.0, 1.0, 0.0, 1.0, 0.0 };
+  static const double values_is_condition[] = { 1.0 };
+  static const double values_which_text[] = { 1.0, 0.0, -1.0 };
+  static const double values_which_none[] = { 0.0, 1.0, 255.0, 1.0 };
+  static const double values_which_writes_nothing[] = { 0.0, 5.0 };
+  static const double values_number_read[] = { 40.0, -2.5000000000000000, 3.0, 7.0, 0.50000000000000000, 5.0, 100.0, 25.0 };
+  static const double values_number_not[] = { -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0 };
+  static const double values_number_not_default[] = { 5.0 };
+  static const double values_number_infinity[] = { 12.500000000000000 };
+  static const double values_length_characters[] = { 0.0, 2.0, 2.0, 9.0, 3.0 };
+  static const double values_answers_from[] = { 9.0, 1.0, 2.0, 9.0, 1.0, 2.0 };
+  static const double values_answers_wrong_buffer[] = { 10.0, 20.0, 30.0 };
+  static const double values_text_command_line[] = { 0.0, 5.0 };
   static const double values_hex_1f[] = { 31.0 };
   static const double values_hex_ff[] = { 255.0 };
   static const double values_hex_zero[] = { 0.0 };
@@ -351,6 +370,19 @@ namespace ggg_conformance {
   static const double values_stream_long_number_name[] = { 1.0 };
   static const double values_stream_infinite_count[] = { 1.0, 2.0, 3.0 };
   static const double values_stream_source_number_forms[] = { 1.0, -1.0, 31.0 };
+  static const double values_stream_text_peek[] = { 0.0, 2.0, 1.0 };
+  static const double values_stream_text_reopen[] = { 104.0, 105.0, 3.0 };
+  static const double values_stream_text_commands[] = { 1.0, 0.0, 1.0 };
+  static const double values_text_print[] = { 72.0, 105.0, 233.0, 9731.0 };
+  static const double values_text_print_all[] = { 1.0, 97.0, 98.0, 99.0, 2.0 };
+  static const double values_text_print_range[] = { 98.0, 99.0, 99.0, 97.0 };
+  static const double values_text_offsets[] = { 1.0, 2.0 };
+  static const double values_text_not_a_number[] = { 7.0, 8.0, 9.0 };
+  static const double values_text_number_buffer[] = { 5.0, 20.0, 30.0 };
+  static const double values_text_no_convert[] = { 10.0, 20.0, 30.0 };
+  static const double values_text_selects[] = { 7.0, 8.0 };
+  static const double values_text_calls[] = { 2.0, 1.0 };
+  static const double values_text_not_a_loop_register[] = { 8.0 };
   static const double values_unicode_snowman[] = { 9731.0 };
   static const double values_unicode_cjk[] = { 20320.0 };
   static const double values_unicode_greek[] = { 945.0 };
@@ -400,6 +432,9 @@ namespace ggg_conformance {
   static const unsigned long polls_stream_source_end[] = { 0UL };
   static const unsigned long polls_stream_source_all_or_nothing[] = { 0UL, 1UL };
   static const unsigned long polls_stream_source_number_forms[] = { 0UL };
+  static const unsigned long polls_stream_text_lines[] = { 0UL, 1UL };
+  static const unsigned long polls_stream_text_line_too_long[] = { 0UL, 1UL };
+  static const unsigned long polls_stream_text_commands[] = { 0UL };
   struct Push {
     unsigned long at; const char* source; const char* bytes; const char* text; bool end;
   };
@@ -426,6 +461,17 @@ namespace ggg_conformance {
   };
   static const Push pushes_stream_source_number_forms[] = {
     { 0UL, "input", nullptr, "1. 1:3 2x -K 0X1F\n", false }
+  };
+  static const Push pushes_stream_text_lines[] = {
+    { 0UL, "input", nullptr, "door open\r\n\n1,2\nlamp", false },
+    { 1UL, "input", nullptr, " on", true }
+  };
+  static const Push pushes_stream_text_line_too_long[] = {
+    { 0UL, "input", nullptr, "abc\nabcd\nabcde", false },
+    { 1UL, "input", nullptr, "fgh\nabc\r\n", false }
+  };
+  static const Push pushes_stream_text_commands[] = {
+    { 0UL, "input", nullptr, "on\noff\non\n", false }
   };
   struct Case {
     const char* name; const char* program; const char* status; unsigned needs;
@@ -496,7 +542,11 @@ namespace ggg_conformance {
     { "flow_define_run", "T10 L\"p\"\nP10 V42\nT0\nT11 R\"p\"\n", "OK", 3u, values_flow_define_run, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "flow_unknown", "T11 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "flow_nested", "T10 L\"outer\"\nT10 L\"inner\"\nP10 V7\nT0\nT0\nT11 R\"outer\"\nT11 R\"inner\"\n", "OK", 3u, values_flow_nested, 1, nullptr, false, nullptr, 0, nullptr, 0 },
-    { "cond_all_string", "T9 A5,\"a\"\nP10 V1\nT0\nP10 V2\n", "OK", 3u, values_cond_all_string, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "cond_all_string", "T9 A5,\"a\"\nP10 V1\nT0\nT9 A5,\"\"\nP10 V2\nT0\n", "OK", 3u, values_cond_all_string, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "cond_string_zero", "T9 A\"0\"\nP10 V1\nT0\n", "OK", 3u, values_cond_string_zero, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "cond_any_string", "T9 Y0,\"\",\"a\"\nP10 V1\nT0\nT9 Y0,\"\"\nP10 V2\nT0\n", "OK", 3u, values_cond_any_string, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "cond_none_string", "T9 N0,\"\"\nP10 V1\nT0\nT9 N\"a\"\nP10 V2\nT0\n", "OK", 3u, values_cond_none_string, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "jump_condition_string", "G30 L\"menu\" T\"Text\" V\"Lamp\",\"Fan\",\"\",\"never\"\nG30 L\"at\" S1\nT10 L\"show\"\n  T20 L\"top\"\n  P13 A$menu[$at]\n  G20 R\"at\" Q\"add\" V1\n  T21 R\"top\" A$menu[$at]\nT0\nT11 R\"show\"\n", "OK", 7u, nullptr, 0, "OK\nOK\n;Lamp\nOK\nOK\n;Fan\nOK\nOK", false, nullptr, 0, nullptr, 0 },
     { "cond_all_true", "T9 A1\nP10 V42\nT0\n", "OK", 3u, values_cond_all_true, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "cond_all_false", "T9 A0\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "cond_all_mixed", "T9 A1,0\nP10 V42\nT0\n", "", 3u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
@@ -545,6 +595,42 @@ namespace ggg_conformance {
     { "proc_read_none", "T13\n", "OK", 2u, nullptr, 0, "OK", false, nullptr, 0, nullptr, 0 },
     { "proc_read_unknown", "T13 R\"nope\"\n", "OZ", 2u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "flow_comment_runs_once", "T10 L\"p\"\nP10 V7\nT0\nT11 R\"p\" ; once\n", "OK", 3u, values_flow_comment_runs_once, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "join_line", "G30 L\"t\" V21.4583\nG30 L\"line\" T\"Text\" S2\nA40 W\"line\" V\"Temp \",$t[0],\"°C\" D1\nA40 W\"line\" P1 V\"Lamp \",\"on\"\nG10 R\"line\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nOK\nG20 R15 P0 V\"Temp 21.5°C\",\"Lamp on\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "join_as_printed", "G30 L\"line\" T\"Text\" S1\nP13 V\"at \",1,2,\"mm\",3\nA40 W\"line\" V\"at \",1,2,\"mm\",3\nG10 R\"line\"\n", "OK", 37u, nullptr, 0, "OK\n;at 1,2mm3\nOK\nOK\nG20 R14 P0 V\"at 1,2mm3\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "join_between", "G30 L\"line\" T\"Text\" S3\nA40 W\"line\" P0 V\"a\",1,2,\"b\" B\", \"\nA40 W\"line\" P1 V\"a\",1,2,\"b\" B\"\"\nA40 W\"line\" P2 V1,2,3 B0\nG10 R\"line\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nOK\nG20 R14 P0 V\"a, 1, 2, b\",\"a12b\",\"10203\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "join_nothing", "G30 L\"line\" T\"Text\" V\"old\",\"old\"\nA40 W\"line\"\nA40 W\"line\" P1 V$nothing B\",\"\nG10 R\"line\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nG20 R14 P0 V\"\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "join_decimals", "G30 L\"line\" T\"Text\" S4\nA40 W\"line\" P0 V0.125,-0.125,0.375,1.5,-0.001,7 D2 B\" \"\nA40 W\"line\" P1 V0.5,1.5,2.5,-2.5,0.25,-0.25,99.5 D0 B\" \"\nA40 W\"line\" P2 V∞,-∞,9.96875 D1 B\" \"\nA40 W\"line\" P3 V0.5 D-3\nG10 R\"line\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V\"0.13 -0.13 0.38 1.50 0.00 7.00\",\"1 2 3 -3 0 0 100\",\"∞ -∞ 10.0\",\"1\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "join_onto_itself", "G30 L\"log\" T\"Text\" V\"a\"\nA40 W\"log\" V$log[0],\"b\"\nA40 W\"log\" V$log[0],\"c\",$log[0]\nG10 R\"log\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nG20 R14 P0 V\"abcab\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_words", "G30 L\"word\" T\"Text\" S4 V\"old\",\"old\",\"old\",\"old\"\nA41 W\"word\" V\"  set\\tlamp \\r\\n 5 \"\nG10 R\"word\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"set\",\"lamp\",\"5\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_other_spaces", "G30 L\"word\" T\"Text\" S3\nA41 W\"word\" V\"10\\u00a0km north\"\nG10 R\"word\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"10 km\",\"north\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_at", "G30 L\"field\" T\"Text\" S6\nG30 L\"n\" S1\nA41 W\"field\" V\"12.5,,lamp,\" B\",\" H\"n\"\nG10 R\"field\"\nG10 R\"n\"\nA41 W\"field\" V\"a -> b -> c\" B\" -> \" H\"n\"\nG10 R\"field\"\nG10 R\"n\"\n", "OK", 36u, values_split_at, 2, "OK\nOK\nOK\nG20 R14 P0 V\"12.5\",\"\",\"lamp\",\"\",\"\",\"\"\nOK\nG20 R15 P0 V4\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"c\",\"\",\"\",\"\"\nOK\nG20 R15 P0 V3\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_characters", "G30 L\"c\" T\"Text\" S5\nA41 W\"c\" V\"né☃💡\" B\"\"\nG10 R\"c\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"n\",\"é\",\"☃\",\"💡\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_rest", "G30 L\"word\" T\"Text\" S3\nG30 L\"n\" S1\nA41 W\"word\" V\"say hello  to them \" H\"n\"\nG10 R\"word\"\nA41 W\"word\" V\"a,b,,c,d\" B\",\"\nG10 R\"word\"\nA41 W\"word\" V\"abcde\" B\"\"\nG10 R\"word\"\nA41 W\"word\" P2 V\" one two \"\nG10 R\"word\"\nG10 R\"n\"\n", "OK", 36u, values_split_rest, 1, "OK\nOK\nOK\nG20 R14 P0 V\"say\",\"hello\",\"to them\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\",c,d\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"cde\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"one two\"\nOK\nG20 R15 P0 V3\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_nothing", "G30 L\"word\" T\"Text\" S2\nG30 L\"n\" S1\nA41 W\"word\" V\"  \" H\"n\"\nG10 R\"n\"\nA41 W\"word\" V\"\" B\"\" H\"n\"\nG10 R\"n\"\nA41 W\"word\" V\"\" B\",\" H\"n\"\nG10 R\"n\"\nA41 W\"word\" H\"n\"\nG10 R\"n\"\n", "OK", 36u, values_split_nothing, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "split_overlap", "G30 L\"part\" T\"Text\" S4\nA41 W\"part\" V\"aXXXbXX\" B\"XX\"\nG10 R\"part\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"a\",\"Xb\",\"\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_joined", "G30 L\"part\" T\"Text\" S3\nA41 W\"part\" V\"a b\",\"c d\"\nG10 R\"part\"\nA41 W\"part\" V1,2,3 B\",\"\nG10 R\"part\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"a\",\"bc\",\"d\"\nOK\nOK\nG20 R14 P0 V\"1\",\"2\",\"3\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "split_replace", "G30 L\"part\" T\"Text\" S8\nG30 L\"out\" T\"Text\" S1\nG30 L\"n\" S1\nA41 W\"part\" V\"a-b--c\" B\"-\" H\"n\"\nA40 W\"out\" V$part[0>$n[0]] B\"_\"\nG10 R\"out\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nOK\nOK\nG20 R15 P0 V\"a_b__c\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_cut", "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" S4\nG10 R\"t\"\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" X1 S3\nG10 R\"t\"\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" X3\nG10 R\"t\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"temp\",\"né☃💡\",\"ab\"\nOK\nOK\nG20 R14 P0 V\"emp\",\"é☃💡\",\"b\"\nOK\nOK\nG20 R14 P0 V\"perature\",\"💡z\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_side", "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"left\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"right\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"center\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T1\nG10 R\"t\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"abc...\",\"é.....\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\"...abc\",\".....é\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\".abc..\",\"..é...\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\"   abc\",\"     é\",\"too lo\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_numbers", "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V7,12,123 S2 T\"right\" B0\nG10 R\"t\"\nA42 W\"t\" V7,-2.5,0.25 S6 T\"right\" D2\nG10 R\"t\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"07\",\"12\",\"12\"\nOK\nOK\nG20 R14 P0 V\"  7.00\",\" -2.50\",\"  0.25\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_clock", "G30 L\"time\" V7,5\nG30 L\"d\" T\"Text\" S2\nG30 L\"clock\" T\"Text\" S1\nA42 W\"d\" V$time S2 T\"right\" B\"0\"\nA40 W\"clock\" V$d B\":\"\nG10 R\"clock\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nOK\nOK\nOK\nG20 R16 P0 V\"07:05\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_filler", "G30 L\"t\" T\"Text\" S2\nA42 W\"t\" V\"ab\",\"\" S7 T\"center\" B\"-é☃\"\nG10 R\"t\"\nA42 W\"t\" V\"ab\",\"\" S7 T\"left\" B\"\"\nG10 R\"t\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"-éab-é☃\",\"-é☃-é☃-\"\nOK\nOK\nG20 R14 P0 V\"ab\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_below_zero", "G30 L\"t\" T\"Text\" V\"-\",\"-\"\nA42 W\"t\" P-1 V\"abc\" X-2 S2\nG10 R\"t\"\nA42 W\"t\" V\"abc\" S-1\nG10 R\"t\"\n", "OK", 36u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"ab\",\"-\"\nOK\nOK\nG20 R14 P0 V\"\",\"-\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "fit_bad_side", "G30 L\"t\" T\"Text\" V\"-\"\nA42 W\"t\" V\"abc\" S5 T\"up\"\nA42 W\"t\" V\"abc\" S5 T9\nG10 R\"t\"\n", "OK,OZ,OZ,OK", 36u, nullptr, 0, "OK\nOK F9; unknown side\nOK F9; unknown side\nG20 R14 P0 V\"-\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "is_text", "G30 L\"n\" S5\nA45 W\"n\" V\"fan\",\"Fan\",\"\",\"fan \",5 B\"lamp\",\"fan\",\"\",\"5\"\nG10 R\"n\"\nA45 W\"n\" V\"fan\"\nG10 R\"n\" S1\n", "OK", 36u, values_is_text, 6, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "is_condition", "G30 L\"is\" S1\nA45 W\"is\" V\"on\" B\"on\",\"yes\"\nT9 A$is\nP10 V1\nT0\nA45 W\"is\" V\"off\" B\"on\",\"yes\"\nT9 A$is\nP10 V2\nT0\n", "OK", 39u, values_is_condition, 1, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "which_text", "G30 L\"names\" T\"Text\" V\"lamp\",\"fan\",\"heater\",\"fan\"\nG30 L\"at\" S3\nA46 W\"at\" V\"fan\",\"lamp\",\"door\" B$names\nG10 R\"at\"\n", "OK", 36u, values_which_text, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "which_none", "G30 L\"at\" S2 T\"Uint8\"\nA46 W\"at\" V\"door\",\"fan\" B\"lamp\",\"fan\"\nG10 R\"at\" E\"V\"\nA46 W\"at\" V\"door\",\"fan\" B\"lamp\",\"fan\" N255\nG10 R\"at\" E\"V\"\n", "OK", 36u, values_which_none, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "which_writes_nothing", "G30 L\"names\" T\"Text\" V\"lamp\",\"fan\"\nG30 L\"level\" S2\nG30 L\"at\" S1\nA46 W\"at\" V\"fan\" B$names\nG20 R\"level\" P$at[0] V5\nA46 W\"at\" V\"door\" B$names\nG20 R\"level\" P$at[0] V9\nG10 R\"level\"\n", "OK", 36u, values_which_writes_nothing, 2, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "number_read", "G30 L\"n\" S8\nA47 W\"n\" V\"40\",\"-2.5\",\"+3\",\" 7\\t\",\".5\",\"5.\",\"1e2\",\"250E-1\"\nG10 R\"n\"\n", "OK", 36u, values_number_read, 8, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "number_not", "G30 L\"n\" S10\nA47 W\"n\" V\"x\",\"\",\"-\",\"1 2\",\"1,2\",\"1e\",\"0x10\",\"K\",\"π\",\"5°\" N-1\nG10 R\"n\"\n", "OK", 36u, values_number_not, 10, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "number_not_default", "G30 L\"n\" S2\nA47 W\"n\" V\"x\",\"5\"\nG10 R\"n\"\n", "OK", 36u, values_number_not_default, 1, "OK\nOK\nG20 R14 P0 V∅,5\nOK", true, nullptr, 0, nullptr, 0 },
+    { "number_infinity", "G30 L\"n\" S4\nG30 L\"t\" T\"Text\" S1\nA40 W\"t\" V-∞\nA47 W\"n\" V$t[0],\"∞\",12.5,∞ N0\nG10 R\"n\"\n", "OK", 36u, values_number_infinity, 1, "OK\nOK\nOK\nOK\nG20 R14 P0 V-∞,∞,12.5,∞\nOK", false, nullptr, 0, nullptr, 0 },
+    { "length_characters", "G30 L\"n\" S5\nA48 W\"n\" V\"\",\"né\",\"☃💡\",\"two words\",120\nG10 R\"n\"\n", "OK", 36u, values_length_characters, 5, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "answers_from", "G30 L\"n\" S3 V9,9,9\nA48 W\"n\" P1 V\"a\",\"bc\",\"def\"\nG10 R\"n\"\nA48 W\"n\" P3 V\"abcd\"\nG10 R\"n\"\nG30 L\"t\" T\"Text\" S3,2 G1 V\".\"\nA42 W\"t\" P1,0 V\"a\",\"b\",\"c\",\"d\",\"e\"\nG10 R\"t\"\nA41 W\"t\" P1,1 V\"x y z\"\nG10 R\"t\"\n", "OK", 36u, values_answers_from, 6, "OK\nOK\nG20 R14 P0 V9,1,2\nOK\nOK\nG20 R14 P0 V9,1,2\nOK\nOK\nOK\nG20 R15 P0 V\".\",\"a\",\"b\",\".\",\"c\",\"d\"\nOK\nOK\nG20 R15 P0 V\".\",\"a\",\"b\",\".\",\"x\",\"y z\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "answers_all_or_nothing", "G30 L\"t\" T\"Text(3)\" V\"abc\",\"def\"\nA42 W\"t\" V\"x\",\"long\"\nA40 W\"t\" V\"é\",\"é\"\nA41 W\"t\" V\"x y z z\"\nG10 R\"t\"\nA42 W\"t\" V\"x\",\"y\",\"long\"\nG10 R\"t\"\n", "OK,OZ,OZ,OZ,OK,OK,OK", 36u, nullptr, 0, "OK\nOK F9; text too long\nOK F9; text too long\nOK F9; text too long\nG20 R14 P0 V\"abc\",\"def\"\nOK\nOK\nG20 R14 P0 V\"x\",\"y\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "answers_wrong_buffer", "G30 L\"t\" T\"Text\" S1\nA40 W\"r\" V\"a\"\nA48 W\"t\" V\"a\"\nA41 W\"t\" V\"a\" H\"t\"\nA41 W\"t\" V\"a\" H\"none\"\nA46 W\"none\" V\"a\"\nA47 V\"1\"\nG10 R\"r\"\nG10 R\"t\"\n", "OK,OZ,OZ,OZ,OZ,OZ,OZ,OK,OK", 36u, values_answers_wrong_buffer, 3, "OK\nOK F9; text and numbers don't convert\nOK F9; text and numbers don't convert\nOK F9; a buffer holds text\nOK F5\nOK F5\nOK F5\nG20 R0 P0 V10,20,30\nOK\nG20 R14 P0 V\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_command_line", "G30 L\"line\" T\"Text\" V\"set lamp 5\"\nG30 L\"word\" T\"Text\" S3\nG30 L\"names\" T\"Text\" V\"fan\",\"lamp\"\nG30 L\"level\" S2\nG30 L\"at\" S1\nG30 L\"n\" S1\nT10 L\"set\"\nG20 R\"level\" P$at[0] V$n[0]\nT0\nA41 W\"word\" V$line[0]\nA46 W\"at\" V$word[1] B$names\nA47 W\"n\" V$word[2] N100\nT11 R$word[0]\nG10 R\"level\"\n", "OK", 38u, values_text_command_line, 2, nullptr, false, nullptr, 0, nullptr, 0 },
     { "hex_1f", "P10 V0X1F\n", "OK", 1u, values_hex_1f, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "hex_ff", "P10 V0XFF\n", "OK", 1u, values_hex_ff, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "hex_zero", "P10 V0X0\n", "OK", 1u, values_hex_zero, 1, nullptr, false, nullptr, 0, nullptr, 0 },
@@ -713,6 +799,9 @@ namespace ggg_conformance {
     { "print_string_after_number", "P10 V5\"a\"\n", "OK", 1u, values_print_string_after_number, 2, nullptr, false, nullptr, 0, nullptr, 0 },
     { "print_symbol_after_hex_list", "P10 V0G0A:5,0I2*3,7\n", "OK", 1u, values_print_symbol_after_hex_list, 5, nullptr, false, nullptr, 0, nullptr, 0 },
     { "print_subscript_spaces", "G30 L\"r\" V10,20,30\nP10 V$r[0, 2],$r[1 x 0]\n", "OK", 5u, values_print_subscript_spaces, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "print_text_and_numbers", "P13 A\"Lamp: \",1,\" of \",0.5\n", "OK", 1u, nullptr, 0, ";Lamp: 1 of 0.5\nOK", false, nullptr, 0, nullptr, 0 },
+    { "print_text_number_list", "P13 A\"at \",1:3,\"!\"\nP13 V1,2 V3\nP13 A\"a\",\"b\"\n", "OK", 1u, nullptr, 0, ";at 1,2,3!\nOK\n;1,2,3\nOK\n;ab\nOK", false, nullptr, 0, nullptr, 0 },
+    { "print_text_from_buffers", "G30 L\"label\" T\"Text\" V\"Lamp\",\"Fan\"\nG30 L\"on\" V1,0\nP13 A$label[0],\": \",$on[0]\nP13 A$label[1],\": \",$on[1]\n", "OK", 5u, nullptr, 0, "OK\nOK\n;Lamp: 1\nOK\n;Fan: 0\nOK", false, nullptr, 0, nullptr, 0 },
     { "d1_self_description", "D1\n", "OK", 8u, values_d1_self_description, 49, nullptr, false, nullptr, 0, nullptr, 0 },
     { "d2_language_basics", "D2\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "d4_command_catalog", "D4\n", "OK", 8u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
@@ -858,6 +947,46 @@ namespace ggg_conformance {
     { "stream_unknown_storage", "S30 L\"s\" T\"nope\"\n", "OZ", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
     { "stream_source_number_forms", "S30 L\"in\" M\"input\" S16\nT10 L\"show\"\n  S10 R\"in\"\nT0\nT12 R\"show\" S0 G1\n", "OK", 18u, values_stream_source_number_forms, 3, nullptr, false, polls_stream_source_number_forms, 1, pushes_stream_source_number_forms, 1 },
     { "stream_no_capacity", "S30 L\"s\" S0\nS20 R\"s\" V1\nS10 R\"s\"\n", "OK,OZ,OK", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text", "S30 L\"log\" T\"Text\" S4\nS20 R\"log\" V\"door open\",\"\",\"5\"\nS10 R\"log\"\nS1\n", "OK", 16u, nullptr, 0, "OK\nOK\nS20 R0 V\"door open\",\"\",\"5\"\nOK\nS-1; List streams\n; 0|\"log\": 3/4\nOK", false, nullptr, 0, nullptr, 0 },
+    { "stream_text_drain", "S30 L\"log\" T\"Text\" S3\nS20 R\"log\" V\"a\",\"b\",\"c\"\nS15 R\"log\" S2\nS20 R\"log\" V\"d\",\"e\"\nS10 R\"log\"\nS10 R\"log\" P1 S1 E\"0G\"\n", "OK", 16u, nullptr, 0, "OK\nOK\nOK\nOK\nS20 R0 V\"c\",\"d\",\"e\"\nOK\nS20 R0 V\"d\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "stream_text_not_numbers", "S30 L\"log\" T\"Text\" S8\nS20 R\"log\" V\"a\",5\nS20 R\"log\" V5\nS10 R\"log\"\n", "OK,OZ,OZ,OK", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text_longest", "S30 L\"log\" T\"Text(3)\" S8\nS20 R\"log\" V\"abc\",\"abcd\"\nS20 R\"log\" V\"abc\"\nS10 R\"log\"\n", "OK,OZ,OK,OK", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text_overflow", "S30 L\"log\" T\"Text\" S2\nS20 R\"log\" V\"a\"\nS20 R\"log\" V\"b\",\"c\"\nS20 R\"log\" V\"b\" G1\nS20 R\"log\" V\"c\"\nS10 R\"log\"\n", "OK,OK,OZ,OK,OZ,OK", 16u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text_peek", "G30 L\"w\" T\"Text\" V\"x\",\"y\",\"z\"\nG30 L\"ok\" S3\nS30 L\"log\" T\"Text\" S8\nS20 R\"log\" V\"a\",\"b\",\"c\" G1\nS25 R\"log\" W\"w\" H\"ok\" P1\nG10 R\"w\"\nG10 R\"ok\"\n", "OK", 20u, values_stream_text_peek, 3, "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V\"b\",\"c\",\"z\"\nOK\nG20 R15 P0 V0,2,1\nOK", false, nullptr, 0, nullptr, 0 },
+    { "stream_text_peek_mismatch", "G30 L\"n\" S2\nG30 L\"t\" T\"Text(1)\" V\"x\",\"y\"\nS30 L\"log\" T\"Text\" S4\nS30 L\"num\" S4\nS20 R\"log\" V\"a\",\"bc\"\nS20 R\"num\" V1,2\nS25 R\"log\" W\"n\"\nS25 R\"num\" W\"t\"\nS25 R\"log\" W\"t\"\nG10 R\"t\"\n", "OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK", 20u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text_reopen", "S30 L\"s\" T\"Text(3)\" S4\nS20 R\"s\" V\"abc\"\nS30 L\"s\" S6\nS20 R\"s\" V\"abcd\"\nS30 L\"s\" T\"Array\"\nS20 R\"s\" V\"hi\",3\nS10 R\"s\"\n", "OK,OK,OK,OZ,OK,OK,OK", 16u, values_stream_text_reopen, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "stream_text_lines", "S30 L\"log\" M\"input\" T\"Text\" E\"0G\"\nT10 L\"show\"\n  S10 R\"log\"\nT0\nT12 R\"show\" S0 G2\n", "OK", 18u, nullptr, 0, "OK\nS20 R0 V\"door open\",\"\",\"1,2\"\nOK\nS20 R0 V\"door open\",\"\",\"1,2\",\"lamp on\"\nOK", false, polls_stream_text_lines, 2, pushes_stream_text_lines, 2 },
+    { "stream_text_line_too_long", "S30 L\"log\" M\"input\" T\"Text(3)\"\nT10 L\"show\"\n  S10 R\"log\"\nT0\nT12 R\"show\" S0 G2\n", "OK", 18u, nullptr, 0, "OK\nS20 R0 V\"abc\"\nOK\nS20 R0 V\"abc\",\"abc\"\nOK", false, polls_stream_text_line_too_long, 2, pushes_stream_text_line_too_long, 2 },
+    { "stream_text_commands", "G30 L\"line\" T\"Text\" S1\nS30 L\"in\" M\"input\" T\"Text\"\nT10 L\"on\"\n  P10 V1\nT0\nT10 L\"off\"\n  P10 V0\nT0\nT10 L\"each\"\n  T20 L\"top\"\n  G20 R\"line\" V\"\"\n  S25 R\"in\" W\"line\"\n  T21 R\"done\" N$line[0]\n  T11 R$line[0]\n  S15 R\"in\" S1\n  T21 R\"top\"\n  T20 L\"done\"\nT0\nT12 R\"each\" S0 G1\n", "OK", 23u, values_stream_text_commands, 3, nullptr, false, polls_stream_text_commands, 1, pushes_stream_text_commands, 1 },
+    { "text_create", "G30 L\"names\" T\"Text\" V\"Lamp\",\"Fan\",\"Kitchen light\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nG20 R14 P0 V\"Lamp\",\"Fan\",\"Kitchen light\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_empty_cells", "G30 L\"names\" T\"Text\" S2,2 V\"Lamp\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nG20 R14 P0 V\"Lamp\",\"\",\"\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_print", "G30 L\"names\" T\"Text\" V\"Hi\",\"é☃\"\nP10 V$names[0]\nP10 V$names[1]\n", "OK", 5u, values_text_print, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_print_all", "G30 L\"names\" T\"Text\" V\"a\",\"bc\"\nP10 V1,$names,2\n", "OK", 5u, values_text_print_all, 5, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_print_range", "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG30 L\"order\" V2,0\nP10 V$names[1:]\nP10 V$names[$order]\n", "OK", 5u, values_text_print_range, 4, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_offsets", "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nP10 V$names@[1:2]\n", "OK", 5u, values_text_offsets, 2, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_not_a_number", "G30 L\"names\" T\"Text\" V\"5\"\nP10 V7,0:$names[0],8\nP10 V$r[$names[0]],9\n", "OK", 5u, values_text_not_a_number, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_grows", "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG20 R\"names\" P1 V\"a much longer text than the one that was here before\"\nG10 R\"names\"\nG20 R\"names\" P1 V\"b\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"a\",\"a much longer text than the one that was here before\",\"c\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"c\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_write_box", "G30 L\"names\" T\"Text\" S2,2 V\"a\",\"b\",\"c\",\"d\"\nG20 R\"names\" P1,0 V\"x\",\"y\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"a\",\"x\",\"c\",\"y\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_copy", "G30 L\"names\" T\"Text\" V\"Lamp\",\"Fan\"\nG30 L\"copy\" T\"Text\" V$names[1],$names[0]\nG10 R\"copy\"\n", "OK", 4u, nullptr, 0, "OK\nOK\nG20 R15 P0 V\"Fan\",\"Lamp\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_repeat", "G30 L\"names\" T\"Text\" S5 G1 V\"on\",\"off\"\nG10 R\"names\"\nG20 R\"names\" P1 G1 V\"?\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nG20 R14 P0 V\"on\",\"off\",\"on\",\"off\",\"on\"\nOK\nOK\nG20 R14 P0 V\"on\",\"?\",\"?\",\"?\",\"?\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_escapes", "G30 L\"names\" T\"Text\" V\"say \\\"hi\\\"\",\"a\\\\b\",\"two\\nlines\",\"a;b\",\"\\u00e9 💡\"\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nG20 R14 P0 V\"say \\\"hi\\\"\",\"a\\\\b\",\"two\\nlines\",\"a;b\",\"é 💡\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_reshape", "G30 L\"names\" T\"Text\" S2,2 V\"a\",\"b\",\"c\",\"d\"\nG30 R\"names\" S3,1\nG10 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nOK\nG20 R14 P0 V\"a\",\"b\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_encoding_ignored", "G30 L\"names\" T\"Text\" V\"Lamp\"\nG10 R\"names\" E\"0H\"\n", "OK", 4u, nullptr, 0, "OK\nG20 R14 P0 V\"Lamp\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_list", "G30 L\"names\" T\"Text\" S4\nG30 L\"codes\" T\"Text(3)\" S2,2\nG1\n", "OK", 4u, nullptr, 0, "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"names\" S4 T\"Text\"\nG30 R15 L\"codes\" S2,2 T\"Text(3)\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_longest", "G30 L\"codes\" T\"Text(4)\" V\"LAMP\",\"☃\"\nG20 R\"codes\" P0 V\"LAMPS\"\nG20 R\"codes\" P1 V\"☃☃\"\nG10 R\"codes\"\n", "OK,OZ,OZ,OK", 4u, nullptr, 0, "OK\nOK F9; text too long\nOK F9; text too long\nG20 R14 P0 V\"LAMP\",\"☃\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_longest_change", "G30 L\"codes\" T\"Text(4)\" V\"LAMP\"\nG30 R\"codes\" T\"Text(2)\"\nG30 R\"codes\" T\"Text(8)\"\nG30 R\"codes\" S2\nG1\nG30 R\"codes\" T\"Text\"\nG1\n", "OK,OZ,OK,OK,OK,OK,OK", 4u, nullptr, 0, "OK\nOK F9; text too long\nOK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"codes\" S2 T\"Text(8)\"\nOK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"codes\" S2 T\"Text\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_longest_bad", "G30 L\"a\" T\"Text(0)\"\nG30 L\"a\" T\"Text(-1)\"\nG30 L\"a\" T\"Text(1.5)\"\nG30 L\"a\" T\"Text()\"\nG30 L\"a\" T\"text\"\n", "OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_longest_no_cells", "G30 L\"codes\" T\"Text(2)\"\nG30 R\"codes\" T\"Text(8)\"\nG30 R\"codes\" S2 V\"LAMP\"\nG10 R\"codes\"\n", "OK", 4u, nullptr, 0, "OK\nOK\nOK\nG20 R14 P0 V\"LAMP\",\"\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_refuses_numbers", "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG20 R\"names\" V\"x\",5,\"z\"\nG10 R\"names\"\n", "OK,OZ,OK", 4u, nullptr, 0, "OK\nOK F9; not text\nG20 R14 P0 V\"x\",\"b\",\"c\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_init_checks_first", "G30 L\"names\" T\"Text\" V\"a\",\"b\"\nG30 R\"names\" S3 V\"x\",5\nG30 R\"names\" S3 T\"Text(2)\" V\"x\",\"long\"\nG30 L\"new\" T\"Text\" V5\nG1\nG10 R\"names\"\n", "OK,OZ,OZ,OZ,OK,OK", 4u, nullptr, 0, "OK\nOK F9; not text\nOK F9; text too long\nOK F9; not text\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"names\" S2 T\"Text\"\nOK\nG20 R14 P0 V\"a\",\"b\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_number_buffer", "G20 R\"r\" V\"Lamp\",5\nG10 R\"r\"\n", "OK", 4u, values_text_number_buffer, 3, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_no_convert", "G30 L\"names\" T\"Text\" V\"5\"\nG30 R\"names\" T\"Array\"\nG30 R\"r\" T\"Text\"\nG10 R\"names\"\nG10 R\"r\"\n", "OK,OZ,OZ,OK,OK", 4u, values_text_no_convert, 3, "OK\nOK F9; text and numbers don't convert\nOK F9; text and numbers don't convert\nG20 R14 P0 V\"5\"\nOK\nG20 R0 P0 V10,20,30\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_only_set", "G30 L\"names\" T\"Text\" V\"a\"\nG20 R\"names\" Q\"add\" V\"b\"\nG20 R\"names\" Q\"set\" V\"c\"\nG10 R\"names\"\n", "OK,OZ,OK,OK", 4u, nullptr, 0, "OK\nOK F7\nOK\nG20 R14 P0 V\"c\"\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_no_blit", "G30 L\"names\" T\"Text\" S3\nG40 R\"names\" W\"r\"\nG40 R\"r\" W\"names\"\nG41 R\"r\" W\"m\" M\"names\"\nG42 R\"r\" W\"m\" M\"names\"\n", "OK,OZ,OZ,OZ,OZ", 4u, nullptr, 0, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_watch", "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG25 R\"names\"\nG20 R\"names\" P1 V\"B\"\nG20 R\"names\" P2 V\"c\"\nG25 R\"names\"\nG25 R\"names\"\n", "OK", 4u, nullptr, 0, "OK\nG30 R14 L\"names\" S3 T\"Text\"\nG20 R14 P0 V\"a\",\"b\",\"c\"\nOK\nOK\nOK\nG20 R14 P1 V\"B\"\nOK\nOK", false, nullptr, 0, nullptr, 0 },
+    { "text_selects", "G30 L\"names\" T\"Text\" V\"left\",\"right\"\nG30 L$names[1] V7,8\nG10 R$names[1]\n", "OK", 4u, values_text_selects, 2, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_calls", "T10 L\"red\"\nP10 V1\nT0\nT10 L\"blue\"\nP10 V2\nT0\nG30 L\"steps\" T\"Text\" V\"blue\",\"red\"\nT11 R$steps[0]\nT11 R$steps[1]\n", "OK", 7u, values_text_calls, 2, nullptr, false, nullptr, 0, nullptr, 0 },
+    { "text_not_a_loop_register", "G30 L\"names\" T\"Text\" V\"a\"\nT9 V1,2 R\"names\"\nP10 V7\nT0\nP10 V8\n", "OK,OZ,OK", 7u, values_text_not_a_loop_register, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_snowman", "P10 V☃\n", "OK", 1u, values_unicode_snowman, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_cjk", "P10 V你\n", "OK", 1u, values_unicode_cjk, 1, nullptr, false, nullptr, 0, nullptr, 0 },
     { "unicode_greek", "P10 Vα\n", "OK", 1u, values_unicode_greek, 1, nullptr, false, nullptr, 0, nullptr, 0 },

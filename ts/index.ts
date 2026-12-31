@@ -25,6 +25,8 @@ export { gggtxFlowCommands, gggtxCodes }
 import { GXCommands } from "./ggggx/GXCommands"
 import { gggsxCommands, gggsxCodes, Stream, TStream, StreamRegisterDomain } from "./gggsx/gggsxCommands"
 export { gggsxCommands, gggsxCodes, Stream, TStream, StreamRegisterDomain }
+import { gggaxCommands, gggaxCodes, GGGAXEnumGroupIndex, SideDomain } from "./gggax/gggaxCommands"
+export { gggaxCommands, gggaxCodes, GGGAXEnumGroupIndex, SideDomain }
 export { GXCommands }
 
 import { GGG, Hooks } from "./ggg/Language"
@@ -41,7 +43,7 @@ import { Runner } from "./stream/Runner"
 export { Runner }
 export type { RunResult, RunOptions, RunnerOptions, RunStatus } from "./stream/Runner"
 
-import { Storage, StorageTypes, StorageTypeNames, StorageValueNorm, StorageNormValue } from "./ggggx/Storage"
-export { Storage, StorageTypes, StorageTypeNames, StorageValueNorm, StorageNormValue }
+import { Storage, StorageGet, StorageTypes, StorageTypeNames, StorageValueNorm, StorageNormValue } from "./ggggx/Storage"
+export { Storage, StorageGet, StorageTypes, StorageTypeNames, StorageValueNorm, StorageNormValue }
 export type { StorageType, StorageProps } from "./ggggx/Storage"
 export * from "./ggggx/Domains"

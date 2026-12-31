@@ -1,7 +1,7 @@
 import { GGG, GGGFail, Hooks, Token, TokenArg, Command, Commands, HookArgs, CasedString, Primitive, CommandDecision } from "./Language"
 import ParseLines, { ParseLinesArgs } from "./ParseLines"
 import { EventEmitter } from "../common/events"
-import { isArray, isNumber, isString, isBoolean, isDefined } from "../common/util"
+import { isArray, isNumber, isString, isBoolean, isDefined, utf8Length } from "../common/util"
 import NamedList, { NamedListItem } from "./NamedList"
 import { SolveOptions, Solve, SolveOverflow } from "./Solve"
 import type { EnumDomain } from "./EnumRepository"
@@ -132,7 +132,7 @@ function isBlankCommand( command:string ) {
   return !compare || compare.startsWith( GGG.Okay )
 }
 
-import Matrix from "./Matrix"
+import Matrix, { TextFails } from "./Matrix"
 import { DimSize } from "./Dim"
 import { StorageBytes } from "../ggggx/Storage"
 import { FormatOkayNumber } from "./Format"
@@ -189,7 +189,7 @@ export default class Machine extends EventEmitter  {
   // Buffers programs made, and how the host's own were before a program
   // changed their name or shape. reset() drops the first and restores the rest.
   private made = new Set<Matrix>()
-  private hostState = new Map<Matrix,{ name:string, dim:number[], storage:number }>()
+  private hostState = new Map<Matrix,{ name:string, dim:number[], storage:string }>()
 
   constructor( props:MachineProps = {} ) {
     super()
@@ -607,8 +607,8 @@ export default class Machine extends EventEmitter  {
   // Whether the program may give a buffer this shape: `buffer` in place, or a
   // new one when undefined. Reports and stops the run when it may not. Old and
   // new cells are both in memory while they move across, so the whole new size
-  // has to fit beside the old one.
-  checkMatrix( buffer:Matrix|undefined, dim:number[], bytesPerValue:number, name:string ) : boolean {
+  // has to fit beside the old one. `text` is the bytes of text it will hold.
+  checkMatrix( buffer:Matrix|undefined, dim:number[], bytesPerValue:number, name:string, text = 0 ) : boolean {
     const { maxAxes } = this.limits
     if ( maxAxes && dim.length > maxAxes ) {
       this.abortRun( GGGFail.LimitExceeded, "too many axes" )
@@ -616,11 +616,33 @@ export default class Machine extends EventEmitter  {
     }
     const size = DimSize( dim )
     if ( !this.checkRegister( size, !buffer ) ) return false
-    if ( !this.memory.fits( MemoryPool.Matrix, matrixMemory( size, bytesPerValue, name ) ) ) {
-      this.abortRun( GGGFail.LimitExceeded, "out of memory" )
+    if ( !this.memory.fits( MemoryPool.Matrix, matrixMemory( size, bytesPerValue, name ) + text ) ) {
+      this.abortRun( GGGFail.LimitExceeded, TextFails.OutOfMemory )
       return false
     }
     return true
+  }
+
+  // Put one value a program gives in a cell of a text buffer. Answers why it
+  // can't be, leaving the cell as it was. A cell outside the buffer is passed
+  // over, as a number is.
+  writeText( buffer:Matrix, index:number, value:string|number ) : TextFails|undefined {
+    if ( !( index >= 0 && index < buffer.size ) ) return
+    if ( !isString( value ) ) return TextFails.NotText
+    const bytes = utf8Length( value )
+    if ( buffer.storage.longest && bytes > buffer.storage.longest ) return TextFails.TooLong
+    if ( !this.meter.spendText( bytes ) ) return
+    const more = bytes - utf8Length( buffer.readText( index ) || "" )
+    if ( more > 0 && !this.memory.add( buffer, MemoryPool.Matrix, more ) ) return TextFails.OutOfMemory
+    buffer.writeText( value, index )
+    if ( more < 0 ) this.memory.add( buffer, MemoryPool.Matrix, more )
+  }
+
+  // Report what writeText() answered. Too little memory stops the run, as it
+  // does for any buffer.
+  failText( why:TextFails ) {
+    if ( why === TextFails.OutOfMemory ) this.abortRun( GGGFail.LimitExceeded, why )
+    else this.outputFail( GGGFail.LimitExceeded, why )
   }
 
   // Tell the machine a program made this buffer. Its memory counts from now on,
@@ -634,20 +656,25 @@ export default class Machine extends EventEmitter  {
   // that reset() can put a host's own buffer back.
   keepHostState( buffer:Matrix ) {
     if ( this.made.has( buffer ) || this.hostState.has( buffer ) ) return
-    this.hostState.set( buffer, { name: buffer.name, dim: [ ...buffer.dim ], storage: buffer.storage?.index || 0 } )
+    this.hostState.set( buffer, { name: buffer.name, dim: [ ...buffer.dim ], storage: buffer.storage.name } )
   }
 
   // Bring a buffer's memory up to date with its shape and name.
   chargeMatrix( buffer:Matrix ) {
     this.memory.charge( buffer, MemoryPool.Matrix,
-      matrixMemory( buffer.size, StorageBytes( buffer.storage ), buffer.name ) )
+      matrixMemory( buffer.size, StorageBytes( buffer.storage ), buffer.name ) + buffer.textBytes )
+  }
+
+  private iterRegister( id:string|number ) : Matrix|undefined {
+    const { named, list } = this.getRegisterList( Matrix )
+    return ( ( typeof id === "string" ) ? named[id] : list[id] ) as Matrix | undefined
   }
 
   // Write a scalar at a flat offset in the iteration register, addressable by
   // name or index. An on-demand register is sized through that offset.
   setIterRegister( id:string|number, value:number, offset:number = 0 ) {
     const list = this.getRegisterList( Matrix )
-    let reg = ( ( typeof id === "string" ) ? list.named[id] : list.list[id] ) as Matrix | undefined
+    let reg = this.iterRegister( id )
     offset = Math.trunc( offset )
     if ( !reg ) {
       const size = Math.max( 1, offset + 1 )
@@ -677,6 +704,11 @@ export default class Machine extends EventEmitter  {
     onPass?:( pass:number, value:number ) => void
   ) {
     const { queue, queuePointer, limits } = this
+    // A pass's value is a number, which a buffer of text can't take.
+    if ( id !== undefined && this.iterRegister( id )?.isText ) {
+      this.failText( TextFails.NotText )
+      return
+    }
     // Counted before anything is built: a long list of values times a long body
     // is far more than the queue would take. The host's own lines and events
     // don't count, so the limit is the same whatever follows the loop.

@@ -1,5 +1,5 @@
 import { isNumber, isString } from "../common/util"
-import { FormatNumberFirst, FormatNumberSubsequent } from "../ggg/Format"
+import { FormatNumber, FormatNumberFirst, FormatNumberSubsequent } from "../ggg/Format"
 import { HookArgs, Hooks, CommandConvention } from "../ggg/Language"
 import { GGG } from "../ggg/Language"
 import { ggggxEncodingOptions } from "../ggggx/GXLanguage"
@@ -78,6 +78,7 @@ function PrintNumbersHookEnd( arg: HookArgs ): void {
 
 function PrintStringHookCommand( arg: HookArgs ): void {
   const { state, machine } = arg
+  state.afterNumber = false
   machine.output( GGG.Comment )
 }
 
@@ -85,19 +86,16 @@ function PrintStringHookCommand( arg: HookArgs ): void {
 // own: a forged OK. It prints as a space.
 const inComment = ( text: string ) => text.replace( /[\r\n]/g, " " )
 
-// A number that is no code point prints as U+FFFD, the replacement character.
-function codePointText( value: number ): string {
-  const point = Math.floor( value )
-  const valid = point >= 0 && point <= 0x10FFFF && !( point >= 0xD800 && point <= 0xDFFF )
-  return String.fromCodePoint( valid ? point : 0xFFFD )
-}
-
+// Text and numbers in the order given. Two numbers in a row have a comma between
+// them, as in a list; text joins what is next to it.
 function PrintStringHookValue( arg: HookArgs ): void {
-  const { value, machine } = arg
+  const { state, value, machine } = arg
   if ( isNumber( value ) ) {
-    machine.output( inComment( codePointText( value ) ) )
+    machine.output( ( state.afterNumber ? GGG.Comma : "" ) + FormatNumber( value ) )
+    state.afterNumber = true
   } else if ( isString( value ) ) {
     machine.output( inComment( value ) )
+    state.afterNumber = false
   }
 }
 
@@ -144,7 +142,7 @@ export function PrintMakeCommands( args: PrintMakeCommandsArgs = PrintMakeComman
     const command = `${prefix}${printString}`
     result[command] = {
       command,
-      description: "Print data as comment string.",
+      description: "Print text and numbers as a comment.",
       [Hooks.Command]: PrintStringHookCommand,
       [Hooks.Value]: PrintStringHookValue,
       [Hooks.End]: PrintStringHookEnd

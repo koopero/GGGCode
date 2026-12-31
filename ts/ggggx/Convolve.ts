@@ -64,6 +64,7 @@ export interface ConvolveOptions {
 export function convolveProblem( dest: Matrix, source: Matrix, kernel: Matrix, options: ConvolveOptions = {} ): string | undefined {
   if ( dest === source ) return "destination is the source"
   if ( dest === kernel ) return "destination is the kernel"
+  if ( dest.isText || source.isText || kernel.isText ) return "a buffer holds text"
   const mode = resolveConvolveMode( options.mode )
   if ( !mode ) return "unknown mode"
   // D counts the leading channel axes: a negative count is not a count, and

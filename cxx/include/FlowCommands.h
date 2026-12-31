@@ -276,9 +276,9 @@ namespace ggg {
       name = FlowConditional;
       this->keeps = 2 * sizeof( Number );
       describe( "Block combinator: V iterates, A/Y/N run once if a condition holds, T1 starts otherwise" );
-      addArg( 'A', "run if all values are truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
-      addArg( 'Y', "run if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
-      addArg( 'N', "run if no value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( 'A', "run if all values are truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
+      addArg( 'Y', "run if any value is truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
+      addArg( 'N', "run if no value is truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
       addArg( GGG::Value, "iterate the body once per value", "comma-list:number;one-or-more", ArgumentKind::Number );
       addArg( GGG::Register, "iteration matrix register (name or index)", "",
         ArgumentKind::Reference, (Int) EnumGroupIndex::MatrixRegister );
@@ -290,21 +290,24 @@ namespace ggg {
       iterValues.clear(); hasReg = false; regByName = false; regName.clear();
       regIndex = 0; regOffset = 0;
     }
-    void hookNumber() override {
-      bool truthy = number != 0;
+    // Fold one value into the condition; false if the code isn't one of its.
+    // Every number but 0 is truthy, and every text but the empty one.
+    bool test( bool truthy ) {
       if ( code == 'A' ) { hasA = true; allTruthy = allTruthy && truthy; }
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
       else if ( code == 'N' ) { hasN = true; noneTruthy = noneTruthy && !truthy; }
-      else if ( code == GGG::Value ) { iterValues.push_back( number ); }
+      else return false;
+      return true;
+    }
+    void hookNumber() override {
+      if ( test( number != 0 ) ) return;
+      if ( code == GGG::Value ) { iterValues.push_back( number ); }
       else if ( code == GGG::Register ) { hasReg = true; regByName = false; regIndex = refIndex( number ); }
       else if ( code == GGG::Offset ) { regOffset = argIndex( number ); }
     }
     void hookString() override {
       if ( code == GGG::Register ) { hasReg = true; regByName = true; regName = string; }
-      // A string is not truthy.
-      else if ( code == 'A' ) { hasA = true; allTruthy = false; }
-      else if ( code == 'Y' ) hasY = true;
-      else if ( code == 'N' ) hasN = true;
+      else test( !string.empty() );
     }
     void hookFinish() override {
       auto * frame = new ConditionalCaptureFrameT<T>();
@@ -428,9 +431,9 @@ namespace ggg {
       name = FlowJump;
       describe( "Jump to a label in the running block; A/Y/N make it conditional" );
       addArg( GGG::Register, "label to jump to" );
-      addArg( 'A', "only if all values are truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
-      addArg( 'Y', "only if any value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
-      addArg( 'N', "only if no value is truthy", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( 'A', "only if all values are truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
+      addArg( 'Y', "only if any value is truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
+      addArg( 'N', "only if no value is truthy", "comma-list:data;one-or-more", ArgumentKind::Data );
     }
     void hookDone() override { freeAll( label ); }
     void hookCommand() override {
@@ -439,15 +442,17 @@ namespace ggg {
     }
     void hookString() override {
       if ( code == GGG::Register ) { label = string; hasLabel = true; }
-      else if ( code == 'A' ) allTruthy = false;      // a string is not truthy
-      else if ( code == 'Y' ) hasY = true;
+      else test( !string.empty() );
     }
-    void hookNumber() override {
-      bool truthy = number != 0;
+    // Fold one value into the condition, as T9 does.
+    void test( bool truthy ) {
       if ( code == 'A' ) allTruthy = allTruthy && truthy;
       else if ( code == 'Y' ) { hasY = true; anyTruthy = anyTruthy || truthy; }
       else if ( code == 'N' ) noneTruthy = noneTruthy && !truthy;
-      else if ( code == GGG::Register ) { label = std::to_string( toInteger<long>( number ) ); hasLabel = true; }
+    }
+    void hookNumber() override {
+      test( number != 0 );
+      if ( code == GGG::Register ) { label = std::to_string( toInteger<long>( number ) ); hasLabel = true; }
     }
     void hookFinish() override {
       MachineT<T> * m = machine;

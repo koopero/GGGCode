@@ -107,7 +107,7 @@ function MatrixBlitHookEnd( arg: HookArgs ) {
     return
   }
 
-  if ( state.operatorInvalid ) {
+  if ( state.operatorInvalid || source.isText || dest.isText ) {
     machine.outputFail( GGGFail.BlitFailed )
     return
   }

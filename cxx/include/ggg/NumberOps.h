@@ -20,6 +20,41 @@ namespace ggg {
     std::int64_t divisor;
   };
 
+  // Finish a number written as digits, some of them after a point: `up` rounds it
+  // up at the last one, and a minus sign goes on unless every digit is 0.
+  inline String finishDecimals( String digits, bool up, bool negative ) {
+    for ( size_t i = digits.size(); up && i-- > 0; ) {
+      if ( digits[i] == '.' ) continue;
+      up = digits[i] == '9';
+      digits[i] = up ? '0' : (char) ( digits[i] + 1 );
+    }
+    if ( up ) digits.insert( digits.begin(), '1' );
+    if ( negative && digits.find_first_of( "123456789" ) != String::npos ) digits.insert( digits.begin(), '-' );
+    return digits;
+  }
+
+  // Whether `text` is one number from `at` to its end: digits[.[digits]] or
+  // .digits, then an optional exponent. A sign is the caller's to step over.
+  inline bool isDecimal( const String &text, size_t at = 0 ) {
+    const size_t size = text.size();
+    const auto digits = [&]() {
+      const size_t from = at;
+      while ( at < size && text[at] >= '0' && text[at] <= '9' ) at++;
+      return at > from;
+    };
+    const bool whole = digits();
+    if ( at < size && text[at] == '.' ) {
+      at++;
+      if ( !digits() && !whole ) return false;
+    } else if ( !whole ) return false;
+    if ( at < size && ( text[at] == 'e' || text[at] == 'E' ) ) {
+      at++;
+      if ( at < size && ( text[at] == '+' || text[at] == '-' ) ) at++;
+      if ( !digits() ) return false;
+    }
+    return at == size;
+  }
+
   //
   // The numeric customization point. Everything the machine needs from its
   // NumberType that plain arithmetic and comparison cannot express lives here,
@@ -88,6 +123,25 @@ namespace ggg {
       std::ostringstream oss;
       oss << ( value == 0 ? (N) 0 : value );
       return oss.str();
+    }
+
+    // The same with exactly `decimals` digits after the point. Halves round away
+    // from zero, on the exact value held, and nothing rounds to -0: what
+    // FormatDecimals in ts/ggg/Format.ts does. A stream rounds halves to even,
+    // so one is written out in full and rounded here. A number is half way when
+    // it has exactly one more binary digit after the point than `decimals`: it
+    // then has as many decimal ones, the last a 5.
+    static String format( N value, int decimals ) {
+      const N size = std::fabs( value );
+      if ( !( size < (N) 1e21 ) ) return format( value );      // as in TS, and ∞ and ∅
+      const bool half = std::fmod( std::ldexp( size, decimals + 1 ), (N) 2 ) == 1;
+      std::ostringstream oss;
+      oss << std::fixed;
+      oss.precision( decimals + ( half ? 1 : 0 ) );
+      oss << size;
+      String out = oss.str();
+      if ( half ) out.resize( out.size() - ( decimals ? 1 : 2 ) );   // the 5, or .5
+      return finishDecimals( out, half, value < 0 );
     }
   };
 
@@ -335,6 +389,24 @@ namespace ggg {
       }
       if ( negative && magnitude ) out.insert( out.begin(), '-' );
       return out;
+    }
+
+    // The same with exactly `decimals` digits after the point, halves rounded
+    // away from zero.
+    static String format( N value, int decimals ) {
+      if ( isInfinite( value ) ) return format( value );
+      const std::int64_t raw = static_cast<std::int64_t>( value.raw() );
+      const std::uint64_t magnitude = static_cast<std::uint64_t>( raw < 0 ? -raw : raw );
+      const std::uint64_t one = static_cast<std::uint64_t>( Scale );
+      std::uint64_t rest = magnitude % one;
+      String out = std::to_string( magnitude / one );
+      if ( decimals > 0 ) out += '.';
+      for ( int digit = 0; digit < decimals; digit++ ) {
+        rest *= 10;
+        out += static_cast<char>( '0' + rest / one );
+        rest %= one;
+      }
+      return finishDecimals( out, rest * 2 >= one, raw < 0 );
     }
   };
 }; // namespace ggg

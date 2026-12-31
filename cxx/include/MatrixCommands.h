@@ -20,6 +20,93 @@ namespace ggg {
   // Arg codes: R register, P offset, S size/count, V data values (E encoding,
   // decimal-only for now). The register is resolved from the machine's table.
 
+  // Steps through the cells that values fill: the box from a start coordinate P
+  // to the end of every axis, axis 0 fastest, wrapping each axis back to its own
+  // P (mirrors the DimNext walk in ts/ggggx/MatrixWrite.ts).
+  template <class T>
+  class CellWalkT {
+    DimType coord;
+    bool started = false;
+
+    static Index extent( const MatrixBaseT<T> *reg, Index axis ) {
+      return axis < (Index) reg->dim.size() && reg->dim[axis] > 0 ? reg->dim[axis] : 1;
+    }
+
+  public:
+    void restart() { started = false; }
+    void clear() { started = false; freeAll( coord ); }
+
+    // Go to the next cell. False once past the end. The cell is a flat index,
+    // or -1 outside the matrix: axis 0 is unbounded, as in TS DimOffset, and a
+    // coordinate outside any other axis is no cell.
+    bool next( const MatrixBaseT<T> *reg, const std::vector<Index> &offset, Index &cell ) {
+      const Index given = (Index) offset.size();
+      Index rank = (Index) reg->dim.size();
+      if ( rank < given ) rank = given;
+      if ( rank < 1 ) rank = 1;
+      const auto start = [&]( Index axis ) { return axis < given ? offset[axis] : 0; };
+      if ( !started ) {
+        started = true;
+        coord.assign( rank, 0 );
+        for ( Index axis = 0; axis < given; axis++ ) coord[axis] = offset[axis];
+      } else {
+        Index axis = 0;
+        while ( axis < rank && ++coord[axis] >= extent( reg, axis ) ) { coord[axis] = start( axis ); axis++; }
+        if ( axis == rank ) return false;
+      }
+      cell = 0;
+      Index mult = 1;
+      for ( Index axis = 0; axis < rank; axis++ ) {
+        const Index size = extent( reg, axis );
+        if ( axis > 0 && ( coord[axis] < 0 || coord[axis] >= size ) ) { cell = -1; return true; }
+        cell += coord[axis] * mult;
+        mult *= size;
+      }
+      if ( cell < 0 || cell >= reg->sizeScalar() ) cell = -1;
+      return true;
+    }
+  };
+
+  // Go through the cells that `most` answers fill from `offset` on, up to the
+  // first place outside the matrix, and answer how many there were.
+  template <class T, class F>
+  inline Index forEachCell( const MatrixBaseT<T> *reg, const std::vector<Index> &offset, Index most, F &&give ) {
+    CellWalkT<T> walk;
+    Index cell, count = 0;
+    while ( count < most && walk.next( reg, offset, cell ) && cell >= 0 ) give( count++, cell );
+    return count;
+  }
+
+  // Put `count` texts, textAt( i ), in the cells from `offset` on, all or
+  // nothing; `fill` empties the cells after them. False when something can't go
+  // in, which has been reported. Mirrors MatrixFillText in ts/ggggx/MatrixWrite.ts.
+  template <class T, class F>
+  inline bool matrixFillText( MachineT<T> *machine, MatrixBaseT<T> *reg, const std::vector<Index> &offset,
+      Index count, bool fill, F &&textAt ) {
+    const Index most = fill ? reg->sizeScalar() : count;
+    const size_t longest = (size_t) reg->longestText();
+    std::int64_t units = 0;
+    size_t bytes = 0, before = 0;
+    bool fits = true;
+    forEachCell( reg, offset, most, [&]( Index i, Index cell ) {
+      const size_t size = i < count ? textAt( i ).size() : 0;
+      if ( longest && size > longest ) fits = false;
+      units += 1 + (std::int64_t) ( size >> 3 );
+      bytes += size;
+      before += reg->readText( cell )->size();
+    } );
+    if ( !fits ) { machine->failText( TextFails::TooLong ); return false; }
+    if ( !machine->work( units ) ) return false;
+    if ( bytes > before && !reg->charge.add( machine->memory, MemoryPool::Matrix, bytes - before ) ) {
+      machine->failText( TextFails::OutOfMemory );
+      return false;
+    }
+    const String none;
+    forEachCell( reg, offset, most, [&]( Index i, Index cell ) { reg->writeText( i < count ? textAt( i ) : none, cell ); } );
+    if ( bytes < before ) reg->charge.giveBack( before - bytes );
+    return true;
+  }
+
   // G20 -- write scalar values into a register's matrix starting at offset P.
   template <class T = DefaultTraits>
   class MatrixWriteT : public CommandTypeT<T> {
@@ -31,58 +118,39 @@ namespace ggg {
 
     MatrixBaseT<T> * reg = nullptr;
     std::vector<Index> offset;       // P: component-first start coordinate
-    DimType coord;                   // the cell the next value goes to
-    bool started = false;            // first V value placed
+    CellWalkT<T> walk;               // to the cell the next value goes in
     bool exhausted = false;          // walked off the end of the box
     OperatorId op = OperatorId::Set; // Q operator (default set)
     bool repeat = false;             // G: tile V over the box (V after G only)
     bool written = false;            // there was a V
     bool early = false;              // the last V came before the R it writes to
     std::vector<Number> tile;        // V values held for G
+    std::vector<String> textTile;    // the same for a matrix of text
+    const char * textFailure = nullptr; // why a text matrix refused a value
 
-    // The flat index of `c` (axis 0 unbounded, as TS DimOffset; any other axis
-    // outside the matrix gives -1).
-    Index flatIndex( const DimType &c ) const {
-      Index flat = 0, mult = 1;
-      for ( Index axis = 0; axis < (Index) c.size(); axis++ ) {
-        const Index extent = axis < (Index) reg->dim.size() && reg->dim[axis] > 0 ? reg->dim[axis] : 1;
-        if ( axis > 0 && ( c[axis] < 0 || c[axis] >= extent ) ) return -1;
-        flat += c[axis] * mult;
-        mult *= extent;
-      }
-      return flat;
+    // Step to the cell the next value goes in, -1 when it lies outside the
+    // matrix. False once the box is used up.
+    bool nextCell( Index & cell ) {
+      if ( walk.next( reg, offset, cell ) ) return true;
+      exhausted = true;
+      return false;
     }
 
-    // Step to the next cell of the box from P to the end of every axis,
-    // wrapping each axis back to its own P (TS DimNext). False once past the end.
-    bool advance() {
-      const Index rank = (Index) coord.size();
-      for ( Index axis = 0; axis < rank; axis++ ) {
-        const Index extent = axis < (Index) reg->dim.size() && reg->dim[axis] > 0 ? reg->dim[axis] : 1;
-        const Index start = axis < (Index) offset.size() ? offset[axis] : 0;
-        if ( ++coord[axis] < extent ) return true;
-        coord[axis] = start;
-      }
-      return false;
+    // Put one text in the next cell; nullptr is a number, which a matrix of
+    // text refuses. False once the box is used up or the value can't go in.
+    bool writeNextText( const String * value ) {
+      Index cell;
+      if ( !nextCell( cell ) ) return false;
+      textFailure = machine->writeText( reg, cell, value );
+      return !textFailure;
     }
 
     // Put one value in the next cell of the box, combined by the Q operator.
     // False once the box is used up.
     bool writeNext( Number value ) {
-      // P is a coordinate: values fill the box from it to the end of every
-      // axis, axis 0 fastest (mirrors TS MatrixWrite's DimNext walk).
-      if ( !started ) {
-        started = true;
-        const Index rank = (Index) reg->dim.size() > (Index) offset.size()
-          ? (Index) reg->dim.size() : (Index) offset.size();
-        coord.assign( rank > 0 ? rank : 1, 0 );
-        for ( Index axis = 0; axis < (Index) offset.size(); axis++ ) coord[axis] = offset[axis];
-      } else if ( !advance() ) {
-        exhausted = true;
-        return false;
-      }
-      const Index cell = flatIndex( coord );
-      if ( cell < 0 || cell >= reg->sizeScalar() ) return true;
+      Index cell;
+      if ( !nextCell( cell ) ) return false;
+      if ( cell < 0 ) return true;
       // Apply the operator: read the current cell, combine with the incoming
       // value, write back (mirrors TS OperatorApply in MatrixWrite).
       Number current = reg->readScalarFloat( cell, 0 );
@@ -103,7 +171,20 @@ namespace ggg {
         for ( size_t i = 0; okay && machine->work() && writeNext( tile[ i ] ); i = ( i + 1 ) % tile.size() ) { }
         okay = okay && before;
       }
+      if ( reg && !textTile.empty() && !textFailure ) {
+        for ( size_t i = 0; machine->work() && writeNextText( &textTile[ i ] ); i = ( i + 1 ) % textTile.size() ) { }
+      }
       tile.clear();
+      textTile.clear();
+    }
+
+    // One V value for a matrix of text; nullptr is a number.
+    void takeText( const String * value ) {
+      if ( op != OperatorId::Set ) { okay = 0; return; }     // text can only be set
+      if ( textFailure ) return;
+      if ( !repeat ) { if ( !exhausted ) writeNextText( value ); }
+      else if ( value ) textTile.push_back( *value );
+      else textFailure = TextFails::NotText;
     }
   public:
     MatrixWriteT() {
@@ -118,10 +199,11 @@ namespace ggg {
       addArg( Repeat, "repeat values to size; give G before V", "", ArgumentKind::Boolean );
     }
 
-    void hookDone() override { freeAll( offset, coord, tile ); }
+    void hookDone() override { walk.clear(); freeAll( offset, tile, textTile ); }
     void hookCommand() override {
-      reg = nullptr; offset.clear(); coord.clear(); started = false; exhausted = false;
+      reg = nullptr; offset.clear(); walk.restart(); exhausted = false;
       op = OperatorId::Set; okay = 1; repeat = false; written = early = false; tile.clear();
+      textTile.clear(); textFailure = nullptr;
     }
 
     void hookCode() override {
@@ -129,7 +211,8 @@ namespace ggg {
       if ( code == Offset ) offset.clear();
       // Each V starts again from P, in the buffer R names by then, as in TS.
       if ( code == Value ) {
-        started = exhausted = false;
+        walk.restart();
+        exhausted = false;
         written = true;
         early = !reg;
       }
@@ -145,6 +228,7 @@ namespace ggg {
         case Repeat: repeat = number != Number( 0 ); break;
         case Value: {                // 'V' -- the values slot
           if ( !reg ) break;
+          if ( reg->holdsText() ) { takeText( nullptr ); break; }
           // With G (given before V, as in TS) the values are held and tiled
           // over the box at the end.
           if ( repeat ) { if ( machine->hold( 2 * sizeof( Number ) ) ) tile.push_back( number ); break; }
@@ -164,16 +248,39 @@ namespace ggg {
       else if ( code == Operator ) {
         op = operatorIdByName( string );
       }
+      // A matrix of numbers passes over text.
+      else if ( code == Value && reg && reg->holdsText() )
+        takeText( &string );
     }
 
     void hookFinish() override {
       writeTile();
       if ( written ? early : !reg ) machine->outputFail( (Int) GGGFail::BufferNotFound );
-      else if ( okay && op != OperatorId::Unknown ) machine->outputOK();
-      else machine->outputFail( (Int) GGGFail::BadOperator );
+      else if ( !okay || op == OperatorId::Unknown ) machine->outputFail( (Int) GGGFail::BadOperator );
+      else if ( textFailure ) machine->failText( textFailure );
+      else machine->outputOK();
     }
   };
   using MatrixWrite = MatrixWriteT<>;
+
+  // Bytes of text a replayable line may carry, so that it stays well inside
+  // limits.maxLineLength. A longer text has a line to itself.
+  constexpr size_t ReplayLineText = 4096;
+
+  // Where a line of texts that starts at `start` has to end; `units` is the work
+  // in it, one for every 8 bytes of each text.
+  template <class T>
+  inline Index ReplayTextEnd( const MatrixBaseT<T> *reg, Index start, Index end, Index &units ) {
+    size_t bytes = 0;
+    units = 0;
+    for ( Index i = start; i < end; i++ ) {
+      const size_t length = reg->readText( i )->size();
+      bytes += length;
+      if ( bytes > ReplayLineText && i > start ) return i;
+      units += (Index) ( length >> 3 );
+    }
+    return end;
+  }
 
   // Replayable output shared by G10 and G25 (mirrors MatrixReadCode in
   // ts/ggggx/MatrixRead.ts). Each region goes out in chunks of up to 128
@@ -183,14 +290,16 @@ namespace ggg {
   inline void outputReplayRegions( MachineT<T> *machine, MatrixBaseT<T> *reg,
                                    const Regions &regions, Char encoding = 0 ) {
     const Index chunk = 128;
+    const bool texts = reg->holdsText();
     for ( const Region &region : regions ) {
       for ( Index chunkStart = region.start; chunkStart < region.end; chunkStart += chunk ) {
         const Index chunkEnd = chunkStart + chunk < region.end ? chunkStart + chunk : region.end;
         Index pos = chunkStart;
         while ( pos < chunkEnd ) {
-          const Index pieceEnd = ReplayPieceEnd( reg->dim, pos, chunkEnd );
+          Index pieceEnd = ReplayPieceEnd( reg->dim, pos, chunkEnd ), units = 0;
+          if ( texts ) pieceEnd = ReplayTextEnd( reg, pos, pieceEnd, units );
           // Stop between lines, never inside one a client may replay.
-          if ( !machine->work( pieceEnd - pos ) ) return;
+          if ( !machine->work( pieceEnd - pos + units ) ) return;
           machine->output( String( "G20 " ) );
           machine->output( (Char) Register );
           machine->outputInteger( reg->index );
@@ -203,7 +312,12 @@ namespace ggg {
           }
           machine->output( (Char) EndArgument );
           machine->output( (Char) Value );
-          if ( encoding ) {
+          if ( texts ) {               // always quoted, whatever E asks for
+            for ( Index i = pos; i < pieceEnd; i++ ) {
+              if ( i > pos ) machine->output( (Char) Comma );
+              machine->output( FormatString( *reg->readText( i ) ) );
+            }
+          } else if ( encoding ) {
             String list( "0" );
             list += encoding;
             for ( Index i = pos; i < pieceEnd; i++ )
@@ -547,13 +661,36 @@ namespace ggg {
     return nullptr;
   }
 
+  // As above, also reading "Text(16)": Text with a longest length, which goes in
+  // `longest` (0 for any length). Only what holds text should ask here.
+  inline const StorageDescriptor * storageByName( const String &name, Index &longest ) {
+    longest = 0;
+    #if GGGAX_ENABLE
+    const String open( "Text(" );
+    if ( name.compare( 0, open.size(), open ) == 0 ) {
+      Index most = 0;
+      size_t at = open.size();
+      while ( at < name.size() && at < open.size() + 9 && name[at] >= ( most ? '0' : '1' ) && name[at] <= '9' )
+        most = most * 10 + ( name[at++] - '0' );
+      if ( !most || at + 1 != name.size() || name[at] != ')' ) return nullptr;
+      longest = most;
+      return storageByName( String( "Text" ) );
+    }
+    #endif
+    return storageByName( name );
+  }
+
   // A new zeroed matrix of a storage, owned by the machine; nullptr if the
   // storage has no C++ element type here or memory runs out.
   template <class T>
-  inline MatrixBaseT<T> * newStoredMatrix( const StorageDescriptor * d, const DimType &dim ) {
+  inline MatrixBaseT<T> * newStoredMatrix( const StorageDescriptor * d, const DimType &dim, Index longest = 0 ) {
     using Number = typename T::Number;
     const String cxx( d->cxxStorage );
     MatrixBaseT<T> * m = nullptr;
+    #if GGGAX_ENABLE
+    if ( d->text )                   m = new TextMatrixT<T>( dim, longest );
+    else
+    #endif
     if ( d->index == 0 )             m = new Matrix<Number, false, T>( dim );
     else if ( cxx == "uint8_t" )     m = new StoredMatrixT<uint8_t, T>( dim, d );
     else if ( cxx == "int8_t" )      m = new StoredMatrixT<int8_t, T>( dim, d );
@@ -568,6 +705,7 @@ namespace ggg {
   // What one scalar of a storage takes in memory.
   template <typename Number>
   inline size_t storageScalarBytes( const StorageDescriptor * d ) {
+    if ( d->text ) return sizeof( String );
     if ( d->index == 0 ) return sizeof( Number );
     return String( d->cxxStorage ).find( "16" ) != String::npos ? 2 : 1;
   }
@@ -595,9 +733,10 @@ namespace ggg {
     bool hasNewName = false;
     std::vector<Index> dims;
     const StorageDescriptor * storage = nullptr;
+    Index longest = 0;                      // the 16 of T"Text(16)"
     bool badStorage = false;
     std::vector<typename T::Number> values; // V: written from cell 0 after the reshape
-    bool hasValues = false;
+    std::vector<String> texts;              // ...and the text among it
     bool repeat = false;                    // G: tile V over the whole buffer
   public:
     MatrixInitT() {
@@ -614,12 +753,12 @@ namespace ggg {
       addArg( Repeat, "repeat V to fill the buffer", "", ArgumentKind::Boolean );
     }
 
-    void hookDone() override { freeAll( selectName, newName, dims, values ); reserved.clear(); }
+    void hookDone() override { freeAll( selectName, newName, dims, values, texts ); reserved.clear(); }
     void hookCommand() override {
       byName = false; selectName.clear(); selectIndex = -1;
       newName.clear(); hasNewName = false; dims.clear();
-      storage = nullptr; badStorage = false; okay = 1;
-      values.clear(); hasValues = false; repeat = false;
+      storage = nullptr; longest = 0; badStorage = false; okay = 1;
+      values.clear(); texts.clear(); repeat = false;
     }
 
     void hookCode() override {
@@ -637,10 +776,11 @@ namespace ggg {
         }
         case Storage:
           storage = storageByIndex( refIndex( number ) );
+          longest = 0;
           badStorage = !storage;
           break;
         // V is held until the end, so its place on the line doesn't matter.
-        case Value: values.push_back( number ); hasValues = true; break;
+        case Value: values.push_back( number ); break;
         case Repeat: repeat = number != Number( 0 ); break;
         default: break;
       }
@@ -649,7 +789,8 @@ namespace ggg {
     void hookString() override {
       if ( code == Register ) { byName = true; selectName = string; }
       else if ( code == Alias ) { newName = string; hasNewName = true; }
-      else if ( code == Storage ) { storage = storageByName( string ); badStorage = !storage; }
+      else if ( code == Storage ) { storage = storageByName( string, longest ); badStorage = !storage; }
+      else if ( code == Value ) texts.push_back( string );
     }
 
     using Number = typename T::Number;
@@ -668,8 +809,18 @@ namespace ggg {
         return;
       }
 
+      // A matrix of numbers takes the numbers in V and passes over the text; one
+      // of text takes nothing else.
+      const bool isText = storage ? storage->text : reg && reg->holdsText();
+      const Index count = (Index) ( isText ? texts.size() : values.size() );
+
       // With no S, a new buffer is as long as its V.
-      if ( !reg && dims.empty() && hasValues ) dims.push_back( (Index) values.size() );
+      if ( !reg && dims.empty() && count ) dims.push_back( count );
+
+      if ( reg && isText != reg->holdsText() ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "text and numbers don't convert" );
+        return;
+      }
 
       // The requested shape: a missing axis keeps the current extent.
       DimType dim;
@@ -691,6 +842,10 @@ namespace ggg {
         return;
       }
 
+      // Text is checked before anything changes: `more` is the bytes V will write.
+      size_t more = 0;
+      if ( isText && !textFits( reg, size, more ) ) return;
+
       if ( !reg ) {
         // Registers are a dense list here: a new one takes the next index.
         if ( !byName && selectIndex >= 0 && selectIndex != registers->count() ) {
@@ -704,8 +859,8 @@ namespace ggg {
         if ( !machine->work( size ) ) return;
         const StorageDescriptor * kind = storage ? storage : &StorageDescriptors[0];
         const String & finalName = hasNewName ? newName : selectName;
-        if ( !reserve( size, storageScalarBytes<Number>( kind ), finalName ) ) return;
-        MatrixBaseT<T> * m = newStoredMatrix<T>( kind, dim );
+        if ( !reserve( size, storageScalarBytes<Number>( kind ), finalName, 0, more ) ) return;
+        MatrixBaseT<T> * m = newStoredMatrix<T>( kind, dim, longest );
         if ( !m ) {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
           return;
@@ -716,7 +871,7 @@ namespace ggg {
         reg = m;
       } else {
         const char * currentStorage = reg->storageName();
-        const bool sameStorage = !storage || ( currentStorage && String( currentStorage ) == storage->name );
+        const bool sameStorage = !storage || ( currentStorage && ( isText ? reg->longestText() == longest : String( currentStorage ) == storage->name ) );
         const bool sameDim = reg->dim == dim;
         if ( reg->locked && !( sameStorage && sameDim ) ) {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer is locked" );
@@ -729,8 +884,12 @@ namespace ggg {
         if ( resizes && !machine->work( (std::int64_t) size + reg->sizeScalar() ) ) return;
         if ( resizes || ( renames && reg->machineCreated ) ) {
           const size_t scalar = sameStorage ? (size_t) reg->scalarSize : storageScalarBytes<Number>( storage );
-          if ( !reserve( resizes ? size : 0, scalar, hasNewName ? newName : reg->name ) ) return;
+          if ( !reserve( resizes ? size : 0, scalar, hasNewName ? newName : reg->name, reg->textBytes(), more ) ) return;
+        } else if ( more && !machine->memory.fits( MemoryPool::Matrix, more ) ) {
+          machine->outputFail( (Int) GGGFail::LimitExceeded, TextFails::OutOfMemory );
+          return;
         }
+        const size_t held = reg->textBytes();
         if ( resizes || renames ) reg->keepHostState();
         if ( sameStorage && !sameDim ) {
           if ( !reg->reshape( dim ) ) {
@@ -738,22 +897,26 @@ namespace ggg {
             return;
           }
           reg->charge.swap( reserved );
+          reg->charge.giveBack( held - reg->textBytes() );
         } else if ( !sameStorage ) {
           if ( !reg->machineCreated ) {
             machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer cannot change storage" );
             return;
           }
-          MatrixBaseT<T> * m = newStoredMatrix<T>( storage, dim );
+          MatrixBaseT<T> * m = newStoredMatrix<T>( storage, dim, longest );
           if ( !m ) {
             machine->outputFail( (Int) GGGFail::LimitExceeded, "buffer too large" );
             return;
           }
           DimCopyCells( reg->dim, dim, [&]( Index from, Index to ) {
-            m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
+            // A buffer made with no size has no first cell to move.
+            if ( !isText ) m->writeScalarFloat( reg->readScalarFloat( from, 0 ), to );
+            else if ( const String * text = reg->readText( from ) ) m->writeText( *text, to );
           } );
           m->name = reg->name;
           m->watchRank = reg->watchRank;
           m->charge.swap( reserved );
+          m->charge.giveBack( held - m->textBytes() );
           machine->replaceMade( reg, m );
           reg = m;
         }
@@ -763,11 +926,15 @@ namespace ggg {
 
       // The same write as `G20 R<buffer> V...` (G1 to tile), after the
       // reshape: from cell 0 in flat order, which is G20's walk from P0.
-      if ( hasValues ) {
+      if ( count ) {
         const Index cells = reg->sizeScalar();
-        const Index count = (Index) values.size();
-        for ( Index i = 0; i < cells && ( repeat || i < count ) && machine->work(); i++ )
-          reg->writeScalarFloat( values[ i % count ], i );
+        for ( Index i = 0; i < cells && ( repeat || i < count ) && machine->work(); i++ ) {
+          if ( !isText ) reg->writeScalarFloat( values[ i % count ], i );
+          else if ( const char * failure = machine->writeText( reg, i, &texts[ i % count ] ) ) {
+            machine->failText( failure );
+            return;
+          }
+        }
       }
       machine->outputOK();
     }
@@ -775,14 +942,48 @@ namespace ggg {
   private:
     MemoryCharge reserved;           // for the buffer being made
 
-    // Take a buffer's memory from the budget before making it; reports when
-    // there is too little.
-    bool reserve( Index size, size_t scalar, const String &bufferName ) {
+    // Take a buffer's memory from the budget before making it, with the text it
+    // keeps, and see that there is room for `more` text to be written. Reports
+    // when there is too little.
+    bool reserve( Index size, size_t scalar, const String &bufferName, size_t text, size_t more ) {
       reserved.clear();
-      if ( reserved.add( machine->memory, MemoryPool::Matrix, matrixBytes( size, scalar, bufferName ) ) )
+      if ( reserved.add( machine->memory, MemoryPool::Matrix, matrixBytes( size, scalar, bufferName ) + text )
+        && machine->memory.fits( MemoryPool::Matrix, more ) )
         return true;
-      machine->outputFail( (Int) GGGFail::LimitExceeded, "out of memory" );
+      machine->outputFail( (Int) GGGFail::LimitExceeded, TextFails::OutOfMemory );
       return false;
+    }
+
+    // Whether V, and the text `reg` already has, may go in a matrix of text with
+    // this many cells. `more` becomes the bytes V will write, tiled or once.
+    bool textFits( MatrixBaseT<T> * reg, Index cells, size_t & more ) {
+      if ( !values.empty() ) {
+        machine->failText( TextFails::NotText );
+        return false;
+      }
+      const Index most = storage ? longest : reg->longestText();
+      bool fits = true;
+      for ( const String & text : texts ) fits = fits && !( most && text.size() > (size_t) most );
+      // Only a lower limit than the buffer has can be too short for what it holds.
+      if ( reg && most && ( !reg->longestText() || most < reg->longestText() ) ) {
+        if ( !machine->work( reg->sizeScalar() + (std::int64_t) ( reg->textBytes() >> 3 ) ) ) return false;
+        for ( Index i = 0; fits && i < reg->sizeScalar(); i++ ) fits = reg->readText( i )->size() <= (size_t) most;
+      }
+      if ( !fits ) {
+        machine->failText( TextFails::TooLong );
+        return false;
+      }
+      const size_t count = texts.size();
+      if ( !count ) return true;
+      size_t whole = 0, part = 0;
+      const size_t times = repeat ? (size_t) cells / count : (size_t) cells >= count;
+      const size_t rest = repeat ? (size_t) cells % count : times ? 0 : (size_t) cells;
+      for ( size_t i = 0; i < count; i++ ) {
+        whole += texts[i].size();
+        if ( i < rest ) part += texts[i].size();
+      }
+      more = times * whole + part;
+      return true;
     }
   };
   using MatrixInit = MatrixInitT<>;

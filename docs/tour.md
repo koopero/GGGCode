@@ -141,6 +141,40 @@ G20 R"row" V7 GK   ; -> 7, 5, 5: G came too late
 [matrix_write_repeat_after_value](cases.md#matrix_write_repeat_after_value). `G30` keeps its
 values until the end, so there `G` may come before or after `V`.
 
+A buffer can hold text instead of numbers, one text of any length to a cell. A reference to
+a cell then stands for its text, here the name of the buffer to read:
+
+```ggg
+G30 L"names" T"Text" V"left","right"
+G30 L"right" V7,8
+G10 R$names[1]    ; -> 7, 8
+```
+→ [text_create](cases.md#text_create), [text_selects](cases.md#text_selects).
+
+`P13` prints text and numbers together, as a comment:
+
+```ggg
+G30 L"label" T"Text" V"Lamp","Fan"
+G30 L"on" V1,0
+P13 A$label[0],": ",$on[0]    ; answers ;Lamp: 1
+```
+→ [print_text_from_buffers](cases.md#print_text_from_buffers). See
+[Text buffers](runtime.md#text-buffers).
+
+`A` commands make new text, take it apart and compare it. Here a typed line is split into
+words, and the last one is read as a number:
+
+```ggg
+G30 L"word" T"Text" S3
+G30 L"n"
+G30 L"line" T"Text"
+A41 W"word" V"set lamp 5"
+A47 W"n" V$word[2]
+A40 W"line" V$word[1]," is at ",$n[0] D1    ; -> "lamp is at 5.0"
+```
+→ [split_words](cases.md#split_words), [number_read](cases.md#number_read),
+[join_line](cases.md#join_line). See [gggax](gggax.md).
+
 ---
 
 ## 5. Blit — transform-copy
@@ -244,7 +278,7 @@ differ from the source and the kernel. The rest of the modes and edges are under
 The `gggtx` subsystem adds blocks closed by `T0`.
 
 A **conditional** (`T9`) runs its block once when a condition holds — `A` = all values
-truthy, `Y` = any:
+truthy, `Y` = any. Every number but 0 is truthy, and every text but the empty one:
 
 ```ggg
 T9 A1

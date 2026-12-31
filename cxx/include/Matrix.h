@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <string>
 #include <vector>
 #include <type_traits>
 #include "./Types.h"
@@ -97,6 +98,29 @@ namespace ggg {
     virtual bool readScalarChecked( Index index, Number &out ) const { return false; }
     virtual void writeScalarFloat( Number value, Index index ) {}
     virtual bool allocate() { return false; }
+
+    // A matrix of text (TextMatrixT below) answers these, and its cells can't be
+    // read or written as numbers. All of them do nothing for one of numbers.
+    // Without GGGAX_ENABLE they are constants, so that the compiler can drop
+    // whatever they guard.
+    #if GGGAX_ENABLE
+    virtual bool holdsText() const { return false; }
+    // The text in a cell; nullptr outside the matrix.
+    virtual const String * readText( Index index ) const { return nullptr; }
+    // Put text in a cell. False when the cell isn't there or the text is longer
+    // than longestText() allows.
+    virtual bool writeText( const String &text, Index index ) { return false; }
+    // The most bytes one cell may hold, 0 for any number, and what all the cells
+    // hold together.
+    virtual Index longestText() const { return 0; }
+    virtual size_t textBytes() const { return 0; }
+    #else
+    static constexpr bool holdsText() { return false; }
+    static constexpr const String * readText( Index ) { return nullptr; }
+    static constexpr bool writeText( const String &, Index ) { return false; }
+    static constexpr Index longestText() { return 0; }
+    static constexpr size_t textBytes() { return 0; }
+    #endif
 
     // --- Type-erased convenience layer -------------------------------------
     // These let a caller read/write any matrix through the base handle without
@@ -397,6 +421,78 @@ namespace ggg {
     // through the virtual scalar accessors above. (A typed, non-virtual fast
     // path could be added here later if the shader inner loop needs it.)
   };
+
+  // Why a value a program gives can't go in a matrix of text (TextFails in
+  // ts/ggg/Machine.ts).
+  namespace TextFails {
+    inline constexpr char NotText[] = "not text";
+    inline constexpr char TooLong[] = "text too long";
+    inline constexpr char OutOfMemory[] = "out of memory";
+  }
+
+  #if GGGAX_ENABLE
+  // A matrix whose cells are text of any length, or of at most `longest` bytes
+  // of UTF-8 (T"Text" and T"Text(16)").
+  template <class T = DefaultTraits>
+  class TextMatrixT : public MatrixBaseT<T> {
+    using Base = MatrixBaseT<T>;
+    std::vector<String> cells;       // at least one, until release()
+    Index longest;
+    size_t bytes = 0;
+    String label;
+  public:
+    using Number = typename T::Number;
+    using Base::dim; using Base::size; using Base::scalarSize;
+
+    explicit TextMatrixT( DimType _dim, Index _longest = 0 ) : longest( _longest > 0 ? _longest : 0 ), label( "Text" ) {
+      dim = _dim;
+      size = DimSize( dim );
+      scalarSize = sizeof( String );
+      if ( longest ) label += "(" + std::to_string( (long) longest ) + ")";
+      cells.resize( size > 0 ? size : 1 );
+    }
+
+    const char* storageName() const override { return label.c_str(); }
+    bool holdsText() const override { return true; }
+    Index longestText() const override { return longest; }
+    size_t textBytes() const override { return bytes; }
+
+    bool allocate() override { return !cells.empty(); }
+    void release() override { std::vector<String>().swap( cells ); bytes = 0; }
+
+    bool reshape( const DimType & newDim ) override {
+      if ( this->locked ) return false;
+      const Index newSize = DimSize( newDim );
+      std::vector<String> next( newSize > 0 ? newSize : 1 );
+      bytes = 0;
+      if ( !cells.empty() ) DimCopyCells( dim, newDim, [&]( Index from, Index to ) {
+        bytes += cells[from].size();
+        next[to].swap( cells[from] );
+      } );
+      cells.swap( next );
+      dim = newDim;
+      size = newSize;
+      this->setChanged();
+      return true;
+    }
+
+    const String * readText( Index index ) const override {
+      return index >= 0 && index < size && !cells.empty() ? &cells[index] : nullptr;
+    }
+
+    bool writeText( const String &text, Index index ) override {
+      if ( index < 0 || index >= size || cells.empty() ) return false;
+      if ( longest && text.size() > (size_t) longest ) return false;
+      if ( cells[index] == text ) return true;
+      bytes += text.size() - cells[index].size();
+      // A new string, so that a shorter text gives the longer one's memory back.
+      String( text ).swap( cells[index] );
+      if ( this->watched ) this->markDirty( index );
+      return true;
+    }
+  };
+  using TextMatrix = TextMatrixT<>;
+  #endif
 
   // Backwards-compatible alias: MatrixStatic was the pre-merge name.
   template <typename Storage, bool Watch, class T = DefaultTraits>

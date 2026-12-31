@@ -50,6 +50,6 @@ describe( "Hardening", () => {
   test( "printed text can't forge a reply", async () => {
     const out = await run( "P13 A\"x\",10,79,75\nP13 A\"x\\nOK F1\"\nP13 A-1" )
     expect( out.split( "\n" ).filter( l => /^OK/.test( l ) ) ).toEqual( [ "OK", "OK", "OK" ] )
-    expect( out ).toContain( "\uFFFD" )
+    expect( out ).toContain( ";x10,79,75\n" )
   } )
 } )

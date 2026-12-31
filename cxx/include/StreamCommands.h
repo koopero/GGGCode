@@ -160,29 +160,7 @@ namespace ggg {
       }
     }
 
-    // Decimal: digits[.[digits]] or .digits, then an optional exponent.
-    size_t k = 0;
-    const size_t m = rest.size();
-    auto digitsFrom = [&]( size_t at ) { size_t e = at; while ( e < m && rest[e] >= '0' && rest[e] <= '9' ) e++; return e; };
-    size_t e = digitsFrom( 0 );
-    if ( e > 0 ) {
-      k = e;
-      if ( k < m && rest[k] == '.' ) {
-        k = digitsFrom( k + 1 );
-      }
-    } else {
-      if ( m < 2 || rest[0] != '.' ) return;
-      k = digitsFrom( 1 );
-      if ( k == 1 ) return;
-    }
-    if ( k < m && ( rest[k] == 'e' || rest[k] == 'E' ) ) {
-      size_t x = k + 1;
-      if ( x < m && ( rest[x] == '+' || rest[x] == '-' ) ) x++;
-      const size_t f = digitsFrom( x );
-      if ( f == x ) return;
-      k = f;
-    }
-    if ( k != m ) return;
+    if ( !isDecimal( rest ) ) return;
     char *end = nullptr;
     push( NumberOps<N>::parse( rest.c_str(), &end ) );
   }
@@ -236,13 +214,47 @@ namespace ggg {
     }
   }
 
-  // Push host bytes into the stream bound to `name`, decoded by its encoding.
-  // All or nothing: false, and nothing taken, when the stream is not bound or
-  // the decoded values don't fit; offer the same bytes again later.
+  // Host text for a stream of text: a text for each line, with its LF or CRLF
+  // taken off. A line cut off at the end waits in pendingText, unless `final`. A
+  // line too long for the stream, or without a limit of its own for
+  // limits.maxLineLength, is skipped, as a token that is no number is.
+  template <class T>
+  inline void decodeStreamLines( const MachineT<T> *machine, const StreamT<T> *stream, const String &text, bool final,
+      std::vector<String> &texts, String &pending ) {
+    const Index limit = stream->longest ? stream->longest : machine->limits.maxLineLength;
+    const size_t longest = limit > 0 ? (size_t) limit : String::npos - 2;
+    const auto take = [&]( size_t start, size_t end ) {
+      if ( end > start && text[end - 1] == '\r' ) end--;
+      if ( end - start <= longest ) texts.push_back( text.substr( start, end - start ) );
+    };
+    size_t start = 0;
+    for ( size_t end; ( end = text.find( '\n', start ) ) != String::npos; start = end + 1 ) take( start, end );
+    pending.clear();
+    if ( !final ) pending = text.substr( start, longest + 2 );   // no more than shows that it is too long
+    else if ( start < text.size() ) take( start, text.size() );
+  }
+
+  // Put lines from a host in a stream of text, all or nothing.
+  template <class T>
+  inline bool takeStreamLines( MachineT<T> *machine, StreamT<T> *stream, const String &text, bool final ) {
+    std::vector<String> texts;
+    String pending;
+    decodeStreamLines( machine, stream, stream->pendingText + text, final, texts, pending );
+    bool pushed = false;
+    stream->pushText( machine->memory, texts, pushed );
+    if ( pushed ) stream->pendingText = pending;
+    return pushed;
+  }
+
+  // Push host bytes into the stream bound to `name`, decoded by its encoding; a
+  // stream of text takes them as lines. All or nothing: false, and nothing taken,
+  // when the stream is not bound or the decoded values don't fit; offer the same
+  // bytes again later.
   template <class T>
   inline bool streamPush( MachineT<T> *machine, const String &name, const uint8_t *data, size_t size ) {
     StreamT<T> *stream = boundStream( machine, name );
     if ( !stream ) return false;
+    if ( stream->holdsText() ) return takeStreamLines( machine, stream, String( (const char *) data, size ), false );
     std::vector<typename T::Number> values;
     String pending;
     decodeStreamBytes( stream, data, size, false, values, pending );
@@ -251,11 +263,13 @@ namespace ggg {
     return true;
   }
 
-  // Text is always decimal, whatever the stream's encoding.
+  // Text is always decimal, whatever the stream's encoding, or lines for a stream
+  // of text.
   template <class T>
   inline bool streamPushText( MachineT<T> *machine, const String &name, const String &text ) {
     StreamT<T> *stream = boundStream( machine, name );
     if ( !stream ) return false;
+    if ( stream->holdsText() ) return takeStreamLines( machine, stream, text, false );
     std::vector<typename T::Number> values;
     String pending;
     decodeStreamText<T>( stream->pendingText + text, false, values, pending );
@@ -270,6 +284,19 @@ namespace ggg {
     return stream && stream->push( values );
   }
 
+  #if GGGAX_ENABLE
+  // Texts as they are, for a stream of text. False when one is too long for it.
+  template <class T>
+  inline bool streamPushTexts( MachineT<T> *machine, const String &name, const std::vector<String> &texts ) {
+    StreamT<T> *stream = boundStream( machine, name );
+    if ( !stream ) return false;
+    for ( const String &text : texts ) if ( stream->refusal( text ) ) return false;
+    bool pushed = false;
+    stream->pushText( machine->memory, texts, pushed );
+    return pushed;
+  }
+  #endif
+
   // The source has no more: what text was waiting is taken, then the stream
   // ends. False (and not ended) when that last text doesn't fit.
   template <class T>
@@ -277,6 +304,11 @@ namespace ggg {
     StreamT<T> *stream = boundStream( machine, name );
     if ( !stream ) return false;
     if ( stream->ended ) return true;
+    if ( stream->holdsText() ) {
+      if ( !takeStreamLines( machine, stream, String(), true ) ) return false;
+      stream->ended = true;
+      return true;
+    }
     std::vector<typename T::Number> values;
     String pending;
     decodeStreamText<T>( stream->pendingText, true, values, pending );
@@ -299,12 +331,23 @@ namespace ggg {
   // Take up to `max` values (all when negative) from the head of the stream
   // bound to `name`, appended to `out` as bytes in its encoding: 0G/0H one byte
   // a value, 0I/0J two values a byte (an odd last value waits), decimal one
-  // value a line.
+  // value a line. A stream of text gives a line for each.
   template <class T>
   inline size_t streamPull( MachineT<T> *machine, const String &name, std::vector<uint8_t> &out, long max = -1 ) {
     using Number = typename T::Number;
     StreamT<T> *stream = boundStream( machine, name );
     if ( !stream ) return 0;
+    if ( stream->holdsText() ) {
+      const size_t before = out.size();
+      const Index count = stream->span( 0, max < 0 ? -1 : (Index) max );
+      for ( Index i = 0; i < count; i++ ) {
+        const String &text = stream->textAt( i );
+        out.insert( out.end(), text.begin(), text.end() );
+        out.push_back( '\n' );
+      }
+      stream->drain( count );
+      return out.size() - before;
+    }
     const Char letter = streamEncodingLetter( stream );
     const bool nibbles = letter == HexEncodings::HexList1 || letter == HexEncodings::HexNorm1;
     Index count = stream->available;
@@ -370,10 +413,13 @@ namespace ggg {
 
   // A new ring of `capacity` values in `storage`; nullptr for capacity 0.
   template <class T>
-  inline MatrixBaseT<T> * newStreamRing( const StorageDescriptor *storage, Index capacity ) {
+  inline MatrixBaseT<T> * newStreamRing( const StorageDescriptor *storage, Index capacity, Index longest ) {
     if ( capacity <= 0 ) return nullptr;
-    return newStoredMatrix<T>( storage, DimType{ capacity } );
+    return newStoredMatrix<T>( storage, DimType{ capacity }, longest );
   }
+
+  // The work in moving a text: a unit, and one for every 8 bytes.
+  inline std::int64_t streamTextWork( const String &text ) { return 1 + (std::int64_t) ( text.size() >> 3 ); }
 
   // --- S30 open ----------------------------------------------------------------
 
@@ -390,6 +436,7 @@ namespace ggg {
     Index capacity = 0;
     bool hasCapacity = false;
     const StorageDescriptor *storage = nullptr;
+    Index longest = 0;               // with storage: of Text( longest ), else 0
     bool badStorage = false;
     Char encoding = 0;
     bool hasEncoding = false;
@@ -416,7 +463,7 @@ namespace ggg {
     void hookCommand() override {
       ref.clear(); newName.clear(); hasNewName = false;
       capacity = 0; hasCapacity = false;
-      storage = nullptr; badStorage = false;
+      storage = nullptr; longest = 0; badStorage = false;
       encoding = 0; hasEncoding = false;
       rate = typename T::Number( 0 ); hasRate = false;
       binding.clear(); hasBinding = false;
@@ -427,7 +474,7 @@ namespace ggg {
       switch ( code ) {
         case Register: ref.setIndex( refIndex( number ) ); break;
         case Size: capacity = streamCount( argIndex( number ) ); hasCapacity = true; break;
-        case Storage: storage = storageByIndex( toInteger<Index>( number ) ); badStorage = !storage; break;
+        case Storage: storage = storageByIndex( toInteger<Index>( number ) ); longest = 0; badStorage = !storage; break;
         case Encoding:
           encoding = hexEncodingLetter( toInteger<Int>( number ) );
           hasEncoding = true;
@@ -441,7 +488,7 @@ namespace ggg {
       switch ( code ) {
         case Register: ref.setName( string ); break;
         case Alias: newName = string; hasNewName = true; break;
-        case Storage: storage = storageByName( string ); badStorage = !storage; break;
+        case Storage: storage = storageByName( string, longest ); badStorage = !storage; break;
         case Encoding: encoding = hexEncodingLetter( string ); hasEncoding = true; break;
         case Transform: binding = string; hasBinding = true; break;
         default: break;
@@ -486,6 +533,7 @@ namespace ggg {
       // A new ring only when the capacity or storage is new.
       MatrixBaseT<T> *ring = nullptr;
       const StorageDescriptor *ringStorage = storage ? storage : stream ? stream->storage : &StorageDescriptors[0];
+      const Index ringLongest = storage ? longest : stream ? stream->longest : 0;
       const bool realloc = !stream || hasCapacity || storage;
       const String &finalName = hasNewName || !stream ? newName : stream->name;
 
@@ -501,7 +549,7 @@ namespace ggg {
       }
       if ( realloc && !machine->work( size ) ) return;
       if ( realloc && size > 0 ) {
-        ring = newStreamRing<T>( ringStorage, size );
+        ring = newStreamRing<T>( ringStorage, size, ringLongest );
         if ( !ring ) {
           machine->outputFail( (Int) GGGFail::LimitExceeded, "stream too large" );
           return;
@@ -509,13 +557,19 @@ namespace ggg {
       }
 
       if ( stream ) {
-        if ( realloc ) { stream->setRing( ring ); stream->storage = ringStorage; stream->charge.swap( reserved ); }
         stream->reset();
+        if ( realloc ) {
+          stream->setRing( ring );
+          stream->storage = ringStorage;
+          stream->longest = ringLongest;
+          stream->charge.swap( reserved );
+        }
         if ( hasNewName && stream->name != newName ) list->setItemName( stream, newName );
       } else {
         stream = new StreamT<T>();
         stream->setRing( ring );
         stream->storage = ringStorage;
+        stream->longest = ringLongest;
         stream->charge.swap( reserved );
         stream->name = hasNewName ? newName : String();
         list->append( stream );
@@ -540,8 +594,12 @@ namespace ggg {
     using Base::describe; using Base::addArg;
     using Number = typename T::Number;
 
+    // A text in V, and how many numbers came before it.
+    struct TextAt { size_t at; String text; };
+
     StreamRef ref;
     std::vector<Number> values;
+    std::vector<TextAt> texts;
     bool end = false;
   public:
     StreamPushT() {
@@ -549,61 +607,85 @@ namespace ggg {
       describe( "Push values onto the end of a stream; all or nothing" );
       addArg( Register, "stream (index or name)", "", ArgumentKind::Reference,
         (Int) EnumGroupIndex::StreamRegister );
-      addArg( Value, "values to append, in order", "comma-list:number;one-or-more", ArgumentKind::Number );
+      addArg( Value, "values to append, in order; texts for a stream of text", "comma-list:data;one-or-more" );
       addArg( Repeat, "end the stream after these values", "", ArgumentKind::Number );
     }
 
-    void hookDone() override { ref.clear(); freeAll( values ); }
-    void hookCommand() override { ref.clear(); values.clear(); end = false; okay = 1; }
+    void hookDone() override { ref.clear(); freeAll( values, texts ); }
+    void hookCommand() override { ref.clear(); values.clear(); texts.clear(); end = false; okay = 1; }
 
-    // Keep a value until the line ends. Room for the list being doubled.
-    bool keep( Number value ) {
-      if ( !machine->hold( 2 * sizeof( Number ) ) ) return false;
-      values.push_back( value );
-      return true;
-    }
-
+    // Values are kept until the line ends. Room for the list being doubled.
     void hookNumber() override {
       switch ( code ) {
         case Register: ref.setIndex( refIndex( number ) ); break;
-        case Value: keep( number ); break;
+        case Value: if ( machine->hold( 2 * sizeof( Number ) ) ) values.push_back( number ); break;
         case Repeat: end = number != Number( 0 ); break;
         default: break;
       }
     }
 
-    // A string in V pushes its characters' code points, as P10 prints them.
     void hookString() override {
-      if ( code == Register ) { ref.setName( string ); return; }
-      if ( code != Value ) return;
-      const String &text = string;
-      size_t i = 0;
-      while ( i < text.size() ) {
-        const uint8_t lead = (uint8_t) text[i];
-        unsigned cp = lead;
-        int extra = lead >= 0xF0 ? 3 : lead >= 0xE0 ? 2 : lead >= 0xC0 ? 1 : 0;
-        size_t used = 1;
-        if ( extra ) {
-          unsigned acc = lead & ( extra == 3 ? 0x07 : extra == 2 ? 0x0F : 0x1F );
-          bool valid = true;
-          for ( int k = 1; k <= extra; k++ ) {
-            if ( i + (size_t) k >= text.size() || ( (uint8_t) text[i + k] & 0xC0 ) != 0x80 ) { valid = false; break; }
-            acc = ( acc << 6 ) | ( (uint8_t) text[i + k] & 0x3F );
-          }
-          if ( valid ) { cp = acc; used = (size_t) extra + 1; }
-        }
-        if ( !keep( Number( (int) cp ) ) ) return;
-        i += used;
+      if ( code == Register ) ref.setName( string );
+      else if ( code == Value && machine->hold( 2 * sizeof( TextAt ) + string.size() ) )
+        texts.push_back( { values.size(), string } );
+    }
+
+    // Give every character of a text as its code point, as P10 prints them.
+    template <class F>
+    static void codePoints( const String &text, F &&give ) {
+      for ( size_t i = 0; i < text.size(); ) {
+        unsigned point;
+        i += readCharacter( text, i, point );
+        give( Number( (int) point ) );
       }
+    }
+
+    // For a stream of text every value is a text it can hold.
+    bool pushToText( StreamT<T> *stream ) {
+      std::int64_t units = 0;
+      std::vector<String> all;
+      all.reserve( texts.size() );
+      for ( TextAt &item : texts ) {
+        const char *why = item.at ? TextFails::NotText : stream->refusal( item.text );
+        if ( why ) { machine->failText( why ); return false; }
+        units += streamTextWork( item.text );
+        all.emplace_back();
+        all.back().swap( item.text );
+      }
+      if ( !values.empty() ) { machine->failText( TextFails::NotText ); return false; }
+      if ( !machine->work( units ) ) return false;
+      bool pushed = false;
+      const char *why = stream->pushText( machine->memory, all, pushed );
+      if ( why ) machine->failText( why );
+      else if ( !pushed ) machine->outputFail( (Int) GGGFail::StreamOverflow );
+      return pushed;
+    }
+
+    // For one of numbers a text is its characters' code points.
+    bool pushToNumbers( StreamT<T> *stream ) {
+      std::int64_t count = (std::int64_t) values.size();
+      for ( const TextAt &item : texts ) codePoints( item.text, [&]( Number ) { count++; } );
+      if ( !machine->work( count ) ) return false;
+      if ( count > (std::int64_t) stream->freeSpace() ) {
+        machine->outputFail( (Int) GGGFail::StreamOverflow );
+        return false;
+      }
+      size_t next = 0;
+      for ( const TextAt &item : texts ) {
+        while ( next < item.at ) stream->append( values[next++] );
+        codePoints( item.text, [&]( Number value ) { stream->append( value ); } );
+      }
+      while ( next < values.size() ) stream->append( values[next++] );
+      return true;
     }
 
     void hookFinish() override {
       StreamT<T> *stream = findStream( machine, ref );
       if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
-      if ( !machine->work( (std::int64_t) values.size() ) ) return;
-      if ( !stream->push( values ) ) { machine->outputFail( (Int) GGGFail::StreamOverflow ); return; }
+      const Index held = stream->available;
+      if ( !( stream->holdsText() ? pushToText( stream ) : pushToNumbers( stream ) ) ) return;
       if ( end ) stream->ended = true;
-      if ( !values.empty() ) notifyStreamPush( machine, stream );
+      if ( stream->available > held ) notifyStreamPush( machine, stream );
       machine->outputOK();
     }
   };
@@ -663,11 +745,24 @@ namespace ggg {
       if ( !win ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
       MatrixBaseT<T> *stat = findStreamMatrix( machine, status );
       if ( status.given && !stat ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
+      if ( stat && stat->holdsText() ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "a buffer holds text" );
+        return;
+      }
+      if ( win->holdsText() != stream->holdsText() ) {
+        machine->outputFail( (Int) GGGFail::LimitExceeded, "text and numbers don't convert" );
+        return;
+      }
 
       const Index size = win->sizeScalar();
       const Index copied = stream->span( offset, size );
-      if ( !machine->work( copied ) ) return;
-      for ( Index i = 0; i < copied; i++ ) win->writeScalarFloat( stream->at( offset + i ), i );
+      if ( stream->holdsText() ) {
+        if ( !matrixFillText( machine, win, {}, copied, false,
+            [&]( Index i ) -> const String & { return stream->textAt( offset + i ); } ) ) return;
+      } else {
+        if ( !machine->work( copied ) ) return;
+        for ( Index i = 0; i < copied; i++ ) win->writeScalarFloat( stream->at( offset + i ), i );
+      }
       if ( stat ) {
         // ready is computed here because the language has no comparisons.
         const Number report[3] = {
@@ -726,6 +821,7 @@ namespace ggg {
       if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
       MatrixBaseT<T> *buf = findStreamMatrix( machine, target );
       if ( !buf ) { machine->outputFail( (Int) GGGFail::BufferNotFound ); return; }
+      if ( buf->holdsText() ) { machine->outputFail( (Int) GGGFail::LimitExceeded, "a buffer holds text" ); return; }
       // ended is computed here because the language has no comparisons; the
       // rate is reported as S30 J declared it, 0 when unset.
       const Number report[4] = {
@@ -828,10 +924,39 @@ namespace ggg {
       else if ( code == Encoding ) { encoding = hexEncodingLetter( string ); hasEncoding = true; }
     }
 
+    // `S20 R# V"..."` lines: always quoted, whatever E asks for, and split so
+    // that a line can replay.
+    void outputTexts( const StreamT<T> *stream, Index n ) {
+      std::int64_t units = 0;
+      for ( Index i = 0; i < n; i++ ) units += streamTextWork( stream->textAt( offset + i ) );
+      if ( !machine->work( units ) ) return;
+      for ( Index at = 0; at < n; ) {
+        String line( "S20 " );
+        line += (Char) Register;
+        line += std::to_string( (long) stream->index );
+        line += (Char) EndArgument;
+        line += (Char) Value;
+        size_t bytes = 0;
+        for ( const Index start = at; at < n; at++ ) {
+          const String &text = stream->textAt( offset + at );
+          bytes += text.size();
+          if ( at > start ) {
+            if ( bytes > ReplayLineText ) break;
+            line += (Char) Comma;
+          }
+          line += FormatString( text );
+        }
+        line += (Char) End;
+        machine->output( line );
+      }
+      machine->outputOK();
+    }
+
     void hookFinish() override {
       StreamT<T> *stream = findStream( machine, ref );
       if ( !stream ) { machine->outputFail( (Int) GGGFail::StreamNotFound ); return; }
       const Index n = stream->span( offset, count );
+      if ( stream->holdsText() ) { outputTexts( stream, n ); return; }
       if ( !machine->work( n ) ) return;
       if ( n ) {
         const Char letter = hasEncoding ? encoding : storageEncodingLetter( stream->storage );

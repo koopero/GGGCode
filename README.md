@@ -177,6 +177,8 @@ See the [tour](docs/tour.md) for the full progression, with diagrams.
   - To end of line: `` `Rest of line becomes string``. It takes everything to
     the end of the line, including any `;`, so it cannot be followed by a
     comment.
+  - From a [text buffer](docs/runtime.md#text-buffers): `$names[0]` stands for
+    the text in that cell.
 - **Unitary constants**: named numeric literals (ASCII forms case-insensitive):
   `K`=1, `Z`=0, `N`=−1, `π`=3.14159…, `τ`=2π, `φ`=1.61803… (golden ratio),
   `γ`=0.57721… (Euler–Mascheroni), `∞`=infinity, `∅`=not a number (what 0/0
@@ -270,6 +272,8 @@ extension):
 - **ggggx** (`g`): graphics / matrix buffers (init, read, write, blit, convolve)
 - **gggpx** (`p`): print / processing
 - **gggtx** (`t`): flow control (procedures, conditionals, iteration, labels and jumps, async export)
+- **gggsx** (`s`): [streams](docs/gggsx.md) between a program and its host
+- **gggax** (`a`): [text](docs/gggax.md) (join, split, pad, compare, read as a number)
 - **gggdx** (`d`): the language describing itself (`D1` complete, `D2` basics, `D4` commands, `D5` enums, `D6` controls)
 
 The `D` commands answer with ordinary GGG records, not comments, so a client
@@ -299,8 +303,8 @@ example, numeric traits, all flags, and measured ESP32 size effects.
 ## Implementing custom commands
 
 For a ready-to-run TypeScript host with every built-in command set installed,
-use `KitchenSinkMachine`. It includes `gggpx`, `ggggx`, `gggtx`, and `gggdx`,
-the same machine the CLI builds with `--all`:
+use `KitchenSinkMachine`. It includes `gggpx`, `ggggx`, `gggtx`, `gggsx`,
+`gggax`, and `gggdx`, the same machine the CLI builds with `--all`:
 
 ```typescript
 import { KitchenSinkMachine } from "gggcode"

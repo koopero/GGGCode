@@ -8,14 +8,15 @@ Programs run in the conformance harness. It preloads these fixtures: `r` dim `[3
 
 See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) · [runtime](runtime.md) · [protocol](protocol.md).
 
-459 cases across 56 tags.
+542 cases across 60 tags.
 
 ## Tags
 
 - [async](#async) (7)
-- [blit](#blit) (33)
+- [blit](#blit) (34)
 - [channels](#channels) (6)
-- [conditionals](#conditionals) (16)
+- [comment](#comment) (3)
+- [conditionals](#conditionals) (20)
 - [controls](#controls) (1)
 - [convolve](#convolve) (24)
 - [decimals](#decimals) (19)
@@ -23,34 +24,35 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [edge](#edge) (6)
 - [encoding](#encoding) (13)
 - [enum](#enum) (4)
-- [failure](#failure) (44)
+- [failure](#failure) (48)
 - [flip](#flip) (3)
-- [flow](#flow) (53)
+- [flow](#flow) (57)
 - [hex](#hex) (31)
-- [host](#host) (8)
-- [init](#init) (16)
+- [host](#host) (11)
+- [init](#init) (22)
 - [irrational](#irrational) (3)
-- [iteration](#iteration) (6)
-- [jumps](#jumps) (11)
+- [iteration](#iteration) (7)
+- [jumps](#jumps) (12)
 - [list](#list) (3)
 - [lists](#lists) (30)
 - [map](#map) (46)
-- [matrix](#matrix) (73)
+- [matrix](#matrix) (93)
 - [multi-axis](#multi-axis) (15)
 - [multiaxis](#multiaxis) (10)
 - [normalized](#normalized) (3)
-- [offset](#offset) (22)
+- [offset](#offset) (24)
 - [operator](#operator) (20)
+- [operators](#operators) (1)
 - [pattern](#pattern) (4)
-- [peek](#peek) (7)
-- [print](#print) (10)
-- [procedures](#procedures) (18)
+- [peek](#peek) (9)
+- [print](#print) (12)
+- [procedures](#procedures) (21)
 - [protocol](#protocol) (6)
-- [ranges](#ranges) (51)
+- [ranges](#ranges) (52)
 - [read](#read) (3)
 - [readback](#readback) (7)
 - [reference](#reference) (7)
-- [references](#references) (57)
+- [references](#references) (69)
 - [region](#region) (8)
 - [registers](#registers) (1)
 - [repeat](#repeat) (2)
@@ -59,14 +61,16 @@ See also: [tour](tour.md) · [commands](commands.md) · [glossary](glossary.md) 
 - [sign](#sign) (6)
 - [signs](#signs) (3)
 - [storage](#storage) (7)
-- [stream](#stream) (51)
+- [stream](#stream) (62)
 - [string](#string) (1)
 - [strings](#strings) (9)
 - [subscript](#subscript) (30)
+- [text](#text) (78)
+- [text commands](#text-commands) (36)
 - [trig](#trig) (4)
-- [unicode](#unicode) (11)
+- [unicode](#unicode) (15)
 - [unitary](#unitary) (14)
-- [watch](#watch) (12)
+- [watch](#watch) (13)
 - [whitespace](#whitespace) (3)
 
 ## async
@@ -640,6 +644,22 @@ G10 R"new"
 - values: `[48,52,0,50,54,0,46,50,0]`
 - needs: `ggggx`
 
+### text_no_blit
+
+G40, G41 and G42 work on numbers, so a text buffer in any of their places fails.
+
+```
+G30 L"names" T"Text" S3
+G40 R"names" W"r"
+G40 R"r" W"names"
+G41 R"r" W"m" M"names"
+G42 R"r" W"m" M"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OZ`
+- needs: `ggggx`
+
 ## channels
 
 ### map_palette
@@ -718,20 +738,110 @@ G42 R"bs" W"cd" M"r" D1
 - status: `OZ`
 - needs: `ggggx`
 
+## comment
+
+### print_text_and_numbers
+
+P13 prints text and numbers in the order given, as a comment.
+
+```
+P13 A"Lamp: ",1," of ",0.5
+```
+
+- values: `[]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_text_number_list
+
+Two numbers in a row have a comma between them; text joins what is next to it.
+
+```
+P13 A"at ",1:3,"!"
+P13 V1,2 V3
+P13 A"a","b"
+```
+
+- values: `[]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
+
+### print_text_from_buffers
+
+P13 puts a label from a text buffer beside a value from another.
+
+```
+G30 L"label" T"Text" V"Lamp","Fan"
+G30 L"on" V1,0
+P13 A$label[0],": ",$on[0]
+P13 A$label[1],": ",$on[1]
+```
+
+- values: `[]`
+- needs: `gggpx`, `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## conditionals
 
 ### cond_all_string
 
-A string is not truthy.
+Text is truthy unless it is empty.
 
 ```
 T9 A5,"a"
 P10 V1
 T0
+T9 A5,""
 P10 V2
+T0
 ```
 
-- values: `[2]`
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_string_zero
+
+Only its length counts: the text 0 is truthy.
+
+```
+T9 A"0"
+P10 V1
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_any_string
+
+T9 Y takes text and numbers together.
+
+```
+T9 Y0,"","a"
+P10 V1
+T0
+T9 Y0,""
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_none_string
+
+T9 N holds for empty text, and not for any other.
+
+```
+T9 N0,""
+P10 V1
+T0
+T9 N"a"
+P10 V2
+T0
+```
+
+- values: `[1]`
 - needs: `gggpx`, `gggtx`
 
 ### cond_all_true
@@ -953,6 +1063,25 @@ T0
 
 - values: `[2]`
 - needs: `gggpx`, `gggtx`
+
+### is_condition
+
+Its answer is a condition: T9 A runs the block only when the text is the same.
+
+```
+G30 L"is" S1
+A45 W"is" V"on" B"on","yes"
+T9 A$is
+P10 V1
+T0
+A45 W"is" V"off" B"on","yes"
+T9 A$is
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`, `ggggx`, `gggax`
 
 ## controls
 
@@ -2494,6 +2623,74 @@ S10 R"s"
 - status: `OK,OZ,OK`
 - needs: `gggsx`
 
+### stream_text_not_numbers
+
+A number can't go in a stream of text, and the push is all or nothing.
+
+```
+S30 L"log" T"Text" S8
+S20 R"log" V"a",5
+S20 R"log" V5
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_longest
+
+Text(3) takes at most 3 bytes to a text: a push with a longer one fails whole.
+
+```
+S30 L"log" T"Text(3)" S8
+S20 R"log" V"abc","abcd"
+S20 R"log" V"abc"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `gggsx`
+
+### stream_text_overflow
+
+Texts that don't all fit fail with StreamOverflow (F13), as numbers do.
+
+```
+S30 L"log" T"Text" S2
+S20 R"log" V"a"
+S20 R"log" V"b","c"
+S20 R"log" V"b" G1
+S20 R"log" V"c"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OK,OZ,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_peek_mismatch
+
+S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had.
+
+```
+G30 L"n" S2
+G30 L"t" T"Text(1)" V"x","y"
+S30 L"log" T"Text" S4
+S30 L"num" S4
+S20 R"log" V"a","bc"
+S20 R"num" V1,2
+S25 R"log" W"n"
+S25 R"num" W"t"
+S25 R"log" W"t"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK`
+- needs: `ggggx`, `gggsx`
+
 ### watch_missing
 
 G25 reports BufferNotFound (F5) when R does not resolve.
@@ -2612,17 +2809,84 @@ T11 R"inner"
 
 ### cond_all_string
 
-A string is not truthy.
+Text is truthy unless it is empty.
 
 ```
 T9 A5,"a"
 P10 V1
 T0
+T9 A5,""
 P10 V2
+T0
 ```
 
-- values: `[2]`
+- values: `[1]`
 - needs: `gggpx`, `gggtx`
+
+### cond_string_zero
+
+Only its length counts: the text 0 is truthy.
+
+```
+T9 A"0"
+P10 V1
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_any_string
+
+T9 Y takes text and numbers together.
+
+```
+T9 Y0,"","a"
+P10 V1
+T0
+T9 Y0,""
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### cond_none_string
+
+T9 N holds for empty text, and not for any other.
+
+```
+T9 N0,""
+P10 V1
+T0
+T9 N"a"
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`
+
+### jump_condition_string
+
+T21 takes text in its condition as T9 does: this stops at the first empty text.
+
+```
+G30 L"menu" T"Text" V"Lamp","Fan","","never"
+G30 L"at" S1
+T10 L"show"
+  T20 L"top"
+  P13 A$menu[$at]
+  G20 R"at" Q"add" V1
+  T21 R"top" A$menu[$at]
+T0
+T11 R"show"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### cond_all_true
 
@@ -3898,6 +4162,67 @@ T12 R"show" S0 G1
 - values: `[1,-1,31]`
 - needs: `gggtx`, `gggsx`
 
+### stream_text_lines
+
+A host source gives a stream of text a line at a time. A line cut off at the end of a push waits, and CRLF ends a line too.
+
+```
+S30 L"log" M"input" T"Text" E"0G"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_line_too_long
+
+A line longer than the stream's longest length is skipped, even when it arrives in pieces.
+
+```
+S30 L"log" M"input" T"Text(3)"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_commands
+
+Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty.
+
+```
+G30 L"line" T"Text" S1
+S30 L"in" M"input" T"Text"
+T10 L"on"
+  P10 V1
+T0
+T10 L"off"
+  P10 V0
+T0
+T10 L"each"
+  T20 L"top"
+  G20 R"line" V""
+  S25 R"in" W"line"
+  T21 R"done" N$line[0]
+  T11 R$line[0]
+  S15 R"in" S1
+  T21 R"top"
+  T20 L"done"
+T0
+T12 R"each" S0 G1
+```
+
+- values: `[1,0,1]`
+- needs: `gggpx`, `ggggx`, `gggtx`, `gggsx`
+
 ## init
 
 ### matrix_init_reshape_by_index
@@ -4106,6 +4431,96 @@ G30 S60000,60000
 - status: `OZ`
 - needs: `ggggx`
 
+### text_create
+
+T"Text" makes a buffer of text. With no S it has one cell per text in V, and G10 answers with a G20 that writes the same texts back.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan","Kitchen light"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_empty_cells
+
+A new cell holds the empty text.
+
+```
+G30 L"names" T"Text" S2,2 V"Lamp"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_repeat
+
+G1 repeats texts to fill the buffer.
+
+```
+G30 L"names" T"Text" S5 G1 V"on","off"
+G10 R"names"
+G20 R"names" P1 G1 V"?"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_reshape
+
+A reshape keeps the text in every cell inside both shapes. Cells it adds are empty.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G30 R"names" S3,1
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_init_checks_first
+
+G30 checks every value before it changes anything, so a failure leaves the buffer as it was.
+
+```
+G30 L"names" T"Text" V"a","b"
+G30 R"names" S3 V"x",5
+G30 R"names" S3 T"Text(2)" V"x","long"
+G30 L"new" T"Text" V5
+G1
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_no_convert
+
+Text and numbers don't turn into each other: changing a buffer from one to the other fails.
+
+```
+G30 L"names" T"Text" V"5"
+G30 R"names" T"Array"
+G30 R"r" T"Text"
+G10 R"names"
+G10 R"r"
+```
+
+- values: `[10,20,30]`
+- status: `OK,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## irrational
 
 ### unitary_pi
@@ -4230,7 +4645,43 @@ T0
 - values: `[1,2]`
 - needs: `gggpx`, `gggtx`
 
+### text_not_a_loop_register
+
+T9 writes each value into its R buffer, and a number can't go in one of text. The loop fails before its body runs, and the program goes on.
+
+```
+G30 L"names" T"Text" V"a"
+T9 V1,2 R"names"
+P10 V7
+T0
+P10 V8
+```
+
+- values: `[8]`
+- status: `OK,OZ,OK`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
 ## jumps
+
+### jump_condition_string
+
+T21 takes text in its condition as T9 does: this stops at the first empty text.
+
+```
+G30 L"menu" T"Text" V"Lamp","Fan","","never"
+G30 L"at" S1
+T10 L"show"
+  T20 L"top"
+  P13 A$menu[$at]
+  G20 R"at" Q"add" V1
+  T21 R"top" A$menu[$at]
+T0
+T11 R"show"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### jump_forward
 
@@ -6229,6 +6680,306 @@ P10 V$lastq
 - values: `[11,22]`
 - needs: `gggpx`, `ggggx`
 
+### text_create
+
+T"Text" makes a buffer of text. With no S it has one cell per text in V, and G10 answers with a G20 that writes the same texts back.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan","Kitchen light"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_empty_cells
+
+A new cell holds the empty text.
+
+```
+G30 L"names" T"Text" S2,2 V"Lamp"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_grows
+
+A cell takes text of any length, and its neighbours stay as they are.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G20 R"names" P1 V"a much longer text than the one that was here before"
+G10 R"names"
+G20 R"names" P1 V"b"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_write_box
+
+G20 writes texts from P to the end of every axis, as it does numbers.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G20 R"names" P1,0 V"x","y"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_copy
+
+A reference copies text from one buffer to another.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan"
+G30 L"copy" T"Text" V$names[1],$names[0]
+G10 R"copy"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_repeat
+
+G1 repeats texts to fill the buffer.
+
+```
+G30 L"names" T"Text" S5 G1 V"on","off"
+G10 R"names"
+G20 R"names" P1 G1 V"?"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_escapes
+
+Quotes, backslashes, line breaks and characters outside ASCII come back as they went in, on one line.
+
+```
+G30 L"names" T"Text" V"say \"hi\"","a\\b","two\nlines","a;b","\u00e9 💡"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_reshape
+
+A reshape keeps the text in every cell inside both shapes. Cells it adds are empty.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G30 R"names" S3,1
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_encoding_ignored
+
+Text always reads back quoted, whatever encoding E asks for.
+
+```
+G30 L"names" T"Text" V"Lamp"
+G10 R"names" E"0H"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_list
+
+G1 lists a text buffer with its storage, longest length included.
+
+```
+G30 L"names" T"Text" S4
+G30 L"codes" T"Text(3)" S2,2
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest
+
+T"Text(4)" holds at most 4 bytes of UTF-8 in a cell. A longer text fails with F9 and the cell keeps what it had: nothing is ever cut short.
+
+```
+G30 L"codes" T"Text(4)" V"LAMP","☃"
+G20 R"codes" P0 V"LAMPS"
+G20 R"codes" P1 V"☃☃"
+G10 R"codes"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest_change
+
+The longest length can be raised or removed. Lowering it fails while a text is too long for it, and changes nothing.
+
+```
+G30 L"codes" T"Text(4)" V"LAMP"
+G30 R"codes" T"Text(2)"
+G30 R"codes" T"Text(8)"
+G30 R"codes" S2
+G1
+G30 R"codes" T"Text"
+G1
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK,OK,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest_bad
+
+A longest length is a whole number of at least 1. Anything else is an unknown storage.
+
+```
+G30 L"a" T"Text(0)"
+G30 L"a" T"Text(-1)"
+G30 L"a" T"Text(1.5)"
+G30 L"a" T"Text()"
+G30 L"a" T"text"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### text_longest_no_cells
+
+A buffer made with neither S nor V has no cells yet. Its longest length can change all the same.
+
+```
+G30 L"codes" T"Text(2)"
+G30 R"codes" T"Text(8)"
+G30 R"codes" S2 V"LAMP"
+G10 R"codes"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_refuses_numbers
+
+A number can't go in a text buffer. G20 takes values one at a time, so those before the number are written.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G20 R"names" V"x",5,"z"
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_init_checks_first
+
+G30 checks every value before it changes anything, so a failure leaves the buffer as it was.
+
+```
+G30 L"names" T"Text" V"a","b"
+G30 R"names" S3 V"x",5
+G30 R"names" S3 T"Text(2)" V"x","long"
+G30 L"new" T"Text" V5
+G1
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_number_buffer
+
+A buffer of numbers passes over text, and the values after it move up.
+
+```
+G20 R"r" V"Lamp",5
+G10 R"r"
+```
+
+- values: `[5,20,30]`
+- needs: `ggggx`
+
+### text_no_convert
+
+Text and numbers don't turn into each other: changing a buffer from one to the other fails.
+
+```
+G30 L"names" T"Text" V"5"
+G30 R"names" T"Array"
+G30 R"r" T"Text"
+G10 R"names"
+G10 R"r"
+```
+
+- values: `[10,20,30]`
+- status: `OK,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_only_set
+
+Text can be set and nothing else: any other operator fails.
+
+```
+G30 L"names" T"Text" V"a"
+G20 R"names" Q"add" V"b"
+G20 R"names" Q"set" V"c"
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_watch
+
+G25 watches a text buffer like any other: the header and every text first, then only the cells that changed.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G25 R"names"
+G20 R"names" P1 V"B"
+G20 R"names" P2 V"c"
+G25 R"names"
+G25 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### watch_first
 
 The first G25 on a buffer sends its header and all of its values.
@@ -6823,6 +7574,27 @@ G10 R"bd"
 - values: `[0,0,0,0,1,0,0,0,0]`
 - needs: `ggggx`
 
+### answers_from
+
+P is the first place in W, as for G20: answers go on from there to the end of every axis, and those past it are passed over.
+
+```
+G30 L"n" S3 V9,9,9
+A48 W"n" P1 V"a","bc","def"
+G10 R"n"
+A48 W"n" P3 V"abcd"
+G10 R"n"
+G30 L"t" T"Text" S3,2 G1 V"."
+A42 W"t" P1,0 V"a","b","c","d","e"
+G10 R"t"
+A41 W"t" P1,1 V"x y z"
+G10 R"t"
+```
+
+- values: `[9,1,2,9,1,2]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
 ### matrix_read_box
 
 P and S are per-axis lists, component-first: on the 2x3 "m", P0,1 S2,2 reads both components of cells 1 and 2. A box spanning whole leading axes replays as one G20 with a coordinate P.
@@ -7010,6 +7782,20 @@ P10 V$m@[$i[2]|$i[0]]
 
 - values: `[5]`
 - needs: `gggpx`
+
+### text_write_box
+
+G20 writes texts from P to the end of every axis, as it does numbers.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G20 R"names" P1,0 V"x","y"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### watch_window
 
@@ -7299,6 +8085,24 @@ P10 V$halves
 - values: `[-2,-1,0,1,2,2]`
 - needs: `ggggx`, `gggpx`
 
+## operators
+
+### text_only_set
+
+Text can be set and nothing else: any other operator fails.
+
+```
+G30 L"names" T"Text" V"a"
+G20 R"names" Q"add" V"b"
+G20 R"names" Q"set" V"c"
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ## pattern
 
 ### stream_rechunk_rows
@@ -7519,6 +8323,45 @@ G10 R"ok"
 - values: `[0,2,1]`
 - needs: `ggggx`, `gggsx`
 
+### stream_text_peek
+
+S25 copies texts into a text buffer and reports as for numbers. A later cell keeps its text.
+
+```
+G30 L"w" T"Text" V"x","y","z"
+G30 L"ok" S3
+S30 L"log" T"Text" S8
+S20 R"log" V"a","b","c" G1
+S25 R"log" W"w" H"ok" P1
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[0,2,1]`
+- needs: `ggggx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_peek_mismatch
+
+S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had.
+
+```
+G30 L"n" S2
+G30 L"t" T"Text(1)" V"x","y"
+S30 L"log" T"Text" S4
+S30 L"num" S4
+S20 R"log" V"a","bc"
+S20 R"num" V1,2
+S25 R"log" W"n"
+S25 R"num" W"t"
+S25 R"log" W"t"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK`
+- needs: `ggggx`, `gggsx`
+
 ## print
 
 ### print_stray_text
@@ -7633,6 +8476,31 @@ P10 V$r[0, 2],$r[1 x 0]
 
 - values: `[10,30,20,10]`
 - needs: `ggggx`, `gggpx`
+
+### text_print
+
+A reference to a text cell gives the command its text, just like a quoted string. P10 prints a string as its code points.
+
+```
+G30 L"names" T"Text" V"Hi","é☃"
+P10 V$names[0]
+P10 V$names[1]
+```
+
+- values: `[72,105,233,9731]`
+- needs: `gggpx`, `ggggx`
+
+### text_print_all
+
+A bare reference reads every cell in order, and text and numbers mix in one list.
+
+```
+G30 L"names" T"Text" V"a","bc"
+P10 V1,$names,2
+```
+
+- values: `[1,97,98,99,2]`
+- needs: `gggpx`, `ggggx`
 
 ## procedures
 
@@ -7914,6 +8782,78 @@ T11 R"p" ; once
 - values: `[7]`
 - needs: `gggpx`, `gggtx`
 
+### text_command_line
+
+A typed line runs the procedure named by its first word, with the rest of its words to read.
+
+```
+G30 L"line" T"Text" V"set lamp 5"
+G30 L"word" T"Text" S3
+G30 L"names" T"Text" V"fan","lamp"
+G30 L"level" S2
+G30 L"at" S1
+G30 L"n" S1
+T10 L"set"
+G20 R"level" P$at[0] V$n[0]
+T0
+A41 W"word" V$line[0]
+A46 W"at" V$word[1] B$names
+A47 W"n" V$word[2] N100
+T11 R$word[0]
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggtx`, `gggax`
+
+### stream_text_commands
+
+Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty.
+
+```
+G30 L"line" T"Text" S1
+S30 L"in" M"input" T"Text"
+T10 L"on"
+  P10 V1
+T0
+T10 L"off"
+  P10 V0
+T0
+T10 L"each"
+  T20 L"top"
+  G20 R"line" V""
+  S25 R"in" W"line"
+  T21 R"done" N$line[0]
+  T11 R$line[0]
+  S15 R"in" S1
+  T21 R"top"
+  T20 L"done"
+T0
+T12 R"each" S0 G1
+```
+
+- values: `[1,0,1]`
+- needs: `gggpx`, `ggggx`, `gggtx`, `gggsx`
+
+### text_calls
+
+A text buffer can hold the names of procedures to run.
+
+```
+T10 L"red"
+P10 V1
+T0
+T10 L"blue"
+P10 V2
+T0
+G30 L"steps" T"Text" V"blue","red"
+T11 R$steps[0]
+T11 R$steps[1]
+```
+
+- values: `[2,1]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
 ## protocol
 
 ### print_fractional_command
@@ -8059,6 +8999,20 @@ P10 V"a"	:2
 
 - values: `[10,0,1,2,10,0,1,2,97,0,1,2]`
 - needs: `gggpx`
+
+### print_text_number_list
+
+Two numbers in a row have a comma between them; text joins what is next to it.
+
+```
+P13 A"at ",1:3,"!"
+P13 V1,2 V3
+P13 A"a","b"
+```
+
+- values: `[]`
+- needs: `gggpx`
+- byte-exact (formatting is part of the contract)
 
 ### range_incl
 
@@ -8912,6 +9866,73 @@ P10 V1
 
 ## references
 
+### split_replace
+
+Splitting at one text and joining with another replaces it.
+
+```
+G30 L"part" T"Text" S8
+G30 L"out" T"Text" S1
+G30 L"n" S1
+A41 W"part" V"a-b--c" B"-" H"n"
+A40 W"out" V$part[0>$n[0]] B"_"
+G10 R"out"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_clock
+
+Two numbers become a clock: pad each, then join them.
+
+```
+G30 L"time" V7,5
+G30 L"d" T"Text" S2
+G30 L"clock" T"Text" S1
+A42 W"d" V$time S2 T"right" B"0"
+A40 W"clock" V$d B":"
+G10 R"clock"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### which_writes_nothing
+
+A reference to place -1 is no cell, so a name that isn't known writes nothing.
+
+```
+G30 L"names" T"Text" V"lamp","fan"
+G30 L"level" S2
+G30 L"at" S1
+A46 W"at" V"fan" B$names
+G20 R"level" P$at[0] V5
+A46 W"at" V"door" B$names
+G20 R"level" P$at[0] V9
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggax`
+
+### print_text_from_buffers
+
+P13 puts a label from a text buffer beside a value from another.
+
+```
+G30 L"label" T"Text" V"Lamp","Fan"
+G30 L"on" V1,0
+P13 A$label[0],": ",$on[0]
+P13 A$label[1],": ",$on[1]
+```
+
+- values: `[]`
+- needs: `gggpx`, `ggggx`
+- byte-exact (formatting is part of the contract)
+
 ### range_count_ends_on_end
 
 A counted range ends exactly on its end, so as an index it names that cell.
@@ -9568,6 +10589,116 @@ P10 V$new[2:4/4]
 
 - values: `[3,3,4,5]`
 - needs: `gggpx`, `ggggx`
+
+### text_print
+
+A reference to a text cell gives the command its text, just like a quoted string. P10 prints a string as its code points.
+
+```
+G30 L"names" T"Text" V"Hi","é☃"
+P10 V$names[0]
+P10 V$names[1]
+```
+
+- values: `[72,105,233,9731]`
+- needs: `gggpx`, `ggggx`
+
+### text_print_all
+
+A bare reference reads every cell in order, and text and numbers mix in one list.
+
+```
+G30 L"names" T"Text" V"a","bc"
+P10 V1,$names,2
+```
+
+- values: `[1,97,98,99,2]`
+- needs: `gggpx`, `ggggx`
+
+### text_print_range
+
+A subscript picks text cells as it picks number cells: ranges, lists and other references.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G30 L"order" V2,0
+P10 V$names[1:]
+P10 V$names[$order]
+```
+
+- values: `[98,99,99,97]`
+- needs: `gggpx`, `ggggx`
+
+### text_offsets
+
+$names@[...] gives the offsets of text cells, which are numbers.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+P10 V$names@[1:2]
+```
+
+- values: `[1,2]`
+- needs: `gggpx`, `ggggx`
+
+### text_not_a_number
+
+Where only a number will do -- a range, an axis, a subscript -- a text cell yields nothing.
+
+```
+G30 L"names" T"Text" V"5"
+P10 V7,0:$names[0],8
+P10 V$r[$names[0]],9
+```
+
+- values: `[7,8,9]`
+- needs: `gggpx`, `ggggx`
+
+### text_copy
+
+A reference copies text from one buffer to another.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan"
+G30 L"copy" T"Text" V$names[1],$names[0]
+G10 R"copy"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_selects
+
+Text from a buffer works wherever a command takes a string: here it names the buffer to make and the one to read.
+
+```
+G30 L"names" T"Text" V"left","right"
+G30 L$names[1] V7,8
+G10 R$names[1]
+```
+
+- values: `[7,8]`
+- needs: `ggggx`
+
+### text_calls
+
+A text buffer can hold the names of procedures to run.
+
+```
+T10 L"red"
+P10 V1
+T0
+T10 L"blue"
+P10 V2
+T0
+G30 L"steps" T"Text" V"blue","red"
+T11 R$steps[0]
+T11 R$steps[1]
+```
+
+- values: `[2,1]`
+- needs: `gggpx`, `gggtx`, `ggggx`
 
 ## region
 
@@ -10833,6 +11964,203 @@ S10 R"s"
 - status: `OK,OZ,OK`
 - needs: `gggsx`
 
+### stream_text
+
+A stream of Text storage holds a text in each place, and S10 reads them back quoted.
+
+```
+S30 L"log" T"Text" S4
+S20 R"log" V"door open","","5"
+S10 R"log"
+S1
+```
+
+- values: `[]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_drain
+
+S15 removes whole texts from the head, and pushes wrap round behind them.
+
+```
+S30 L"log" T"Text" S3
+S20 R"log" V"a","b","c"
+S15 R"log" S2
+S20 R"log" V"d","e"
+S10 R"log"
+S10 R"log" P1 S1 E"0G"
+```
+
+- values: `[]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_not_numbers
+
+A number can't go in a stream of text, and the push is all or nothing.
+
+```
+S30 L"log" T"Text" S8
+S20 R"log" V"a",5
+S20 R"log" V5
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_longest
+
+Text(3) takes at most 3 bytes to a text: a push with a longer one fails whole.
+
+```
+S30 L"log" T"Text(3)" S8
+S20 R"log" V"abc","abcd"
+S20 R"log" V"abc"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `gggsx`
+
+### stream_text_overflow
+
+Texts that don't all fit fail with StreamOverflow (F13), as numbers do.
+
+```
+S30 L"log" T"Text" S2
+S20 R"log" V"a"
+S20 R"log" V"b","c"
+S20 R"log" V"b" G1
+S20 R"log" V"c"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OK,OZ,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_peek
+
+S25 copies texts into a text buffer and reports as for numbers. A later cell keeps its text.
+
+```
+G30 L"w" T"Text" V"x","y","z"
+G30 L"ok" S3
+S30 L"log" T"Text" S8
+S20 R"log" V"a","b","c" G1
+S25 R"log" W"w" H"ok" P1
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[0,2,1]`
+- needs: `ggggx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_peek_mismatch
+
+S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had.
+
+```
+G30 L"n" S2
+G30 L"t" T"Text(1)" V"x","y"
+S30 L"log" T"Text" S4
+S30 L"num" S4
+S20 R"log" V"a","bc"
+S20 R"num" V1,2
+S25 R"log" W"n"
+S25 R"num" W"t"
+S25 R"log" W"t"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK`
+- needs: `ggggx`, `gggsx`
+
+### stream_text_reopen
+
+S30 without T keeps the storage, longest length included; with T it can change between text and numbers, since opening empties the stream.
+
+```
+S30 L"s" T"Text(3)" S4
+S20 R"s" V"abc"
+S30 L"s" S6
+S20 R"s" V"abcd"
+S30 L"s" T"Array"
+S20 R"s" V"hi",3
+S10 R"s"
+```
+
+- values: `[104,105,3]`
+- status: `OK,OK,OK,OZ,OK,OK,OK`
+- needs: `gggsx`
+
+### stream_text_lines
+
+A host source gives a stream of text a line at a time. A line cut off at the end of a push waits, and CRLF ends a line too.
+
+```
+S30 L"log" M"input" T"Text" E"0G"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_line_too_long
+
+A line longer than the stream's longest length is skipped, even when it arrives in pieces.
+
+```
+S30 L"log" M"input" T"Text(3)"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_commands
+
+Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty.
+
+```
+G30 L"line" T"Text" S1
+S30 L"in" M"input" T"Text"
+T10 L"on"
+  P10 V1
+T0
+T10 L"off"
+  P10 V0
+T0
+T10 L"each"
+  T20 L"top"
+  G20 R"line" V""
+  S25 R"in" W"line"
+  T21 R"done" N$line[0]
+  T11 R$line[0]
+  S15 R"in" S1
+  T21 R"top"
+  T20 L"done"
+T0
+T12 R"each" S0 G1
+```
+
+- values: `[1,0,1]`
+- needs: `gggpx`, `ggggx`, `gggtx`, `gggsx`
+
 ## string
 
 ### print_string_after_number
@@ -11296,6 +12624,1866 @@ P10 V$m[0|$nope]
 - values: `[]`
 - needs: `gggpx`
 
+## text
+
+### jump_condition_string
+
+T21 takes text in its condition as T9 does: this stops at the first empty text.
+
+```
+G30 L"menu" T"Text" V"Lamp","Fan","","never"
+G30 L"at" S1
+T10 L"show"
+  T20 L"top"
+  P13 A$menu[$at]
+  G20 R"at" Q"add" V1
+  T21 R"top" A$menu[$at]
+T0
+T11 R"show"
+```
+
+- values: `[]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### join_line
+
+A40 joins texts and numbers into one text. D gives the decimals of every number.
+
+```
+G30 L"t" V21.4583
+G30 L"line" T"Text" S2
+A40 W"line" V"Temp ",$t[0],"°C" D1
+A40 W"line" P1 V"Lamp ","on"
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_as_printed
+
+Without B, A40 joins values as P13 prints them: text joins what is next to it, and two numbers in a row get a comma.
+
+```
+G30 L"line" T"Text" S1
+P13 V"at ",1,2,"mm",3
+A40 W"line" V"at ",1,2,"mm",3
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `gggpx`, `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_between
+
+With B, that text goes between every two values. B"" puts nothing between them, not even a comma.
+
+```
+G30 L"line" T"Text" S3
+A40 W"line" P0 V"a",1,2,"b" B", "
+A40 W"line" P1 V"a",1,2,"b" B""
+A40 W"line" P2 V1,2,3 B0
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_nothing
+
+A40 with no values gives the empty text.
+
+```
+G30 L"line" T"Text" V"old","old"
+A40 W"line"
+A40 W"line" P1 V$nothing B","
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_decimals
+
+D writes exactly that many decimals. Halves round away from zero, and nothing rounds to -0. ∞ stays as it is.
+
+```
+G30 L"line" T"Text" S4
+A40 W"line" P0 V0.125,-0.125,0.375,1.5,-0.001,7 D2 B" "
+A40 W"line" P1 V0.5,1.5,2.5,-2.5,0.25,-0.25,99.5 D0 B" "
+A40 W"line" P2 V∞,-∞,9.96875 D1 B" "
+A40 W"line" P3 V0.5 D-3
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_onto_itself
+
+Every answer is worked out before any is written, so W can also be read in V.
+
+```
+G30 L"log" T"Text" V"a"
+A40 W"log" V$log[0],"b"
+A40 W"log" V$log[0],"c",$log[0]
+G10 R"log"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_words
+
+Without B, A41 splits at runs of spaces, tabs and line breaks, and ignores those at the ends. Places it doesn't need become empty.
+
+```
+G30 L"word" T"Text" S4 V"old","old","old","old"
+A41 W"word" V"  set\tlamp \r\n 5 "
+G10 R"word"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_other_spaces
+
+Only those four are spaces to A41. A no-break space is a character like any other.
+
+```
+G30 L"word" T"Text" S3
+A41 W"word" V"10\u00a0km north"
+G10 R"word"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_at
+
+With B, A41 splits at each one and keeps what is empty between two. H gets the number of pieces.
+
+```
+G30 L"field" T"Text" S6
+G30 L"n" S1
+A41 W"field" V"12.5,,lamp," B"," H"n"
+G10 R"field"
+G10 R"n"
+A41 W"field" V"a -> b -> c" B" -> " H"n"
+G10 R"field"
+G10 R"n"
+```
+
+- values: `[4,3]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_characters
+
+B"" splits a text into single characters: Unicode code points, however many bytes each takes.
+
+```
+G30 L"c" T"Text" S5
+A41 W"c" V"né☃💡" B""
+G10 R"c"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_rest
+
+A41 never drops text: the last place takes whatever is left, unsplit.
+
+```
+G30 L"word" T"Text" S3
+G30 L"n" S1
+A41 W"word" V"say hello  to them " H"n"
+G10 R"word"
+A41 W"word" V"a,b,,c,d" B","
+G10 R"word"
+A41 W"word" V"abcde" B""
+G10 R"word"
+A41 W"word" P2 V" one two "
+G10 R"word"
+G10 R"n"
+```
+
+- values: `[3]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_nothing
+
+An empty text has no words and no characters, but it is one empty piece between separators.
+
+```
+G30 L"word" T"Text" S2
+G30 L"n" S1
+A41 W"word" V"  " H"n"
+G10 R"n"
+A41 W"word" V"" B"" H"n"
+G10 R"n"
+A41 W"word" V"" B"," H"n"
+G10 R"n"
+A41 W"word" H"n"
+G10 R"n"
+```
+
+- values: `[0,0,1,0]`
+- needs: `ggggx`, `gggax`
+
+### split_overlap
+
+Separators are found from the left and don't overlap.
+
+```
+G30 L"part" T"Text" S4
+A41 W"part" V"aXXXbXX" B"XX"
+G10 R"part"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_joined
+
+Several values are joined first, as A40 joins them without B.
+
+```
+G30 L"part" T"Text" S3
+A41 W"part" V"a b","c d"
+G10 R"part"
+A41 W"part" V1,2,3 B","
+G10 R"part"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_replace
+
+Splitting at one text and joining with another replaces it.
+
+```
+G30 L"part" T"Text" S8
+G30 L"out" T"Text" S1
+G30 L"n" S1
+A41 W"part" V"a-b--c" B"-" H"n"
+A40 W"out" V$part[0>$n[0]] B"_"
+G10 R"out"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_cut
+
+S is how many characters A42 keeps and X the one to start from. Without T nothing is padded.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V"temperature","né☃💡z","ab" S4
+G10 R"t"
+A42 W"t" V"temperature","né☃💡z","ab" X1 S3
+G10 R"t"
+A42 W"t" V"temperature","né☃💡z","ab" X3
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_side
+
+T pads to S characters and says which side the text sits on. In the center, an odd one goes after.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V"abc","é","too long" S6 T"left" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T"right" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T"center" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T1
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_numbers
+
+A number is fine where text is wanted, with D decimals. B0 pads with zeros.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V7,12,123 S2 T"right" B0
+G10 R"t"
+A42 W"t" V7,-2.5,0.25 S6 T"right" D2
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_clock
+
+Two numbers become a clock: pad each, then join them.
+
+```
+G30 L"time" V7,5
+G30 L"d" T"Text" S2
+G30 L"clock" T"Text" S1
+A42 W"d" V$time S2 T"right" B"0"
+A40 W"clock" V$d B":"
+G10 R"clock"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_filler
+
+A longer B repeats, starting over on each side, and is cut to what is missing. B"" pads nothing.
+
+```
+G30 L"t" T"Text" S2
+A42 W"t" V"ab","" S7 T"center" B"-é☃"
+G10 R"t"
+A42 W"t" V"ab","" S7 T"left" B""
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_below_zero
+
+S, X and P below 0 count as 0.
+
+```
+G30 L"t" T"Text" V"-","-"
+A42 W"t" P-1 V"abc" X-2 S2
+G10 R"t"
+A42 W"t" V"abc" S-1
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_bad_side
+
+A side that doesn't exist fails, whether by name or by index.
+
+```
+G30 L"t" T"Text" V"-"
+A42 W"t" V"abc" S5 T"up"
+A42 W"t" V"abc" S5 T9
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### is_text
+
+A45 answers 1 for a text that is one of those in B, and 0 for any other. Upper and lower case are different.
+
+```
+G30 L"n" S5
+A45 W"n" V"fan","Fan","","fan ",5 B"lamp","fan","","5"
+G10 R"n"
+A45 W"n" V"fan"
+G10 R"n" S1
+```
+
+- values: `[1,0,1,0,1,0]`
+- needs: `ggggx`, `gggax`
+
+### is_condition
+
+Its answer is a condition: T9 A runs the block only when the text is the same.
+
+```
+G30 L"is" S1
+A45 W"is" V"on" B"on","yes"
+T9 A$is
+P10 V1
+T0
+A45 W"is" V"off" B"on","yes"
+T9 A$is
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`, `ggggx`, `gggax`
+
+### which_text
+
+A46 gives the place in B of the first text that is the same, and -1 when there is none.
+
+```
+G30 L"names" T"Text" V"lamp","fan","heater","fan"
+G30 L"at" S3
+A46 W"at" V"fan","lamp","door" B$names
+G10 R"at"
+```
+
+- values: `[1,0,-1]`
+- needs: `ggggx`, `gggax`
+
+### which_none
+
+N is the answer when there is none. A Uint8 buffer can't hold -1, so 255 is a good one there.
+
+```
+G30 L"at" S2 T"Uint8"
+A46 W"at" V"door","fan" B"lamp","fan"
+G10 R"at" E"V"
+A46 W"at" V"door","fan" B"lamp","fan" N255
+G10 R"at" E"V"
+```
+
+- values: `[0,1,255,1]`
+- needs: `ggggx`, `gggax`
+
+### which_writes_nothing
+
+A reference to place -1 is no cell, so a name that isn't known writes nothing.
+
+```
+G30 L"names" T"Text" V"lamp","fan"
+G30 L"level" S2
+G30 L"at" S1
+A46 W"at" V"fan" B$names
+G20 R"level" P$at[0] V5
+A46 W"at" V"door" B$names
+G20 R"level" P$at[0] V9
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggax`
+
+### number_read
+
+A47 reads a whole text as a number, with any spaces, tabs or line breaks around it.
+
+```
+G30 L"n" S8
+A47 W"n" V"40","-2.5","+3"," 7\t",".5","5.","1e2","250E-1"
+G10 R"n"
+```
+
+- values: `[40,-2.5,3,7,0.5,5,100,25]`
+- needs: `ggggx`, `gggax`
+
+### number_not
+
+N is the answer for a text that isn't a number. Names the language gives numbers, and hex, are texts like any other here.
+
+```
+G30 L"n" S10
+A47 W"n" V"x","","-","1 2","1,2","1e","0x10","K","π","5°" N-1
+G10 R"n"
+```
+
+- values: `[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]`
+- needs: `ggggx`, `gggax`
+
+### number_not_default
+
+Without N, the answer is ∅.
+
+```
+G30 L"n" S2
+A47 W"n" V"x","5"
+G10 R"n"
+```
+
+- values: `[5]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### number_infinity
+
+∞ reads back as A40 writes it, and a number needs no reading.
+
+```
+G30 L"n" S4
+G30 L"t" T"Text" S1
+A40 W"t" V-∞
+A47 W"n" V$t[0],"∞",12.5,∞ N0
+G10 R"n"
+```
+
+- values: `[12.5]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### length_characters
+
+A48 counts characters, not bytes. A number counts as the text it would be.
+
+```
+G30 L"n" S5
+A48 W"n" V"","né","☃💡","two words",120
+G10 R"n"
+```
+
+- values: `[0,2,2,9,3]`
+- needs: `ggggx`, `gggax`
+
+### answers_from
+
+P is the first place in W, as for G20: answers go on from there to the end of every axis, and those past it are passed over.
+
+```
+G30 L"n" S3 V9,9,9
+A48 W"n" P1 V"a","bc","def"
+G10 R"n"
+A48 W"n" P3 V"abcd"
+G10 R"n"
+G30 L"t" T"Text" S3,2 G1 V"."
+A42 W"t" P1,0 V"a","b","c","d","e"
+G10 R"t"
+A41 W"t" P1,1 V"x y z"
+G10 R"t"
+```
+
+- values: `[9,1,2,9,1,2]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### answers_all_or_nothing
+
+A text over the longest length fails, and then nothing is written. One past the end of W is passed over, so its length doesn't matter.
+
+```
+G30 L"t" T"Text(3)" V"abc","def"
+A42 W"t" V"x","long"
+A40 W"t" V"é","é"
+A41 W"t" V"x y z z"
+G10 R"t"
+A42 W"t" V"x","y","long"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OK,OK,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### answers_wrong_buffer
+
+A40 to A42 need a buffer of text and A45 to A48 one of numbers. With none, or one that doesn't exist, they fail with F5.
+
+```
+G30 L"t" T"Text" S1
+A40 W"r" V"a"
+A48 W"t" V"a"
+A41 W"t" V"a" H"t"
+A41 W"t" V"a" H"none"
+A46 W"none" V"a"
+A47 V"1"
+G10 R"r"
+G10 R"t"
+```
+
+- values: `[10,20,30]`
+- status: `OK,OZ,OZ,OZ,OZ,OZ,OZ,OK,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### text_command_line
+
+A typed line runs the procedure named by its first word, with the rest of its words to read.
+
+```
+G30 L"line" T"Text" V"set lamp 5"
+G30 L"word" T"Text" S3
+G30 L"names" T"Text" V"fan","lamp"
+G30 L"level" S2
+G30 L"at" S1
+G30 L"n" S1
+T10 L"set"
+G20 R"level" P$at[0] V$n[0]
+T0
+A41 W"word" V$line[0]
+A46 W"at" V$word[1] B$names
+A47 W"n" V$word[2] N100
+T11 R$word[0]
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggtx`, `gggax`
+
+### print_text_from_buffers
+
+P13 puts a label from a text buffer beside a value from another.
+
+```
+G30 L"label" T"Text" V"Lamp","Fan"
+G30 L"on" V1,0
+P13 A$label[0],": ",$on[0]
+P13 A$label[1],": ",$on[1]
+```
+
+- values: `[]`
+- needs: `gggpx`, `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text
+
+A stream of Text storage holds a text in each place, and S10 reads them back quoted.
+
+```
+S30 L"log" T"Text" S4
+S20 R"log" V"door open","","5"
+S10 R"log"
+S1
+```
+
+- values: `[]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_drain
+
+S15 removes whole texts from the head, and pushes wrap round behind them.
+
+```
+S30 L"log" T"Text" S3
+S20 R"log" V"a","b","c"
+S15 R"log" S2
+S20 R"log" V"d","e"
+S10 R"log"
+S10 R"log" P1 S1 E"0G"
+```
+
+- values: `[]`
+- needs: `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_not_numbers
+
+A number can't go in a stream of text, and the push is all or nothing.
+
+```
+S30 L"log" T"Text" S8
+S20 R"log" V"a",5
+S20 R"log" V5
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_longest
+
+Text(3) takes at most 3 bytes to a text: a push with a longer one fails whole.
+
+```
+S30 L"log" T"Text(3)" S8
+S20 R"log" V"abc","abcd"
+S20 R"log" V"abc"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `gggsx`
+
+### stream_text_overflow
+
+Texts that don't all fit fail with StreamOverflow (F13), as numbers do.
+
+```
+S30 L"log" T"Text" S2
+S20 R"log" V"a"
+S20 R"log" V"b","c"
+S20 R"log" V"b" G1
+S20 R"log" V"c"
+S10 R"log"
+```
+
+- values: `[]`
+- status: `OK,OK,OZ,OK,OZ,OK`
+- needs: `gggsx`
+
+### stream_text_peek
+
+S25 copies texts into a text buffer and reports as for numbers. A later cell keeps its text.
+
+```
+G30 L"w" T"Text" V"x","y","z"
+G30 L"ok" S3
+S30 L"log" T"Text" S8
+S20 R"log" V"a","b","c" G1
+S25 R"log" W"w" H"ok" P1
+G10 R"w"
+G10 R"ok"
+```
+
+- values: `[0,2,1]`
+- needs: `ggggx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_peek_mismatch
+
+S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had.
+
+```
+G30 L"n" S2
+G30 L"t" T"Text(1)" V"x","y"
+S30 L"log" T"Text" S4
+S30 L"num" S4
+S20 R"log" V"a","bc"
+S20 R"num" V1,2
+S25 R"log" W"n"
+S25 R"num" W"t"
+S25 R"log" W"t"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK`
+- needs: `ggggx`, `gggsx`
+
+### stream_text_reopen
+
+S30 without T keeps the storage, longest length included; with T it can change between text and numbers, since opening empties the stream.
+
+```
+S30 L"s" T"Text(3)" S4
+S20 R"s" V"abc"
+S30 L"s" S6
+S20 R"s" V"abcd"
+S30 L"s" T"Array"
+S20 R"s" V"hi",3
+S10 R"s"
+```
+
+- values: `[104,105,3]`
+- status: `OK,OK,OK,OZ,OK,OK,OK`
+- needs: `gggsx`
+
+### stream_text_lines
+
+A host source gives a stream of text a line at a time. A line cut off at the end of a push waits, and CRLF ends a line too.
+
+```
+S30 L"log" M"input" T"Text" E"0G"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_line_too_long
+
+A line longer than the stream's longest length is skipped, even when it arrives in pieces.
+
+```
+S30 L"log" M"input" T"Text(3)"
+T10 L"show"
+  S10 R"log"
+T0
+T12 R"show" S0 G2
+```
+
+- values: `[]`
+- needs: `gggtx`, `gggsx`
+- byte-exact (formatting is part of the contract)
+
+### stream_text_commands
+
+Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty.
+
+```
+G30 L"line" T"Text" S1
+S30 L"in" M"input" T"Text"
+T10 L"on"
+  P10 V1
+T0
+T10 L"off"
+  P10 V0
+T0
+T10 L"each"
+  T20 L"top"
+  G20 R"line" V""
+  S25 R"in" W"line"
+  T21 R"done" N$line[0]
+  T11 R$line[0]
+  S15 R"in" S1
+  T21 R"top"
+  T20 L"done"
+T0
+T12 R"each" S0 G1
+```
+
+- values: `[1,0,1]`
+- needs: `gggpx`, `ggggx`, `gggtx`, `gggsx`
+
+### text_create
+
+T"Text" makes a buffer of text. With no S it has one cell per text in V, and G10 answers with a G20 that writes the same texts back.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan","Kitchen light"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_empty_cells
+
+A new cell holds the empty text.
+
+```
+G30 L"names" T"Text" S2,2 V"Lamp"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_print
+
+A reference to a text cell gives the command its text, just like a quoted string. P10 prints a string as its code points.
+
+```
+G30 L"names" T"Text" V"Hi","é☃"
+P10 V$names[0]
+P10 V$names[1]
+```
+
+- values: `[72,105,233,9731]`
+- needs: `gggpx`, `ggggx`
+
+### text_print_all
+
+A bare reference reads every cell in order, and text and numbers mix in one list.
+
+```
+G30 L"names" T"Text" V"a","bc"
+P10 V1,$names,2
+```
+
+- values: `[1,97,98,99,2]`
+- needs: `gggpx`, `ggggx`
+
+### text_print_range
+
+A subscript picks text cells as it picks number cells: ranges, lists and other references.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G30 L"order" V2,0
+P10 V$names[1:]
+P10 V$names[$order]
+```
+
+- values: `[98,99,99,97]`
+- needs: `gggpx`, `ggggx`
+
+### text_offsets
+
+$names@[...] gives the offsets of text cells, which are numbers.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+P10 V$names@[1:2]
+```
+
+- values: `[1,2]`
+- needs: `gggpx`, `ggggx`
+
+### text_not_a_number
+
+Where only a number will do -- a range, an axis, a subscript -- a text cell yields nothing.
+
+```
+G30 L"names" T"Text" V"5"
+P10 V7,0:$names[0],8
+P10 V$r[$names[0]],9
+```
+
+- values: `[7,8,9]`
+- needs: `gggpx`, `ggggx`
+
+### text_grows
+
+A cell takes text of any length, and its neighbours stay as they are.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G20 R"names" P1 V"a much longer text than the one that was here before"
+G10 R"names"
+G20 R"names" P1 V"b"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_write_box
+
+G20 writes texts from P to the end of every axis, as it does numbers.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G20 R"names" P1,0 V"x","y"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_copy
+
+A reference copies text from one buffer to another.
+
+```
+G30 L"names" T"Text" V"Lamp","Fan"
+G30 L"copy" T"Text" V$names[1],$names[0]
+G10 R"copy"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_repeat
+
+G1 repeats texts to fill the buffer.
+
+```
+G30 L"names" T"Text" S5 G1 V"on","off"
+G10 R"names"
+G20 R"names" P1 G1 V"?"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_escapes
+
+Quotes, backslashes, line breaks and characters outside ASCII come back as they went in, on one line.
+
+```
+G30 L"names" T"Text" V"say \"hi\"","a\\b","two\nlines","a;b","\u00e9 💡"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_reshape
+
+A reshape keeps the text in every cell inside both shapes. Cells it adds are empty.
+
+```
+G30 L"names" T"Text" S2,2 V"a","b","c","d"
+G30 R"names" S3,1
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_encoding_ignored
+
+Text always reads back quoted, whatever encoding E asks for.
+
+```
+G30 L"names" T"Text" V"Lamp"
+G10 R"names" E"0H"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_list
+
+G1 lists a text buffer with its storage, longest length included.
+
+```
+G30 L"names" T"Text" S4
+G30 L"codes" T"Text(3)" S2,2
+G1
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest
+
+T"Text(4)" holds at most 4 bytes of UTF-8 in a cell. A longer text fails with F9 and the cell keeps what it had: nothing is ever cut short.
+
+```
+G30 L"codes" T"Text(4)" V"LAMP","☃"
+G20 R"codes" P0 V"LAMPS"
+G20 R"codes" P1 V"☃☃"
+G10 R"codes"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest_change
+
+The longest length can be raised or removed. Lowering it fails while a text is too long for it, and changes nothing.
+
+```
+G30 L"codes" T"Text(4)" V"LAMP"
+G30 R"codes" T"Text(2)"
+G30 R"codes" T"Text(8)"
+G30 R"codes" S2
+G1
+G30 R"codes" T"Text"
+G1
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK,OK,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_longest_bad
+
+A longest length is a whole number of at least 1. Anything else is an unknown storage.
+
+```
+G30 L"a" T"Text(0)"
+G30 L"a" T"Text(-1)"
+G30 L"a" T"Text(1.5)"
+G30 L"a" T"Text()"
+G30 L"a" T"text"
+```
+
+- values: `[]`
+- status: `OZ`
+- needs: `ggggx`
+
+### text_longest_no_cells
+
+A buffer made with neither S nor V has no cells yet. Its longest length can change all the same.
+
+```
+G30 L"codes" T"Text(2)"
+G30 R"codes" T"Text(8)"
+G30 R"codes" S2 V"LAMP"
+G10 R"codes"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_refuses_numbers
+
+A number can't go in a text buffer. G20 takes values one at a time, so those before the number are written.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G20 R"names" V"x",5,"z"
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_init_checks_first
+
+G30 checks every value before it changes anything, so a failure leaves the buffer as it was.
+
+```
+G30 L"names" T"Text" V"a","b"
+G30 R"names" S3 V"x",5
+G30 R"names" S3 T"Text(2)" V"x","long"
+G30 L"new" T"Text" V5
+G1
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_number_buffer
+
+A buffer of numbers passes over text, and the values after it move up.
+
+```
+G20 R"r" V"Lamp",5
+G10 R"r"
+```
+
+- values: `[5,20,30]`
+- needs: `ggggx`
+
+### text_no_convert
+
+Text and numbers don't turn into each other: changing a buffer from one to the other fails.
+
+```
+G30 L"names" T"Text" V"5"
+G30 R"names" T"Array"
+G30 R"r" T"Text"
+G10 R"names"
+G10 R"r"
+```
+
+- values: `[10,20,30]`
+- status: `OK,OZ,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_only_set
+
+Text can be set and nothing else: any other operator fails.
+
+```
+G30 L"names" T"Text" V"a"
+G20 R"names" Q"add" V"b"
+G20 R"names" Q"set" V"c"
+G10 R"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OK,OK`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_no_blit
+
+G40, G41 and G42 work on numbers, so a text buffer in any of their places fails.
+
+```
+G30 L"names" T"Text" S3
+G40 R"names" W"r"
+G40 R"r" W"names"
+G41 R"r" W"m" M"names"
+G42 R"r" W"m" M"names"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OZ`
+- needs: `ggggx`
+
+### text_watch
+
+G25 watches a text buffer like any other: the header and every text first, then only the cells that changed.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G25 R"names"
+G20 R"names" P1 V"B"
+G20 R"names" P2 V"c"
+G25 R"names"
+G25 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
+
+### text_selects
+
+Text from a buffer works wherever a command takes a string: here it names the buffer to make and the one to read.
+
+```
+G30 L"names" T"Text" V"left","right"
+G30 L$names[1] V7,8
+G10 R$names[1]
+```
+
+- values: `[7,8]`
+- needs: `ggggx`
+
+### text_calls
+
+A text buffer can hold the names of procedures to run.
+
+```
+T10 L"red"
+P10 V1
+T0
+T10 L"blue"
+P10 V2
+T0
+G30 L"steps" T"Text" V"blue","red"
+T11 R$steps[0]
+T11 R$steps[1]
+```
+
+- values: `[2,1]`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
+### text_not_a_loop_register
+
+T9 writes each value into its R buffer, and a number can't go in one of text. The loop fails before its body runs, and the program goes on.
+
+```
+G30 L"names" T"Text" V"a"
+T9 V1,2 R"names"
+P10 V7
+T0
+P10 V8
+```
+
+- values: `[8]`
+- status: `OK,OZ,OK`
+- needs: `gggpx`, `gggtx`, `ggggx`
+
+## text commands
+
+### join_line
+
+A40 joins texts and numbers into one text. D gives the decimals of every number.
+
+```
+G30 L"t" V21.4583
+G30 L"line" T"Text" S2
+A40 W"line" V"Temp ",$t[0],"°C" D1
+A40 W"line" P1 V"Lamp ","on"
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_as_printed
+
+Without B, A40 joins values as P13 prints them: text joins what is next to it, and two numbers in a row get a comma.
+
+```
+G30 L"line" T"Text" S1
+P13 V"at ",1,2,"mm",3
+A40 W"line" V"at ",1,2,"mm",3
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `gggpx`, `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_between
+
+With B, that text goes between every two values. B"" puts nothing between them, not even a comma.
+
+```
+G30 L"line" T"Text" S3
+A40 W"line" P0 V"a",1,2,"b" B", "
+A40 W"line" P1 V"a",1,2,"b" B""
+A40 W"line" P2 V1,2,3 B0
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_nothing
+
+A40 with no values gives the empty text.
+
+```
+G30 L"line" T"Text" V"old","old"
+A40 W"line"
+A40 W"line" P1 V$nothing B","
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_decimals
+
+D writes exactly that many decimals. Halves round away from zero, and nothing rounds to -0. ∞ stays as it is.
+
+```
+G30 L"line" T"Text" S4
+A40 W"line" P0 V0.125,-0.125,0.375,1.5,-0.001,7 D2 B" "
+A40 W"line" P1 V0.5,1.5,2.5,-2.5,0.25,-0.25,99.5 D0 B" "
+A40 W"line" P2 V∞,-∞,9.96875 D1 B" "
+A40 W"line" P3 V0.5 D-3
+G10 R"line"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### join_onto_itself
+
+Every answer is worked out before any is written, so W can also be read in V.
+
+```
+G30 L"log" T"Text" V"a"
+A40 W"log" V$log[0],"b"
+A40 W"log" V$log[0],"c",$log[0]
+G10 R"log"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_words
+
+Without B, A41 splits at runs of spaces, tabs and line breaks, and ignores those at the ends. Places it doesn't need become empty.
+
+```
+G30 L"word" T"Text" S4 V"old","old","old","old"
+A41 W"word" V"  set\tlamp \r\n 5 "
+G10 R"word"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_other_spaces
+
+Only those four are spaces to A41. A no-break space is a character like any other.
+
+```
+G30 L"word" T"Text" S3
+A41 W"word" V"10\u00a0km north"
+G10 R"word"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_at
+
+With B, A41 splits at each one and keeps what is empty between two. H gets the number of pieces.
+
+```
+G30 L"field" T"Text" S6
+G30 L"n" S1
+A41 W"field" V"12.5,,lamp," B"," H"n"
+G10 R"field"
+G10 R"n"
+A41 W"field" V"a -> b -> c" B" -> " H"n"
+G10 R"field"
+G10 R"n"
+```
+
+- values: `[4,3]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_characters
+
+B"" splits a text into single characters: Unicode code points, however many bytes each takes.
+
+```
+G30 L"c" T"Text" S5
+A41 W"c" V"né☃💡" B""
+G10 R"c"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_rest
+
+A41 never drops text: the last place takes whatever is left, unsplit.
+
+```
+G30 L"word" T"Text" S3
+G30 L"n" S1
+A41 W"word" V"say hello  to them " H"n"
+G10 R"word"
+A41 W"word" V"a,b,,c,d" B","
+G10 R"word"
+A41 W"word" V"abcde" B""
+G10 R"word"
+A41 W"word" P2 V" one two "
+G10 R"word"
+G10 R"n"
+```
+
+- values: `[3]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_nothing
+
+An empty text has no words and no characters, but it is one empty piece between separators.
+
+```
+G30 L"word" T"Text" S2
+G30 L"n" S1
+A41 W"word" V"  " H"n"
+G10 R"n"
+A41 W"word" V"" B"" H"n"
+G10 R"n"
+A41 W"word" V"" B"," H"n"
+G10 R"n"
+A41 W"word" H"n"
+G10 R"n"
+```
+
+- values: `[0,0,1,0]`
+- needs: `ggggx`, `gggax`
+
+### split_overlap
+
+Separators are found from the left and don't overlap.
+
+```
+G30 L"part" T"Text" S4
+A41 W"part" V"aXXXbXX" B"XX"
+G10 R"part"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_joined
+
+Several values are joined first, as A40 joins them without B.
+
+```
+G30 L"part" T"Text" S3
+A41 W"part" V"a b","c d"
+G10 R"part"
+A41 W"part" V1,2,3 B","
+G10 R"part"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_replace
+
+Splitting at one text and joining with another replaces it.
+
+```
+G30 L"part" T"Text" S8
+G30 L"out" T"Text" S1
+G30 L"n" S1
+A41 W"part" V"a-b--c" B"-" H"n"
+A40 W"out" V$part[0>$n[0]] B"_"
+G10 R"out"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_cut
+
+S is how many characters A42 keeps and X the one to start from. Without T nothing is padded.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V"temperature","né☃💡z","ab" S4
+G10 R"t"
+A42 W"t" V"temperature","né☃💡z","ab" X1 S3
+G10 R"t"
+A42 W"t" V"temperature","né☃💡z","ab" X3
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_side
+
+T pads to S characters and says which side the text sits on. In the center, an odd one goes after.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V"abc","é","too long" S6 T"left" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T"right" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T"center" B"."
+G10 R"t"
+A42 W"t" V"abc","é","too long" S6 T1
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_numbers
+
+A number is fine where text is wanted, with D decimals. B0 pads with zeros.
+
+```
+G30 L"t" T"Text" S3
+A42 W"t" V7,12,123 S2 T"right" B0
+G10 R"t"
+A42 W"t" V7,-2.5,0.25 S6 T"right" D2
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_clock
+
+Two numbers become a clock: pad each, then join them.
+
+```
+G30 L"time" V7,5
+G30 L"d" T"Text" S2
+G30 L"clock" T"Text" S1
+A42 W"d" V$time S2 T"right" B"0"
+A40 W"clock" V$d B":"
+G10 R"clock"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_filler
+
+A longer B repeats, starting over on each side, and is cut to what is missing. B"" pads nothing.
+
+```
+G30 L"t" T"Text" S2
+A42 W"t" V"ab","" S7 T"center" B"-é☃"
+G10 R"t"
+A42 W"t" V"ab","" S7 T"left" B""
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_below_zero
+
+S, X and P below 0 count as 0.
+
+```
+G30 L"t" T"Text" V"-","-"
+A42 W"t" P-1 V"abc" X-2 S2
+G10 R"t"
+A42 W"t" V"abc" S-1
+G10 R"t"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### fit_bad_side
+
+A side that doesn't exist fails, whether by name or by index.
+
+```
+G30 L"t" T"Text" V"-"
+A42 W"t" V"abc" S5 T"up"
+A42 W"t" V"abc" S5 T9
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### is_text
+
+A45 answers 1 for a text that is one of those in B, and 0 for any other. Upper and lower case are different.
+
+```
+G30 L"n" S5
+A45 W"n" V"fan","Fan","","fan ",5 B"lamp","fan","","5"
+G10 R"n"
+A45 W"n" V"fan"
+G10 R"n" S1
+```
+
+- values: `[1,0,1,0,1,0]`
+- needs: `ggggx`, `gggax`
+
+### is_condition
+
+Its answer is a condition: T9 A runs the block only when the text is the same.
+
+```
+G30 L"is" S1
+A45 W"is" V"on" B"on","yes"
+T9 A$is
+P10 V1
+T0
+A45 W"is" V"off" B"on","yes"
+T9 A$is
+P10 V2
+T0
+```
+
+- values: `[1]`
+- needs: `gggpx`, `gggtx`, `ggggx`, `gggax`
+
+### which_text
+
+A46 gives the place in B of the first text that is the same, and -1 when there is none.
+
+```
+G30 L"names" T"Text" V"lamp","fan","heater","fan"
+G30 L"at" S3
+A46 W"at" V"fan","lamp","door" B$names
+G10 R"at"
+```
+
+- values: `[1,0,-1]`
+- needs: `ggggx`, `gggax`
+
+### which_none
+
+N is the answer when there is none. A Uint8 buffer can't hold -1, so 255 is a good one there.
+
+```
+G30 L"at" S2 T"Uint8"
+A46 W"at" V"door","fan" B"lamp","fan"
+G10 R"at" E"V"
+A46 W"at" V"door","fan" B"lamp","fan" N255
+G10 R"at" E"V"
+```
+
+- values: `[0,1,255,1]`
+- needs: `ggggx`, `gggax`
+
+### which_writes_nothing
+
+A reference to place -1 is no cell, so a name that isn't known writes nothing.
+
+```
+G30 L"names" T"Text" V"lamp","fan"
+G30 L"level" S2
+G30 L"at" S1
+A46 W"at" V"fan" B$names
+G20 R"level" P$at[0] V5
+A46 W"at" V"door" B$names
+G20 R"level" P$at[0] V9
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggax`
+
+### number_read
+
+A47 reads a whole text as a number, with any spaces, tabs or line breaks around it.
+
+```
+G30 L"n" S8
+A47 W"n" V"40","-2.5","+3"," 7\t",".5","5.","1e2","250E-1"
+G10 R"n"
+```
+
+- values: `[40,-2.5,3,7,0.5,5,100,25]`
+- needs: `ggggx`, `gggax`
+
+### number_not
+
+N is the answer for a text that isn't a number. Names the language gives numbers, and hex, are texts like any other here.
+
+```
+G30 L"n" S10
+A47 W"n" V"x","","-","1 2","1,2","1e","0x10","K","π","5°" N-1
+G10 R"n"
+```
+
+- values: `[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]`
+- needs: `ggggx`, `gggax`
+
+### number_not_default
+
+Without N, the answer is ∅.
+
+```
+G30 L"n" S2
+A47 W"n" V"x","5"
+G10 R"n"
+```
+
+- values: `[5]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### number_infinity
+
+∞ reads back as A40 writes it, and a number needs no reading.
+
+```
+G30 L"n" S4
+G30 L"t" T"Text" S1
+A40 W"t" V-∞
+A47 W"n" V$t[0],"∞",12.5,∞ N0
+G10 R"n"
+```
+
+- values: `[12.5]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### length_characters
+
+A48 counts characters, not bytes. A number counts as the text it would be.
+
+```
+G30 L"n" S5
+A48 W"n" V"","né","☃💡","two words",120
+G10 R"n"
+```
+
+- values: `[0,2,2,9,3]`
+- needs: `ggggx`, `gggax`
+
+### answers_from
+
+P is the first place in W, as for G20: answers go on from there to the end of every axis, and those past it are passed over.
+
+```
+G30 L"n" S3 V9,9,9
+A48 W"n" P1 V"a","bc","def"
+G10 R"n"
+A48 W"n" P3 V"abcd"
+G10 R"n"
+G30 L"t" T"Text" S3,2 G1 V"."
+A42 W"t" P1,0 V"a","b","c","d","e"
+G10 R"t"
+A41 W"t" P1,1 V"x y z"
+G10 R"t"
+```
+
+- values: `[9,1,2,9,1,2]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### answers_all_or_nothing
+
+A text over the longest length fails, and then nothing is written. One past the end of W is passed over, so its length doesn't matter.
+
+```
+G30 L"t" T"Text(3)" V"abc","def"
+A42 W"t" V"x","long"
+A40 W"t" V"é","é"
+A41 W"t" V"x y z z"
+G10 R"t"
+A42 W"t" V"x","y","long"
+G10 R"t"
+```
+
+- values: `[]`
+- status: `OK,OZ,OZ,OZ,OK,OK,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### answers_wrong_buffer
+
+A40 to A42 need a buffer of text and A45 to A48 one of numbers. With none, or one that doesn't exist, they fail with F5.
+
+```
+G30 L"t" T"Text" S1
+A40 W"r" V"a"
+A48 W"t" V"a"
+A41 W"t" V"a" H"t"
+A41 W"t" V"a" H"none"
+A46 W"none" V"a"
+A47 V"1"
+G10 R"r"
+G10 R"t"
+```
+
+- values: `[10,20,30]`
+- status: `OK,OZ,OZ,OZ,OZ,OZ,OZ,OK,OK`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### text_command_line
+
+A typed line runs the procedure named by its first word, with the rest of its words to read.
+
+```
+G30 L"line" T"Text" V"set lamp 5"
+G30 L"word" T"Text" S3
+G30 L"names" T"Text" V"fan","lamp"
+G30 L"level" S2
+G30 L"at" S1
+G30 L"n" S1
+T10 L"set"
+G20 R"level" P$at[0] V$n[0]
+T0
+A41 W"word" V$line[0]
+A46 W"at" V$word[1] B$names
+A47 W"n" V$word[2] N100
+T11 R$word[0]
+G10 R"level"
+```
+
+- values: `[0,5]`
+- needs: `ggggx`, `gggtx`, `gggax`
+
 ## trig
 
 ### op_sin
@@ -11352,6 +14540,47 @@ G10 R0 P0 S3
 
 ## unicode
 
+### split_other_spaces
+
+Only those four are spaces to A41. A no-break space is a character like any other.
+
+```
+G30 L"word" T"Text" S3
+A41 W"word" V"10\u00a0km north"
+G10 R"word"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### split_characters
+
+B"" splits a text into single characters: Unicode code points, however many bytes each takes.
+
+```
+G30 L"c" T"Text" S5
+A41 W"c" V"né☃💡" B""
+G10 R"c"
+```
+
+- values: `[]`
+- needs: `ggggx`, `gggax`
+- byte-exact (formatting is part of the contract)
+
+### length_characters
+
+A48 counts characters, not bytes. A number counts as the text it would be.
+
+```
+G30 L"n" S5
+A48 W"n" V"","né","☃💡","two words",120
+G10 R"n"
+```
+
+- values: `[0,2,2,9,3]`
+- needs: `ggggx`, `gggax`
+
 ### print_stray_symbol
 
 A symbol after a space is stray text too, not one more value for the argument before it.
@@ -11362,6 +14591,19 @@ P10 V7 π V2
 
 - values: `[7,2]`
 - needs: `gggpx`
+
+### text_escapes
+
+Quotes, backslashes, line breaks and characters outside ASCII come back as they went in, on one line.
+
+```
+G30 L"names" T"Text" V"say \"hi\"","a\\b","two\nlines","a;b","\u00e9 💡"
+G10 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### unicode_snowman
 
@@ -11650,6 +14892,23 @@ P10 V-N
 - needs: `gggpx`
 
 ## watch
+
+### text_watch
+
+G25 watches a text buffer like any other: the header and every text first, then only the cells that changed.
+
+```
+G30 L"names" T"Text" V"a","b","c"
+G25 R"names"
+G20 R"names" P1 V"B"
+G20 R"names" P2 V"c"
+G25 R"names"
+G25 R"names"
+```
+
+- values: `[]`
+- needs: `ggggx`
+- byte-exact (formatting is part of the contract)
 
 ### watch_first
 

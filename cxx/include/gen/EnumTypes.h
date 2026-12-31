@@ -24,7 +24,8 @@ namespace ggg {
     ControlResultRecord = 17,
     ConvolveMode = 18,
     ProcedureRegister = 20,
-    StreamRegister = 21
+    StreamRegister = 21,
+    Side = 22
   };
 
   enum class ArgumentKind : int {

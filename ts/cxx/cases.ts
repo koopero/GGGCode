@@ -7,6 +7,7 @@ import { gggtxFlowCommands } from "../gggtx/gggtxCommands"
 import { GXCommands } from "../ggggx/GXCommands"
 import DocCommands from "../gggdx/DocCommands"
 import gggsxCommands from "../gggsx/gggsxCommands"
+import gggaxCommands from "../gggax/gggaxCommands"
 import ParseData from "../ggg/ParseData"
 
 //
@@ -22,7 +23,7 @@ import ParseData from "../ggg/ParseData"
 
 export const EPSILON = 1e-4
 
-export type Subsystem = "gggpx" | "gggtx" | "ggggx" | "gggdx" | "gggsx"
+export type Subsystem = "gggpx" | "gggtx" | "ggggx" | "gggdx" | "gggsx" | "gggax"
 
 // One host push into a gggsx source, applied just before the poll at `at`
 // (which must be one of the case's polls). `bytes` is hex ("01 02 ff",
@@ -68,13 +69,14 @@ export const SUBSYSTEMS: Record<Subsystem, Commands> = {
   ggggx: GXCommands,
   gggdx: DocCommands,
   gggsx: gggsxCommands,
+  gggax: gggaxCommands,
 }
 
 // Subsystems the C++ conformance machine provides (cxx test_ggg.cpp
 // ConformanceMachine). A case compiles into conformance_cases.h iff its `needs`
 // are all satisfied here — a genuine capability gap is the only reason a case is
 // C++-excluded (replacing hand-typed `cxxSkip`).
-export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx" ]
+export const CXX_SUBSYSTEMS: Subsystem[] = [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx", "gggax" ]
 
 // Commands the TS reference has but the C++ port does not yet. A case whose
 // program uses one is C++-excluded until the port lands; this is a capability

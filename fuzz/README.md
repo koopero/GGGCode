@@ -60,6 +60,7 @@ A bug both engines share gives no difference, so the search above can't see it.
 | `noise` | comments, spaces and blank lines change nothing |
 | `box` | `P`/`S` on `G41` and `G42` write what the whole command would, there only |
 | `operator` | `Q` combines what the command would have written |
+| `text` | text split by `A41` and joined by `A40` is the same, `A42` gives the size asked for, and `A47` reads what `D` wrote |
 | `precision` | the float and fixed builds agree with double, within their precision |
 
 `--seed`, `--seconds`, `--lanes` (programs side by side) and `--only` work as you

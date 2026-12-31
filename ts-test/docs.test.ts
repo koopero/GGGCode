@@ -11,6 +11,7 @@ const handWritten = [
   "docs/tour.md",
   "docs/runtime.md",
   "docs/protocol.md",
+  "docs/gggax.md",
 ]
 
 function gggBlocks( markdown:string ) {
@@ -56,7 +57,7 @@ function tableColumnCount( line:string ) {
 
 describe( "documentation", () => {
   test( "hand-written GGG examples execute without a failure response", async () => {
-    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx" ] )
+    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx", "gggax" ] )
     let count = 0
 
     for ( const relative of handWritten ) {
@@ -144,7 +145,7 @@ describe( "documentation", () => {
   } )
 
   test( "published GGG example files execute without a failure response", async () => {
-    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx" ] )
+    const commands = commandsFor( [ "gggpx", "gggtx", "ggggx", "gggdx", "gggsx", "gggax" ] )
     const examples = readdirSync( resolve( root, "example" ) )
       .filter( name => /\.gggx?$/.test( name ) )
 

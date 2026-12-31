@@ -14,6 +14,7 @@ export enum StorageTypeNames {
   UNorm14 = "UNorm14", Norm14 = "Norm14",
   UNorm16 = "UNorm16", Norm16 = "Norm16",
   UInt8 = "Uint8", Int8 = "Int8",
+  Text = "Text",
 }
 
 
@@ -35,6 +36,10 @@ export type StorageType = {
   range: null | [number,number],
   encoding: string,
   cxxStorage: string,
+  // Cells are strings, not numbers.
+  text?: boolean,
+  // The most bytes of UTF-8 a text cell may hold; undefined is no limit.
+  longest?: number,
 }
 
 export const StorageDefault : StorageType = { 
@@ -73,7 +78,17 @@ export const StorageTypes = new NamedList<StorageType>( [
   // Signed 16-bit normalized (q15: OneValue 2^15-1). Float-text wire encoding for
   // now -- HexNorm* only cover 1 byte; 16-bit hex serialization is a follow-up.
   { index: 16, name: StorageTypeNames.Norm16, description: "Normalized wire values approximately -1..1; stored as signed 16-bit.", dataClass: Int16Array, encoding: GGG.Value, norm1: 32767, range: RangeI16, cxxStorage: "int16_t" },
+  { index: 1, name: StorageTypeNames.Text, description: "Text of any length, one to a cell. Text(16) takes at most 16 bytes of UTF-8.", dataClass: Array, encoding: GGG.Value, norm1: 1, range: null, cxxStorage: "String", text: true },
 ] )
+
+// A storage by index or name, as T gives it. "Text(16)" is Text with a longest
+// length. It is not in the table, so only what holds text should ask here.
+export function StorageGet( id:string|number ) : StorageType|undefined {
+  const limited = isString( id ) && /^Text\(([1-9]\d{0,8})\)$/.exec( id )
+  return limited
+    ? { ...StorageTypes.get( StorageTypeNames.Text )!, name: id as string, longest: Number( limited[1] ) }
+    : StorageTypes.get( id )
+}
 
 
 export function StorageFromDepth( depth:number ) {
@@ -115,6 +130,7 @@ export function StorageNormValue( storage:StorageProps, norm:number ) {
   return value
 }
 
-// Bytes one stored value takes: a number is 8 in a plain array.
-export const StorageBytes = ( storage:StorageType ) : number =>
+// Bytes one stored value takes: a number is 8 in a plain array. A text cell is
+// its string's own fields; Matrix.textBytes counts what the strings hold.
+export const StorageBytes = ( storage:StorageType ) : number => storage.text ? 24 :
   ( storage.dataClass as { BYTES_PER_ELEMENT?:number } ).BYTES_PER_ELEMENT || 8

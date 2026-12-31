@@ -41,6 +41,14 @@ export function FormatNumber( data:number, encoding?:EncodingArg ) : string {
   }
 }
 
+// A number with exactly `decimals` digits after the point. Halves round away
+// from zero, on the exact value held, and nothing rounds to -0. Mirrored by
+// NumberOps::format in cxx/include/ggg/NumberOps.h.
+export function FormatDecimals( data:number, decimals:number ) : string {
+  const symbol = formatNotFinite( data )
+  return symbol ?? data.toFixed( decimals ).replace( /^-(0\.?0*)$/, "$1" )
+}
+
 export function FormatNumberFirst( data:number, encoding?:EncodingArg ) : string {
   switch ( encoding ) {
     case HexEncodings.HexList1:

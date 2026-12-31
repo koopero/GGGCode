@@ -105,6 +105,9 @@ namespace ggg {
   #if GGGGX_ENABLE
   constexpr EnumValueDescriptor EnumValues_ggggx_storage[] = {
     { 0, "Array", "Unbounded numeric values; wire and stored values are unchanged." },
+  #if GGGAX_ENABLE
+    { 1, "Text", "Text of any length, one to a cell. Text(16) takes at most 16 bytes of UTF-8." },
+  #endif
     { 8, "UNorm8", "Normalized wire values 0..1; stored as unsigned 8-bit 0..255." },
     { 9, "Norm8", "Normalized wire values approximately -1..1; stored as signed 8-bit." },
     { 10, "Int8", "Integer wire values -128..127; stored as signed 8-bit." },
@@ -230,6 +233,14 @@ namespace ggg {
   };
 
   #endif
+  #if GGGAX_ENABLE
+  constexpr EnumValueDescriptor EnumValues_gggax_side[] = {
+    { 0, "left", "Text on the left, padding after it." },
+    { 1, "right", "Text on the right, padding before it." },
+    { 2, "center", "Padding on both sides; an odd one goes after." },
+  };
+
+  #endif
   constexpr EnumDomainDescriptor EnumDomainDescriptors[] = {
     { EnumGroupIndex::EnumGroup, "EnumGroup", "Enum groups available on this machine.", EnumDomainKind::Reference, nullptr, 0 },
     { EnumGroupIndex::CommandResultRecord, "CommandResultRecord", "Record types emitted by D1 and D4.", EnumDomainKind::Enum, EnumValues_CommandResultRecord, sizeof( EnumValues_CommandResultRecord ) / sizeof( EnumValues_CommandResultRecord[0] ) },
@@ -271,6 +282,9 @@ namespace ggg {
   #endif
   #if GGGSX_ENABLE
     { EnumGroupIndex::StreamRegister, "gggsx.stream", "Live stream register index/name pairs.", EnumDomainKind::Reference, nullptr, 0 },
+  #endif
+  #if GGGAX_ENABLE
+    { EnumGroupIndex::Side, "gggax.side", "Which side of its place A42 puts a text on.", EnumDomainKind::Enum, EnumValues_gggax_side, sizeof( EnumValues_gggax_side ) / sizeof( EnumValues_gggax_side[0] ) },
   #endif
   };
   constexpr Index EnumDomainDescriptorCount = sizeof( EnumDomainDescriptors ) / sizeof( EnumDomainDescriptors[0] );

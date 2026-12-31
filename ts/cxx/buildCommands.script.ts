@@ -26,6 +26,8 @@ const SUBSYSTEM_TITLES: Record<Subsystem, string> = {
   ggggx: "ggggx — graphics / matrix buffers",
   gggtx: "gggtx — flow control",
   gggdx: "gggdx — protocol self-description",
+  gggsx: "gggsx — streams",
+  gggax: "gggax — text",
 }
 
 function responseText( r: ResponseDescribed ): string {

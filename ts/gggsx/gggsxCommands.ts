@@ -1,11 +1,13 @@
-import { isNumber, isString, toInt } from "../common/util"
+import { isNumber, isString, toInt, utf8Length } from "../common/util"
 import { GGG, GGGFail, Hooks, Command, Commands, ArgType, HookArgs, CommandConvention as CC } from "../ggg/Language"
 import Matrix from "../ggg/Matrix"
 import { MemoryPool } from "../ggg/Memory"
 import { MatrixRegisterDomain, StorageDomain, EncodingDomain } from "../ggggx/Domains"
 import { ggggxEncodingOptions } from "../ggggx/GXLanguage"
-import { StorageTypes } from "../ggggx/Storage"
-import { Stream, TStream, StreamRegisterDomain, streamMemory } from "./Stream"
+import { textLineEnd } from "../ggggx/MatrixRead"
+import { MatrixFillText } from "../ggggx/MatrixWrite"
+import { StorageGet, StorageTypes } from "../ggggx/Storage"
+import { Stream, TStream, StreamRegisterDomain, chargeStream, drainStream, pushTexts, streamMemory } from "./Stream"
 import { bindStream, notifyStreamPush, offeredStream } from "./StreamHost"
 
 //
@@ -54,12 +56,19 @@ const findStream = ( machine:any, ref:Ref ) : Stream | undefined =>
 const findMatrix = ( machine:any, ref:Ref ) : Matrix | undefined =>
   ref === undefined ? undefined : machine.getMatrix( ref )
 
-// A V value: numbers as they are, strings as their characters' code points (as
-// P10 prints them).
-const pushValue = ( values:number[], value:any ) => {
-  if ( isNumber( value ) ) values.push( value )
-  else if ( isString( value ) ) for ( const char of value ) values.push( char.codePointAt( 0 )! )
+// V for a stream of numbers: numbers as they are, strings as their characters'
+// code points (as P10 prints them).
+const numbersFrom = ( values:(number|string)[] ) : number[] => {
+  const numbers:number[] = []
+  for ( const value of values ) {
+    if ( isNumber( value ) ) numbers.push( value )
+    else for ( const char of value ) numbers.push( char.codePointAt( 0 )! )
+  }
+  return numbers
 }
+
+// The work in moving texts: a unit for each, and one for every 8 bytes.
+const textWork = ( texts:string[] ) => texts.reduce( ( sum, text ) => sum + 1 + ( utf8Length( text ) >> 3 ), 0 )
 
 // --- S30 open -----------------------------------------------------------------
 
@@ -104,7 +113,7 @@ const OpenCommand : Command = {
     }
     // T0 is a storage too: Array.
     const storage = state.storage === undefined ? undefined
-      : state.storage === "" || Number.isNaN( state.storage ) ? null : StorageTypes.get( state.storage ) || null
+      : state.storage === "" || Number.isNaN( state.storage ) ? null : StorageGet( state.storage ) || null
     if ( storage === null ) return machine.outputFail( GGGFail.LimitExceeded, "unknown storage" )
 
     // Select with R; with no R, by the name being assigned, so a bare
@@ -143,7 +152,7 @@ const OpenCommand : Command = {
       list.add( stream, state.newName !== undefined ? { name: state.newName } : undefined )
     }
 
-    machine.memory.charge( stream, MemoryPool.Stream, bytes )
+    chargeStream( machine, stream )
 
     if ( state.encoding ) stream.encoding = state.encoding.encoding
     // A rate describes the stream, so it survives resets until a new J replaces it.
@@ -155,12 +164,34 @@ const OpenCommand : Command = {
 
 // --- S20 push -----------------------------------------------------------------
 
+// The values for a stream of text: every one a text it can hold.
+const pushToText = ( machine:any, stream:Stream, values:(number|string)[] ) : boolean => {
+  for ( const value of values ) {
+    const why = stream.refusal( value )
+    if ( why ) { machine.failText( why ); return false }
+  }
+  const texts = values as string[]
+  if ( !machine.work( textWork( texts ) ) ) return false
+  const pushed = pushTexts( machine, stream, texts )
+  if ( pushed === false ) machine.outputFail( GGGFail.StreamOverflow )
+  else if ( pushed !== true ) machine.failText( pushed )
+  return pushed === true
+}
+
+const pushToNumbers = ( machine:any, stream:Stream, values:(number|string)[] ) : boolean => {
+  const numbers = numbersFrom( values )
+  if ( !machine.work( numbers.length ) ) return false
+  if ( stream.push( numbers ) ) return true
+  machine.outputFail( GGGFail.StreamOverflow )
+  return false
+}
+
 const PushCommand : Command = {
   description: "Push values onto the end of a stream; all or nothing",
   keepsValues: true,
   args: {
     [GGG.Register]: { description: "stream (index or name)", domain: StreamRegisterDomain },
-    [GGG.Value]: { description: "values to append, in order", type: ArgType.Number, format: "comma-list:number;one-or-more" },
+    [GGG.Value]: { description: "values to append, in order; texts for a stream of text", format: "comma-list:data;one-or-more" },
     [GGG.Repeat]: { description: "end the stream after these values", type: ArgType.Number },
   },
   [Hooks.Command]: ( { state } ) => {
@@ -171,17 +202,17 @@ const PushCommand : Command = {
   [Hooks.Value]: ( { state, code, value } ) => {
     switch ( code ) {
       case GGG.Register: state.ref = refFrom( value ); break
-      case GGG.Value: pushValue( state.values, value ); break
+      case GGG.Value: if ( isNumber( value ) || isString( value ) ) state.values.push( value ); break
       case GGG.Repeat: state.end = !!value; break
     }
   },
   [Hooks.End]: ( { machine, state } ) => {
     const stream = findStream( machine, state.ref )
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
-    if ( !machine.work( state.values.length ) ) return
-    if ( !stream.push( state.values ) ) return machine.outputFail( GGGFail.StreamOverflow )
+    const held = stream.available
+    if ( !( stream.isText ? pushToText : pushToNumbers )( machine, stream, state.values ) ) return
     if ( state.end ) stream.ended = true
-    if ( state.values.length ) notifyStreamPush( machine, stream )
+    if ( stream.available > held ) notifyStreamPush( machine, stream )
     machine.outputOk()
   },
 }
@@ -217,13 +248,19 @@ const PeekCommand : Command = {
     if ( !window ) return machine.outputFail( GGGFail.BufferNotFound )
     const status = state.status === undefined ? undefined : findMatrix( machine, state.status )
     if ( state.status !== undefined && !status ) return machine.outputFail( GGGFail.BufferNotFound )
+    if ( status?.isText ) return machine.outputFail( GGGFail.LimitExceeded, "a buffer holds text" )
+    if ( window.isText !== stream.isText ) return machine.outputFail( GGGFail.LimitExceeded, "text and numbers don't convert" )
 
-    if ( !machine.work( stream.span( state.offset, window.size ) ) ) return
-    const values = stream.peek( state.offset, window.size )
-    if ( values.length ) window.write( values, 0 )
+    const copied = stream.span( state.offset, window.size )
+    if ( stream.isText ) {
+      if ( !MatrixFillText( machine, window, stream.peekText( state.offset, window.size ) ) ) return
+    } else {
+      if ( !machine.work( copied ) ) return
+      if ( copied ) window.write( stream.peek( state.offset, window.size ), 0 )
+    }
     if ( status ) {
       // ready is computed here because the language has no comparisons.
-      const report = [ values.length === window.size ? 1 : 0, values.length, stream.ended ? 1 : 0 ]
+      const report = [ copied === window.size ? 1 : 0, copied, stream.ended ? 1 : 0 ]
       status.write( report.slice( 0, status.size ), 0 )
     }
     machine.outputOk()
@@ -253,6 +290,7 @@ const DescribeCommand : Command = {
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
     const target = findMatrix( machine, state.target )
     if ( !target ) return machine.outputFail( GGGFail.BufferNotFound )
+    if ( target.isText ) return machine.outputFail( GGGFail.LimitExceeded, "a buffer holds text" )
     // ended is computed here because the language has no comparisons; the rate
     // is reported as S30 J declared it, 0 when unset.
     const report = [ stream.available, stream.capacity, stream.ended ? 1 : 0, stream.rate ]
@@ -283,7 +321,7 @@ const DrainCommand : Command = {
   [Hooks.End]: ( { machine, state } ) => {
     const stream = findStream( machine, state.ref )
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
-    stream.drain( state.count )
+    drainStream( machine, stream, state.count )
     machine.outputOk()
   },
 }
@@ -319,19 +357,29 @@ const ReadCommand : Command = {
   [Hooks.End]: ( { machine, state } ) => {
     const stream = findStream( machine, state.ref )
     if ( !stream ) return machine.outputFail( GGGFail.StreamNotFound )
+    const line = ( data:(number|string)[], encoding:string ) => machine.output( {
+      command: gggsxCodes.Push,
+      args: [
+        { code: GGG.Register, data: stream.index },
+        { code: GGG.Value, data, encoding },
+      ],
+      eol: true,
+    } )
+    if ( stream.isText ) {
+      // Always quoted, whatever E asks for, and split so that a line can replay.
+      const texts = stream.peekText( state.offset, state.count )
+      if ( !machine.work( textWork( texts ) ) ) return
+      const lineEnd = textLineEnd( i => texts[i] )
+      for ( let at = 0; at < texts.length; ) {
+        const end = lineEnd( at, texts.length )
+        line( texts.slice( at, end ), stream.storage.encoding )
+        at = end
+      }
+      return machine.outputOk()
+    }
     if ( !machine.work( stream.span( state.offset, state.count ) ) ) return
     const values = stream.peek( state.offset, state.count )
-    if ( values.length ) {
-      const encoding = state.encoding?.encoding || stream.storage.encoding
-      machine.output( {
-        command: gggsxCodes.Push,
-        args: [
-          { code: GGG.Register, data: stream.index },
-          { code: GGG.Value, data: values, encoding },
-        ],
-        eol: true,
-      } )
-    }
+    if ( values.length ) line( values, state.encoding?.encoding || stream.storage.encoding )
     machine.outputOk()
   },
 }

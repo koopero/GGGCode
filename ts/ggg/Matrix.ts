@@ -1,11 +1,11 @@
-import { isArray, isDefined, isNumber, isObject } from "../common/util"
+import { isArray, isDefined, isNumber, isObject, isString, utf8Length } from "../common/util"
 import { min, max, floor, ceil, toNorm8, toVector } from "../common/math"
 import { EventEmitter } from "../common/events"
 import { Dimensions, VecArg, DimArg } from "./Language"
 import SaveImageData, { ImageData, SaveImageDataOptions, ImageDataArg } from "../ggggx/SaveImageData"
 import { DimAsked, DimFrom, DimIterate, DimOffset, DimPad, DimSize } from "./Dim"
 import { StorageFromDepth, StorageNormValue, StorageValueNorm } from "../ggggx/Storage"
-import { StorageProps, StorageType, StorageTypes } from "../ggggx/Storage"
+import { StorageGet, StorageProps, StorageType } from "../ggggx/Storage"
 import { MatrixEvents } from "../ggggx/GXLanguage"
 
 function DataArgIterate( vec, callback ) {
@@ -20,7 +20,15 @@ export type MatrixProps = string | number | {
   index?: number,
   name?: string,
   dim?: DimArg,
-  data?: number[],
+  data?: number[] | string[],
+}
+
+// Why a value a program gives can't go in a text buffer. Mirrored by TextFails in
+// cxx/include/Matrix.h.
+export enum TextFails {
+  NotText = "not text",
+  TooLong = "text too long",
+  OutOfMemory = "out of memory",
 }
 
 type ggggxReadVecArg = number | number[] | { [key:string]:number }
@@ -59,6 +67,8 @@ export default class Matrix extends EventEmitter {
   // Set by the host to fix this matrix's shape and storage: G30 may rename it,
   // but any change of size or storage fails, and resize() refuses.
   locked:boolean = false
+  // Bytes of UTF-8 all the cells hold together, in a text matrix.
+  textBytes:number = 0
 
   constructor( props : MatrixProps = BufferDefaults ) {
     super()
@@ -79,8 +89,15 @@ export default class Matrix extends EventEmitter {
     this.name = name
     this.resize( { dim, storage } )
     if ( data && data.length ) {
-      this.write( data )
+      if ( this.isText ) this.writeText( data as string[] )
+      else this.write( data as number[] )
     }
+  }
+
+  // Cells are strings: readText and writeText reach them. Reading or writing
+  // them as numbers does nothing.
+  get isText() : boolean {
+    return !!this.storage?.text
   }
 
   getDimensions() {
@@ -102,9 +119,8 @@ export default class Matrix extends EventEmitter {
 
     let { dim:dimArg, storage:storageArg } = props as resizeProps
     const dim = dimArg ? DimAsked( dimArg ) : [ ...current ]
-    storageArg = storageArg ?? this.storage?.index ?? 0
-    const storage:StorageType = StorageTypes.get( storageArg as string | number )
-
+    storageArg = storageArg ?? this.storage?.name ?? 0
+    const storage = StorageGet( storageArg as string | number )
 
     if ( !storage ) {
       throw new Error( `Matrix.resize: storage type not found: ${storageArg}` )
@@ -128,7 +144,7 @@ export default class Matrix extends EventEmitter {
       dim.pop()
     }
 
-    return { dim, storage, same: storage == this.storage && dimsMatch }
+    return { dim, storage, same: storage.name === this.storage?.name && dimsMatch }
   }
 
   // Change shape and/or storage, keeping each cell whose coordinate is inside
@@ -144,8 +160,12 @@ export default class Matrix extends EventEmitter {
     const { dataClass } = storage
     const size = DimSize( dim )
     const data = new dataClass( size )
+    // Text and numbers don't turn into each other: such a change empties the cells.
+    const { isText } = this
+    let textBytes = 0
 
-    if ( this.data && this.storage ) {
+    if ( storage.text ) data.fill( "" )
+    if ( this.data && this.storage && isText === !!storage.text ) {
       const oldDim = this.dim
       for ( const coord of DimIterate( dim ) ) {
         // Keep a cell only where its coordinate lies inside the old shape too;
@@ -154,6 +174,16 @@ export default class Matrix extends EventEmitter {
         let inside = true
         for ( let axis = 0; axis < coord.length; axis++ ) {
           if ( coord[axis] >= ( oldDim[axis] >= 1 ? oldDim[axis] : 1 ) ) { inside = false; break }
+        }
+        if ( isText ) {
+          if ( !inside ) continue
+          const text = this.readText( coord ) || ""
+          const bytes = utf8Length( text )
+          // Never cut: a text the new storage has no room for is left out whole.
+          if ( storage.longest && bytes > storage.longest ) continue
+          data[ DimOffset( dim, coord ) ] = text
+          textBytes += bytes
+          continue
         }
         const value = inside ? this.read( coord, 0 ) as number : 0
 
@@ -164,10 +194,11 @@ export default class Matrix extends EventEmitter {
           data[ index ] = norm
         }
       }
-    } else {
+    } else if ( !storage.text ) {
       data.fill( 0 )
     }
 
+    this.textBytes = textBytes
     this.size = size
     this.dim = dim
     this.data = data
@@ -178,17 +209,18 @@ export default class Matrix extends EventEmitter {
   }
 
   // Go back to an earlier shape and storage exactly, dropping axes added since.
-  restoreShape( dim:Dimensions, storage:number ) {
+  restoreShape( dim:Dimensions, storage:string ) {
     if ( !dim.length ) {
       this.dim = []
       this.size = 0
+      this.textBytes = 0
       this.data = new this.storage.dataClass( 0 )
       return
     }
     // resize() keeps the axes it isn't given, so name them all.
     const full = [ ...dim ]
     while ( full.length < this.dim.length ) full.push( 1 )
-    this.resize( { dim: full, storage: StorageTypes.get( storage )?.name } as resizeProps )
+    this.resize( { dim: full, storage } )
   }
 
   offset( ...args ) {
@@ -255,7 +287,7 @@ export default class Matrix extends EventEmitter {
   clearData( value:VecArg = 0 ) {
     value = toVector( value )
 
-    if ( value.length < 1 )
+    if ( value.length < 1 || this.isText )
       return
 
     const stride = value.length
@@ -286,7 +318,7 @@ export default class Matrix extends EventEmitter {
     const { dim, data, storage } = this
     const coordIndex = DimOffset( dim, coord )
 
-    if ( coordIndex == -1 ) return false
+    if ( coordIndex == -1 || this.isText ) return false
 
     let start = -1
     let end = -1
@@ -310,6 +342,37 @@ export default class Matrix extends EventEmitter {
     }
 
     return false
+  }
+
+  // Put text in one cell, or a list of texts in the cells from `coord` on. A text
+  // longer than the storage allows is left out. True when a cell changed.
+  writeText( text:string|string[], coord:VecArg = 0 ) : boolean {
+    const first = DimOffset( this.dim, coord )
+    if ( first == -1 || !this.isText ) return false
+    const { data, storage: { longest } } = this
+    let start = -1
+    let end = -1
+
+    ;( isArray( text ) ? text : [ text ] ).forEach( ( item, at ) => {
+      const index = first + at
+      if ( !( index >= 0 && index < data.length ) || !isString( item ) || data[ index ] === item ) return
+      const bytes = utf8Length( item )
+      if ( longest && bytes > longest ) return
+      this.textBytes += bytes - utf8Length( data[ index ] )
+      data[ index ] = item
+      start = start == -1 ? index : start
+      end = index + 1
+    } )
+
+    if ( start < 0 ) return false
+    this.emit( MatrixEvents.RegionChange, [ start, end ] )
+    return true
+  }
+
+  // The text in a cell; undefined outside the matrix, or when it holds numbers.
+  readText( coord:VecArg = 0 ) : string|undefined {
+    const index = DimOffset( this.dim, coord )
+    return this.isText && index >= 0 && index < this.data.length ? this.data[ index ] : undefined
   }
 
   writeImageData( imageData:ImageDataArg, options?:any ) {
@@ -344,7 +407,7 @@ export default class Matrix extends EventEmitter {
     const { dim, data, storage } = this
     let index = DimOffset( dim, coord )
 
-    if ( index == -1 ) return value
+    if ( index == -1 || this.isText ) return value
     if ( isNumber( value ) ) {
       if ( index >= 0 && index < data.length ) {
         const norm = data[ index ]
@@ -381,7 +444,7 @@ export default class Matrix extends EventEmitter {
 
   readIndex( index:number, defaultValue:number = -1 ) {
     const { size } = this
-    if ( index < 0 || index >= size ) return defaultValue
+    if ( index < 0 || index >= size || this.isText ) return defaultValue
     const { data, storage } = this
     // NaN is a value a cell can hold (0/0), not a missing one.
     const value = StorageNormValue( storage, data[ index ] )

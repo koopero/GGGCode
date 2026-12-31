@@ -1492,7 +1492,7 @@
   },
   {
     "name": "cond_all_string",
-    "description": "A string is not truthy.",
+    "description": "Text is truthy unless it is empty.",
     "needs": [
       "gggpx",
       "gggtx"
@@ -1501,14 +1501,94 @@
       "flow",
       "conditionals"
     ],
-    "program": "T9 A5,\"a\"\nP10 V1\nT0\nP10 V2",
+    "program": "T9 A5,\"a\"\nP10 V1\nT0\nT9 A5,\"\"\nP10 V2\nT0",
     "status": "OK",
     "values": [
-      2
+      1
     ],
     "exact": false,
     "requiresFloat": false,
-    "expected": "V2\nOK"
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "cond_string_zero",
+    "description": "Only its length counts: the text 0 is truthy.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 A\"0\"\nP10 V1\nT0",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "cond_any_string",
+    "description": "T9 Y takes text and numbers together.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 Y0,\"\",\"a\"\nP10 V1\nT0\nT9 Y0,\"\"\nP10 V2\nT0",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "cond_none_string",
+    "description": "T9 N holds for empty text, and not for any other.",
+    "needs": [
+      "gggpx",
+      "gggtx"
+    ],
+    "tags": [
+      "flow",
+      "conditionals"
+    ],
+    "program": "T9 N0,\"\"\nP10 V1\nT0\nT9 N\"a\"\nP10 V2\nT0",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "V1\nOK"
+  },
+  {
+    "name": "jump_condition_string",
+    "description": "T21 takes text in its condition as T9 does: this stops at the first empty text.",
+    "needs": [
+      "gggpx",
+      "gggtx",
+      "ggggx"
+    ],
+    "tags": [
+      "flow",
+      "jumps",
+      "text"
+    ],
+    "program": "G30 L\"menu\" T\"Text\" V\"Lamp\",\"Fan\",\"\",\"never\"\nG30 L\"at\" S1\nT10 L\"show\"\n  T20 L\"top\"\n  P13 A$menu[$at]\n  G20 R\"at\" Q\"add\" V1\n  T21 R\"top\" A$menu[$at]\nT0\nT11 R\"show\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\n;Lamp\nOK\nOK\n;Fan\nOK\nOK"
   },
   {
     "name": "cond_all_true",
@@ -2452,6 +2532,742 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "V7\nOK"
+  },
+  {
+    "name": "join_line",
+    "description": "A40 joins texts and numbers into one text. D gives the decimals of every number.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" V21.4583\nG30 L\"line\" T\"Text\" S2\nA40 W\"line\" V\"Temp \",$t[0],\"°C\" D1\nA40 W\"line\" P1 V\"Lamp \",\"on\"\nG10 R\"line\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R15 P0 V\"Temp 21.5°C\",\"Lamp on\"\nOK"
+  },
+  {
+    "name": "join_as_printed",
+    "description": "Without B, A40 joins values as P13 prints them: text joins what is next to it, and two numbers in a row get a comma.",
+    "needs": [
+      "gggpx",
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"line\" T\"Text\" S1\nP13 V\"at \",1,2,\"mm\",3\nA40 W\"line\" V\"at \",1,2,\"mm\",3\nG10 R\"line\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\n;at 1,2mm3\nOK\nOK\nG20 R14 P0 V\"at 1,2mm3\"\nOK"
+  },
+  {
+    "name": "join_between",
+    "description": "With B, that text goes between every two values. B\"\" puts nothing between them, not even a comma.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"line\" T\"Text\" S3\nA40 W\"line\" P0 V\"a\",1,2,\"b\" B\", \"\nA40 W\"line\" P1 V\"a\",1,2,\"b\" B\"\"\nA40 W\"line\" P2 V1,2,3 B0\nG10 R\"line\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V\"a, 1, 2, b\",\"a12b\",\"10203\"\nOK"
+  },
+  {
+    "name": "join_nothing",
+    "description": "A40 with no values gives the empty text.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"line\" T\"Text\" V\"old\",\"old\"\nA40 W\"line\"\nA40 W\"line\" P1 V$nothing B\",\"\nG10 R\"line\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V\"\",\"\"\nOK"
+  },
+  {
+    "name": "join_decimals",
+    "description": "D writes exactly that many decimals. Halves round away from zero, and nothing rounds to -0. ∞ stays as it is.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"line\" T\"Text\" S4\nA40 W\"line\" P0 V0.125,-0.125,0.375,1.5,-0.001,7 D2 B\" \"\nA40 W\"line\" P1 V0.5,1.5,2.5,-2.5,0.25,-0.25,99.5 D0 B\" \"\nA40 W\"line\" P2 V∞,-∞,9.96875 D1 B\" \"\nA40 W\"line\" P3 V0.5 D-3\nG10 R\"line\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V\"0.13 -0.13 0.38 1.50 0.00 7.00\",\"1 2 3 -3 0 0 100\",\"∞ -∞ 10.0\",\"1\"\nOK"
+  },
+  {
+    "name": "join_onto_itself",
+    "description": "Every answer is worked out before any is written, so W can also be read in V.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"log\" T\"Text\" V\"a\"\nA40 W\"log\" V$log[0],\"b\"\nA40 W\"log\" V$log[0],\"c\",$log[0]\nG10 R\"log\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V\"abcab\"\nOK"
+  },
+  {
+    "name": "split_words",
+    "description": "Without B, A41 splits at runs of spaces, tabs and line breaks, and ignores those at the ends. Places it doesn't need become empty.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"word\" T\"Text\" S4 V\"old\",\"old\",\"old\",\"old\"\nA41 W\"word\" V\"  set\\tlamp \\r\\n 5 \"\nG10 R\"word\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"set\",\"lamp\",\"5\",\"\"\nOK"
+  },
+  {
+    "name": "split_other_spaces",
+    "description": "Only those four are spaces to A41. A no-break space is a character like any other.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "unicode"
+    ],
+    "program": "G30 L\"word\" T\"Text\" S3\nA41 W\"word\" V\"10\\u00a0km north\"\nG10 R\"word\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"10 km\",\"north\",\"\"\nOK"
+  },
+  {
+    "name": "split_at",
+    "description": "With B, A41 splits at each one and keeps what is empty between two. H gets the number of pieces.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"field\" T\"Text\" S6\nG30 L\"n\" S1\nA41 W\"field\" V\"12.5,,lamp,\" B\",\" H\"n\"\nG10 R\"field\"\nG10 R\"n\"\nA41 W\"field\" V\"a -> b -> c\" B\" -> \" H\"n\"\nG10 R\"field\"\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      4,
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V\"12.5\",\"\",\"lamp\",\"\",\"\",\"\"\nOK\nG20 R15 P0 V4\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"c\",\"\",\"\",\"\"\nOK\nG20 R15 P0 V3\nOK"
+  },
+  {
+    "name": "split_characters",
+    "description": "B\"\" splits a text into single characters: Unicode code points, however many bytes each takes.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "unicode"
+    ],
+    "program": "G30 L\"c\" T\"Text\" S5\nA41 W\"c\" V\"né☃💡\" B\"\"\nG10 R\"c\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"n\",\"é\",\"☃\",\"💡\",\"\"\nOK"
+  },
+  {
+    "name": "split_rest",
+    "description": "A41 never drops text: the last place takes whatever is left, unsplit.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"word\" T\"Text\" S3\nG30 L\"n\" S1\nA41 W\"word\" V\"say hello  to them \" H\"n\"\nG10 R\"word\"\nA41 W\"word\" V\"a,b,,c,d\" B\",\"\nG10 R\"word\"\nA41 W\"word\" V\"abcde\" B\"\"\nG10 R\"word\"\nA41 W\"word\" P2 V\" one two \"\nG10 R\"word\"\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      3
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V\"say\",\"hello\",\"to them\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\",c,d\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"cde\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"one two\"\nOK\nG20 R15 P0 V3\nOK"
+  },
+  {
+    "name": "split_nothing",
+    "description": "An empty text has no words and no characters, but it is one empty piece between separators.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"word\" T\"Text\" S2\nG30 L\"n\" S1\nA41 W\"word\" V\"  \" H\"n\"\nG10 R\"n\"\nA41 W\"word\" V\"\" B\"\" H\"n\"\nG10 R\"n\"\nA41 W\"word\" V\"\" B\",\" H\"n\"\nG10 R\"n\"\nA41 W\"word\" H\"n\"\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      0,
+      0,
+      1,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R15 P0 V0\nOK\nOK\nG20 R15 P0 V0\nOK\nOK\nG20 R15 P0 V1\nOK\nOK\nG20 R15 P0 V0\nOK"
+  },
+  {
+    "name": "split_overlap",
+    "description": "Separators are found from the left and don't overlap.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"part\" T\"Text\" S4\nA41 W\"part\" V\"aXXXbXX\" B\"XX\"\nG10 R\"part\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"a\",\"Xb\",\"\",\"\"\nOK"
+  },
+  {
+    "name": "split_joined",
+    "description": "Several values are joined first, as A40 joins them without B.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"part\" T\"Text\" S3\nA41 W\"part\" V\"a b\",\"c d\"\nG10 R\"part\"\nA41 W\"part\" V1,2,3 B\",\"\nG10 R\"part\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"a\",\"bc\",\"d\"\nOK\nOK\nG20 R14 P0 V\"1\",\"2\",\"3\"\nOK"
+  },
+  {
+    "name": "split_replace",
+    "description": "Splitting at one text and joining with another replaces it.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "references"
+    ],
+    "program": "G30 L\"part\" T\"Text\" S8\nG30 L\"out\" T\"Text\" S1\nG30 L\"n\" S1\nA41 W\"part\" V\"a-b--c\" B\"-\" H\"n\"\nA40 W\"out\" V$part[0>$n[0]] B\"_\"\nG10 R\"out\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R15 P0 V\"a_b__c\"\nOK"
+  },
+  {
+    "name": "fit_cut",
+    "description": "S is how many characters A42 keeps and X the one to start from. Without T nothing is padded.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" S4\nG10 R\"t\"\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" X1 S3\nG10 R\"t\"\nA42 W\"t\" V\"temperature\",\"né☃💡z\",\"ab\" X3\nG10 R\"t\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"temp\",\"né☃💡\",\"ab\"\nOK\nOK\nG20 R14 P0 V\"emp\",\"é☃💡\",\"b\"\nOK\nOK\nG20 R14 P0 V\"perature\",\"💡z\",\"\"\nOK"
+  },
+  {
+    "name": "fit_side",
+    "description": "T pads to S characters and says which side the text sits on. In the center, an odd one goes after.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"left\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"right\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T\"center\" B\".\"\nG10 R\"t\"\nA42 W\"t\" V\"abc\",\"é\",\"too long\" S6 T1\nG10 R\"t\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"abc...\",\"é.....\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\"...abc\",\".....é\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\".abc..\",\"..é...\",\"too lo\"\nOK\nOK\nG20 R14 P0 V\"   abc\",\"     é\",\"too lo\"\nOK"
+  },
+  {
+    "name": "fit_numbers",
+    "description": "A number is fine where text is wanted, with D decimals. B0 pads with zeros.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" S3\nA42 W\"t\" V7,12,123 S2 T\"right\" B0\nG10 R\"t\"\nA42 W\"t\" V7,-2.5,0.25 S6 T\"right\" D2\nG10 R\"t\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"07\",\"12\",\"12\"\nOK\nOK\nG20 R14 P0 V\"  7.00\",\" -2.50\",\"  0.25\"\nOK"
+  },
+  {
+    "name": "fit_clock",
+    "description": "Two numbers become a clock: pad each, then join them.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "references"
+    ],
+    "program": "G30 L\"time\" V7,5\nG30 L\"d\" T\"Text\" S2\nG30 L\"clock\" T\"Text\" S1\nA42 W\"d\" V$time S2 T\"right\" B\"0\"\nA40 W\"clock\" V$d B\":\"\nG10 R\"clock\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R16 P0 V\"07:05\"\nOK"
+  },
+  {
+    "name": "fit_filler",
+    "description": "A longer B repeats, starting over on each side, and is cut to what is missing. B\"\" pads nothing.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" S2\nA42 W\"t\" V\"ab\",\"\" S7 T\"center\" B\"-é☃\"\nG10 R\"t\"\nA42 W\"t\" V\"ab\",\"\" S7 T\"left\" B\"\"\nG10 R\"t\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"-éab-é☃\",\"-é☃-é☃-\"\nOK\nOK\nG20 R14 P0 V\"ab\",\"\"\nOK"
+  },
+  {
+    "name": "fit_below_zero",
+    "description": "S, X and P below 0 count as 0.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" V\"-\",\"-\"\nA42 W\"t\" P-1 V\"abc\" X-2 S2\nG10 R\"t\"\nA42 W\"t\" V\"abc\" S-1\nG10 R\"t\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"ab\",\"-\"\nOK\nOK\nG20 R14 P0 V\"\",\"-\"\nOK"
+  },
+  {
+    "name": "fit_bad_side",
+    "description": "A side that doesn't exist fails, whether by name or by index.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" V\"-\"\nA42 W\"t\" V\"abc\" S5 T\"up\"\nA42 W\"t\" V\"abc\" S5 T9\nG10 R\"t\"",
+    "status": "OK,OZ,OZ,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; unknown side\nOK F9; unknown side\nG20 R14 P0 V\"-\"\nOK"
+  },
+  {
+    "name": "is_text",
+    "description": "A45 answers 1 for a text that is one of those in B, and 0 for any other. Upper and lower case are different.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"n\" S5\nA45 W\"n\" V\"fan\",\"Fan\",\"\",\"fan \",5 B\"lamp\",\"fan\",\"\",\"5\"\nG10 R\"n\"\nA45 W\"n\" V\"fan\"\nG10 R\"n\" S1",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V1,0,1,0,1\nOK\nOK\nG20 R14 P0 V0\nOK"
+  },
+  {
+    "name": "is_condition",
+    "description": "Its answer is a condition: T9 A runs the block only when the text is the same.",
+    "needs": [
+      "gggpx",
+      "gggtx",
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "conditionals"
+    ],
+    "program": "G30 L\"is\" S1\nA45 W\"is\" V\"on\" B\"on\",\"yes\"\nT9 A$is\nP10 V1\nT0\nA45 W\"is\" V\"off\" B\"on\",\"yes\"\nT9 A$is\nP10 V2\nT0",
+    "status": "OK",
+    "values": [
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV1\nOK\nOK"
+  },
+  {
+    "name": "which_text",
+    "description": "A46 gives the place in B of the first text that is the same, and -1 when there is none.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"lamp\",\"fan\",\"heater\",\"fan\"\nG30 L\"at\" S3\nA46 W\"at\" V\"fan\",\"lamp\",\"door\" B$names\nG10 R\"at\"",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      -1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R15 P0 V1,0,-1\nOK"
+  },
+  {
+    "name": "which_none",
+    "description": "N is the answer when there is none. A Uint8 buffer can't hold -1, so 255 is a good one there.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"at\" S2 T\"Uint8\"\nA46 W\"at\" V\"door\",\"fan\" B\"lamp\",\"fan\"\nG10 R\"at\" E\"V\"\nA46 W\"at\" V\"door\",\"fan\" B\"lamp\",\"fan\" N255\nG10 R\"at\" E\"V\"",
+    "status": "OK",
+    "values": [
+      0,
+      1,
+      255,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V0,1\nOK\nOK\nG20 R14 P0 V255,1\nOK"
+  },
+  {
+    "name": "which_writes_nothing",
+    "description": "A reference to place -1 is no cell, so a name that isn't known writes nothing.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"lamp\",\"fan\"\nG30 L\"level\" S2\nG30 L\"at\" S1\nA46 W\"at\" V\"fan\" B$names\nG20 R\"level\" P$at[0] V5\nA46 W\"at\" V\"door\" B$names\nG20 R\"level\" P$at[0] V9\nG10 R\"level\"",
+    "status": "OK",
+    "values": [
+      0,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK\nG20 R15 P0 V0,5\nOK"
+  },
+  {
+    "name": "number_read",
+    "description": "A47 reads a whole text as a number, with any spaces, tabs or line breaks around it.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"n\" S8\nA47 W\"n\" V\"40\",\"-2.5\",\"+3\",\" 7\\t\",\".5\",\"5.\",\"1e2\",\"250E-1\"\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      40,
+      -2.5,
+      3,
+      7,
+      0.5,
+      5,
+      100,
+      25
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V40,-2.5,3,7,0.5,5,100,25\nOK"
+  },
+  {
+    "name": "number_not",
+    "description": "N is the answer for a text that isn't a number. Names the language gives numbers, and hex, are texts like any other here.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"n\" S10\nA47 W\"n\" V\"x\",\"\",\"-\",\"1 2\",\"1,2\",\"1e\",\"0x10\",\"K\",\"π\",\"5°\" N-1\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V-1,-1,-1,-1,-1,-1,-1,-1,-1,-1\nOK"
+  },
+  {
+    "name": "number_not_default",
+    "description": "Without N, the answer is ∅.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"n\" S2\nA47 W\"n\" V\"x\",\"5\"\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      5
+    ],
+    "exact": true,
+    "requiresFloat": true,
+    "expected": "OK\nOK\nG20 R14 P0 V∅,5\nOK"
+  },
+  {
+    "name": "number_infinity",
+    "description": "∞ reads back as A40 writes it, and a number needs no reading.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"n\" S4\nG30 L\"t\" T\"Text\" S1\nA40 W\"t\" V-∞\nA47 W\"n\" V$t[0],\"∞\",12.5,∞ N0\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      12.5
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nG20 R14 P0 V-∞,∞,12.5,∞\nOK"
+  },
+  {
+    "name": "length_characters",
+    "description": "A48 counts characters, not bytes. A number counts as the text it would be.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "unicode"
+    ],
+    "program": "G30 L\"n\" S5\nA48 W\"n\" V\"\",\"né\",\"☃💡\",\"two words\",120\nG10 R\"n\"",
+    "status": "OK",
+    "values": [
+      0,
+      2,
+      2,
+      9,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V0,2,2,9,3\nOK"
+  },
+  {
+    "name": "answers_from",
+    "description": "P is the first place in W, as for G20: answers go on from there to the end of every axis, and those past it are passed over.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "offset"
+    ],
+    "program": "G30 L\"n\" S3 V9,9,9\nA48 W\"n\" P1 V\"a\",\"bc\",\"def\"\nG10 R\"n\"\nA48 W\"n\" P3 V\"abcd\"\nG10 R\"n\"\nG30 L\"t\" T\"Text\" S3,2 G1 V\".\"\nA42 W\"t\" P1,0 V\"a\",\"b\",\"c\",\"d\",\"e\"\nG10 R\"t\"\nA41 W\"t\" P1,1 V\"x y z\"\nG10 R\"t\"",
+    "status": "OK",
+    "values": [
+      9,
+      1,
+      2,
+      9,
+      1,
+      2
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V9,1,2\nOK\nOK\nG20 R14 P0 V9,1,2\nOK\nOK\nOK\nG20 R15 P0 V\".\",\"a\",\"b\",\".\",\"c\",\"d\"\nOK\nOK\nG20 R15 P0 V\".\",\"a\",\"b\",\".\",\"x\",\"y z\"\nOK"
+  },
+  {
+    "name": "answers_all_or_nothing",
+    "description": "A text over the longest length fails, and then nothing is written. One past the end of W is passed over, so its length doesn't matter.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text(3)\" V\"abc\",\"def\"\nA42 W\"t\" V\"x\",\"long\"\nA40 W\"t\" V\"é\",\"é\"\nA41 W\"t\" V\"x y z z\"\nG10 R\"t\"\nA42 W\"t\" V\"x\",\"y\",\"long\"\nG10 R\"t\"",
+    "status": "OK,OZ,OZ,OZ,OK,OK,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text too long\nOK F9; text too long\nOK F9; text too long\nG20 R14 P0 V\"abc\",\"def\"\nOK\nOK\nG20 R14 P0 V\"x\",\"y\"\nOK"
+  },
+  {
+    "name": "answers_wrong_buffer",
+    "description": "A40 to A42 need a buffer of text and A45 to A48 one of numbers. With none, or one that doesn't exist, they fail with F5.",
+    "needs": [
+      "ggggx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands"
+    ],
+    "program": "G30 L\"t\" T\"Text\" S1\nA40 W\"r\" V\"a\"\nA48 W\"t\" V\"a\"\nA41 W\"t\" V\"a\" H\"t\"\nA41 W\"t\" V\"a\" H\"none\"\nA46 W\"none\" V\"a\"\nA47 V\"1\"\nG10 R\"r\"\nG10 R\"t\"",
+    "status": "OK,OZ,OZ,OZ,OZ,OZ,OZ,OK,OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text and numbers don't convert\nOK F9; text and numbers don't convert\nOK F9; a buffer holds text\nOK F5\nOK F5\nOK F5\nG20 R0 P0 V10,20,30\nOK\nG20 R14 P0 V\"\"\nOK"
+  },
+  {
+    "name": "text_command_line",
+    "description": "A typed line runs the procedure named by its first word, with the rest of its words to read.",
+    "needs": [
+      "ggggx",
+      "gggtx",
+      "gggax"
+    ],
+    "tags": [
+      "text",
+      "text commands",
+      "procedures"
+    ],
+    "program": "G30 L\"line\" T\"Text\" V\"set lamp 5\"\nG30 L\"word\" T\"Text\" S3\nG30 L\"names\" T\"Text\" V\"fan\",\"lamp\"\nG30 L\"level\" S2\nG30 L\"at\" S1\nG30 L\"n\" S1\nT10 L\"set\"\nG20 R\"level\" P$at[0] V$n[0]\nT0\nA41 W\"word\" V$line[0]\nA46 W\"at\" V$word[1] B$names\nA47 W\"n\" V$word[2] N100\nT11 R$word[0]\nG10 R\"level\"",
+    "status": "OK",
+    "values": [
+      0,
+      5
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK\nOK\nOK\nOK\nG20 R17 P0 V0,5\nOK"
   },
   {
     "name": "hex_1f",
@@ -6005,6 +6821,58 @@
     "expected": "OK\nV10,30,20,10\nOK"
   },
   {
+    "name": "print_text_and_numbers",
+    "description": "P13 prints text and numbers in the order given, as a comment.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "comment"
+    ],
+    "program": "P13 A\"Lamp: \",1,\" of \",0.5",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": ";Lamp: 1 of 0.5\nOK"
+  },
+  {
+    "name": "print_text_number_list",
+    "description": "Two numbers in a row have a comma between them; text joins what is next to it.",
+    "needs": [
+      "gggpx"
+    ],
+    "tags": [
+      "comment",
+      "ranges"
+    ],
+    "program": "P13 A\"at \",1:3,\"!\"\nP13 V1,2 V3\nP13 A\"a\",\"b\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": ";at 1,2,3!\nOK\n;1,2,3\nOK\n;ab\nOK"
+  },
+  {
+    "name": "print_text_from_buffers",
+    "description": "P13 puts a label from a text buffer beside a value from another.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "comment",
+      "text",
+      "references"
+    ],
+    "program": "G30 L\"label\" T\"Text\" V\"Lamp\",\"Fan\"\nG30 L\"on\" V1,0\nP13 A$label[0],\": \",$on[0]\nP13 A$label[1],\": \",$on[1]",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\n;Lamp: 1\nOK\n;Fan: 0\nOK"
+  },
+  {
     "name": "d1_self_description",
     "description": "D1 describes the complete language by returning basics, command, enum, and control sections as GGG records.",
     "needs": [
@@ -9144,6 +10012,777 @@
     "exact": false,
     "requiresFloat": false,
     "expected": "OK\nOK F13\nOK"
+  },
+  {
+    "name": "stream_text",
+    "description": "A stream of Text storage holds a text in each place, and S10 reads them back quoted.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text"
+    ],
+    "program": "S30 L\"log\" T\"Text\" S4\nS20 R\"log\" V\"door open\",\"\",\"5\"\nS10 R\"log\"\nS1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nS20 R0 V\"door open\",\"\",\"5\"\nOK\nS-1; List streams\n; 0|\"log\": 3/4\nOK"
+  },
+  {
+    "name": "stream_text_drain",
+    "description": "S15 removes whole texts from the head, and pushes wrap round behind them.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text"
+    ],
+    "program": "S30 L\"log\" T\"Text\" S3\nS20 R\"log\" V\"a\",\"b\",\"c\"\nS15 R\"log\" S2\nS20 R\"log\" V\"d\",\"e\"\nS10 R\"log\"\nS10 R\"log\" P1 S1 E\"0G\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nS20 R0 V\"c\",\"d\",\"e\"\nOK\nS20 R0 V\"d\"\nOK"
+  },
+  {
+    "name": "stream_text_not_numbers",
+    "description": "A number can't go in a stream of text, and the push is all or nothing.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text",
+      "failure"
+    ],
+    "program": "S30 L\"log\" T\"Text\" S8\nS20 R\"log\" V\"a\",5\nS20 R\"log\" V5\nS10 R\"log\"",
+    "status": "OK,OZ,OZ,OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; not text\nOK F9; not text\nOK"
+  },
+  {
+    "name": "stream_text_longest",
+    "description": "Text(3) takes at most 3 bytes to a text: a push with a longer one fails whole.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text",
+      "failure"
+    ],
+    "program": "S30 L\"log\" T\"Text(3)\" S8\nS20 R\"log\" V\"abc\",\"abcd\"\nS20 R\"log\" V\"abc\"\nS10 R\"log\"",
+    "status": "OK,OZ,OK,OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text too long\nOK\nS20 R0 V\"abc\"\nOK"
+  },
+  {
+    "name": "stream_text_overflow",
+    "description": "Texts that don't all fit fail with StreamOverflow (F13), as numbers do.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text",
+      "failure"
+    ],
+    "program": "S30 L\"log\" T\"Text\" S2\nS20 R\"log\" V\"a\"\nS20 R\"log\" V\"b\",\"c\"\nS20 R\"log\" V\"b\" G1\nS20 R\"log\" V\"c\"\nS10 R\"log\"",
+    "status": "OK,OK,OZ,OK,OZ,OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK F13\nOK\nOK F13\nS20 R0 V\"a\",\"b\"\nOK"
+  },
+  {
+    "name": "stream_text_peek",
+    "description": "S25 copies texts into a text buffer and reports as for numbers. A later cell keeps its text.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek",
+      "text"
+    ],
+    "program": "G30 L\"w\" T\"Text\" V\"x\",\"y\",\"z\"\nG30 L\"ok\" S3\nS30 L\"log\" T\"Text\" S8\nS20 R\"log\" V\"a\",\"b\",\"c\" G1\nS25 R\"log\" W\"w\" H\"ok\" P1\nG10 R\"w\"\nG10 R\"ok\"",
+    "status": "OK",
+    "values": [
+      0,
+      2,
+      1
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nG20 R14 P0 V\"b\",\"c\",\"z\"\nOK\nG20 R15 P0 V0,2,1\nOK"
+  },
+  {
+    "name": "stream_text_peek_mismatch",
+    "description": "S25 moves text to text and numbers to numbers. A window whose texts must be shorter refuses, and keeps what it had.",
+    "needs": [
+      "ggggx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "peek",
+      "text",
+      "failure"
+    ],
+    "program": "G30 L\"n\" S2\nG30 L\"t\" T\"Text(1)\" V\"x\",\"y\"\nS30 L\"log\" T\"Text\" S4\nS30 L\"num\" S4\nS20 R\"log\" V\"a\",\"bc\"\nS20 R\"num\" V1,2\nS25 R\"log\" W\"n\"\nS25 R\"num\" W\"t\"\nS25 R\"log\" W\"t\"\nG10 R\"t\"",
+    "status": "OK,OK,OK,OK,OK,OK,OZ,OZ,OZ,OK",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nOK\nOK\nOK F9; text and numbers don't convert\nOK F9; text and numbers don't convert\nOK F9; text too long\nG20 R15 P0 V\"x\",\"y\"\nOK"
+  },
+  {
+    "name": "stream_text_reopen",
+    "description": "S30 without T keeps the storage, longest length included; with T it can change between text and numbers, since opening empties the stream.",
+    "needs": [
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "text"
+    ],
+    "program": "S30 L\"s\" T\"Text(3)\" S4\nS20 R\"s\" V\"abc\"\nS30 L\"s\" S6\nS20 R\"s\" V\"abcd\"\nS30 L\"s\" T\"Array\"\nS20 R\"s\" V\"hi\",3\nS10 R\"s\"",
+    "status": "OK,OK,OK,OZ,OK,OK,OK",
+    "values": [
+      104,
+      105,
+      3
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK F9; text too long\nOK\nOK\nS20 R0 V104,105,3\nOK"
+  },
+  {
+    "name": "stream_text_lines",
+    "description": "A host source gives a stream of text a line at a time. A line cut off at the end of a push waits, and CRLF ends a line too.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host",
+      "text"
+    ],
+    "program": "S30 L\"log\" M\"input\" T\"Text\" E\"0G\"\nT10 L\"show\"\n  S10 R\"log\"\nT0\nT12 R\"show\" S0 G2",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V\"door open\",\"\",\"1,2\"\nOK\nS20 R0 V\"door open\",\"\",\"1,2\",\"lamp on\"\nOK"
+  },
+  {
+    "name": "stream_text_line_too_long",
+    "description": "A line longer than the stream's longest length is skipped, even when it arrives in pieces.",
+    "needs": [
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host",
+      "text"
+    ],
+    "program": "S30 L\"log\" M\"input\" T\"Text(3)\"\nT10 L\"show\"\n  S10 R\"log\"\nT0\nT12 R\"show\" S0 G2",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nS20 R0 V\"abc\"\nOK\nS20 R0 V\"abc\",\"abc\"\nOK"
+  },
+  {
+    "name": "stream_text_commands",
+    "description": "Lines from a host, each naming a procedure to run: the loop ends when the peeked text is empty.",
+    "needs": [
+      "gggpx",
+      "ggggx",
+      "gggtx",
+      "gggsx"
+    ],
+    "tags": [
+      "stream",
+      "host",
+      "text",
+      "procedures"
+    ],
+    "program": "G30 L\"line\" T\"Text\" S1\nS30 L\"in\" M\"input\" T\"Text\"\nT10 L\"on\"\n  P10 V1\nT0\nT10 L\"off\"\n  P10 V0\nT0\nT10 L\"each\"\n  T20 L\"top\"\n  G20 R\"line\" V\"\"\n  S25 R\"in\" W\"line\"\n  T21 R\"done\" N$line[0]\n  T11 R$line[0]\n  S15 R\"in\" S1\n  T21 R\"top\"\n  T20 L\"done\"\nT0\nT12 R\"each\" S0 G1",
+    "status": "OK",
+    "values": [
+      1,
+      0,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nOK\nV1\nOK\nOK\nOK\nOK\nV0\nOK\nOK\nOK\nOK\nV1\nOK\nOK\nOK\nOK"
+  },
+  {
+    "name": "text_create",
+    "description": "T\"Text\" makes a buffer of text. With no S it has one cell per text in V, and G10 answers with a G20 that writes the same texts back.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"Lamp\",\"Fan\",\"Kitchen light\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V\"Lamp\",\"Fan\",\"Kitchen light\"\nOK"
+  },
+  {
+    "name": "text_empty_cells",
+    "description": "A new cell holds the empty text.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S2,2 V\"Lamp\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V\"Lamp\",\"\",\"\",\"\"\nOK"
+  },
+  {
+    "name": "text_print",
+    "description": "A reference to a text cell gives the command its text, just like a quoted string. P10 prints a string as its code points.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references",
+      "print"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"Hi\",\"é☃\"\nP10 V$names[0]\nP10 V$names[1]",
+    "status": "OK",
+    "values": [
+      72,
+      105,
+      233,
+      9731
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV72,105\nOK\nV233,9731\nOK"
+  },
+  {
+    "name": "text_print_all",
+    "description": "A bare reference reads every cell in order, and text and numbers mix in one list.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references",
+      "print"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"bc\"\nP10 V1,$names,2",
+    "status": "OK",
+    "values": [
+      1,
+      97,
+      98,
+      99,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV1,97,98,99,2\nOK"
+  },
+  {
+    "name": "text_print_range",
+    "description": "A subscript picks text cells as it picks number cells: ranges, lists and other references.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG30 L\"order\" V2,0\nP10 V$names[1:]\nP10 V$names[$order]",
+    "status": "OK",
+    "values": [
+      98,
+      99,
+      99,
+      97
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nV98,99\nOK\nV99,97\nOK"
+  },
+  {
+    "name": "text_offsets",
+    "description": "$names@[...] gives the offsets of text cells, which are numbers.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nP10 V$names@[1:2]",
+    "status": "OK",
+    "values": [
+      1,
+      2
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV1,2\nOK"
+  },
+  {
+    "name": "text_not_a_number",
+    "description": "Where only a number will do -- a range, an axis, a subscript -- a text cell yields nothing.",
+    "needs": [
+      "gggpx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"5\"\nP10 V7,0:$names[0],8\nP10 V$r[$names[0]],9",
+    "status": "OK",
+    "values": [
+      7,
+      8,
+      9
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV7,8\nOK\nV9\nOK"
+  },
+  {
+    "name": "text_grows",
+    "description": "A cell takes text of any length, and its neighbours stay as they are.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG20 R\"names\" P1 V\"a much longer text than the one that was here before\"\nG10 R\"names\"\nG20 R\"names\" P1 V\"b\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"a\",\"a much longer text than the one that was here before\",\"c\"\nOK\nOK\nG20 R14 P0 V\"a\",\"b\",\"c\"\nOK"
+  },
+  {
+    "name": "text_write_box",
+    "description": "G20 writes texts from P to the end of every axis, as it does numbers.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "offset"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S2,2 V\"a\",\"b\",\"c\",\"d\"\nG20 R\"names\" P1,0 V\"x\",\"y\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"a\",\"x\",\"c\",\"y\"\nOK"
+  },
+  {
+    "name": "text_copy",
+    "description": "A reference copies text from one buffer to another.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"Lamp\",\"Fan\"\nG30 L\"copy\" T\"Text\" V$names[1],$names[0]\nG10 R\"copy\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R15 P0 V\"Fan\",\"Lamp\"\nOK"
+  },
+  {
+    "name": "text_repeat",
+    "description": "G1 repeats texts to fill the buffer.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S5 G1 V\"on\",\"off\"\nG10 R\"names\"\nG20 R\"names\" P1 G1 V\"?\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V\"on\",\"off\",\"on\",\"off\",\"on\"\nOK\nOK\nG20 R14 P0 V\"on\",\"?\",\"?\",\"?\",\"?\"\nOK"
+  },
+  {
+    "name": "text_escapes",
+    "description": "Quotes, backslashes, line breaks and characters outside ASCII come back as they went in, on one line.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "unicode"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"say \\\"hi\\\"\",\"a\\\\b\",\"two\\nlines\",\"a;b\",\"\\u00e9 💡\"\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V\"say \\\"hi\\\"\",\"a\\\\b\",\"two\\nlines\",\"a;b\",\"é 💡\"\nOK"
+  },
+  {
+    "name": "text_reshape",
+    "description": "A reshape keeps the text in every cell inside both shapes. Cells it adds are empty.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S2,2 V\"a\",\"b\",\"c\",\"d\"\nG30 R\"names\" S3,1\nG10 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R14 P0 V\"a\",\"b\",\"\"\nOK"
+  },
+  {
+    "name": "text_encoding_ignored",
+    "description": "Text always reads back quoted, whatever encoding E asks for.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"Lamp\"\nG10 R\"names\" E\"0H\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R14 P0 V\"Lamp\"\nOK"
+  },
+  {
+    "name": "text_list",
+    "description": "G1 lists a text buffer with its storage, longest length included.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S4\nG30 L\"codes\" T\"Text(3)\" S2,2\nG1",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"names\" S4 T\"Text\"\nG30 R15 L\"codes\" S2,2 T\"Text(3)\"\nOK"
+  },
+  {
+    "name": "text_longest",
+    "description": "T\"Text(4)\" holds at most 4 bytes of UTF-8 in a cell. A longer text fails with F9 and the cell keeps what it had: nothing is ever cut short.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"codes\" T\"Text(4)\" V\"LAMP\",\"☃\"\nG20 R\"codes\" P0 V\"LAMPS\"\nG20 R\"codes\" P1 V\"☃☃\"\nG10 R\"codes\"",
+    "status": "OK,OZ,OZ,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text too long\nOK F9; text too long\nG20 R14 P0 V\"LAMP\",\"☃\"\nOK"
+  },
+  {
+    "name": "text_longest_change",
+    "description": "The longest length can be raised or removed. Lowering it fails while a text is too long for it, and changes nothing.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"codes\" T\"Text(4)\" V\"LAMP\"\nG30 R\"codes\" T\"Text(2)\"\nG30 R\"codes\" T\"Text(8)\"\nG30 R\"codes\" S2\nG1\nG30 R\"codes\" T\"Text\"\nG1",
+    "status": "OK,OZ,OK,OK,OK,OK,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text too long\nOK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"codes\" S2 T\"Text(8)\"\nOK\nOK\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"codes\" S2 T\"Text\"\nOK"
+  },
+  {
+    "name": "text_longest_bad",
+    "description": "A longest length is a whole number of at least 1. Anything else is an unknown storage.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"a\" T\"Text(0)\"\nG30 L\"a\" T\"Text(-1)\"\nG30 L\"a\" T\"Text(1.5)\"\nG30 L\"a\" T\"Text()\"\nG30 L\"a\" T\"text\"",
+    "status": "OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK F9; unknown storage\nOK F9; unknown storage\nOK F9; unknown storage\nOK F9; unknown storage\nOK F9; unknown storage"
+  },
+  {
+    "name": "text_longest_no_cells",
+    "description": "A buffer made with neither S nor V has no cells yet. Its longest length can change all the same.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"codes\" T\"Text(2)\"\nG30 R\"codes\" T\"Text(8)\"\nG30 R\"codes\" S2 V\"LAMP\"\nG10 R\"codes\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nOK\nG20 R14 P0 V\"LAMP\",\"\"\nOK"
+  },
+  {
+    "name": "text_refuses_numbers",
+    "description": "A number can't go in a text buffer. G20 takes values one at a time, so those before the number are written.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG20 R\"names\" V\"x\",5,\"z\"\nG10 R\"names\"",
+    "status": "OK,OZ,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; not text\nG20 R14 P0 V\"x\",\"b\",\"c\"\nOK"
+  },
+  {
+    "name": "text_init_checks_first",
+    "description": "G30 checks every value before it changes anything, so a failure leaves the buffer as it was.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\"\nG30 R\"names\" S3 V\"x\",5\nG30 R\"names\" S3 T\"Text(2)\" V\"x\",\"long\"\nG30 L\"new\" T\"Text\" V5\nG1\nG10 R\"names\"",
+    "status": "OK,OZ,OZ,OZ,OK,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; not text\nOK F9; text too long\nOK F9; not text\nG-1; List buffers\nG30 R0 L\"r\" S3 T\"Array\"\nG30 R1 L\"m\" S2,3 T\"Array\"\nG30 R2 L\"bs\" S3,3 T\"Array\"\nG30 R3 L\"bd\" S3,3 T\"Array\"\nG30 R4 L\"i\" S3 T\"Array\"\nG30 R5 L\"k\" S3,3 T\"Array\"\nG30 R6 L\"kx\" S3 T\"Array\"\nG30 R7 L\"ky\" S1,3 T\"Array\"\nG30 R8 L\"k1\" S1 T\"Array\"\nG30 R9 L\"bt\" S3,3 T\"Array\"\nG30 R10 L\"cs\" S2,3 T\"Array\"\nG30 R11 L\"cd\" S2,3 T\"Array\"\nG30 R12 L\"t3\" S2,3,3 T\"Array\"\nG30 R13 L\"q\" S4,3 T\"Array\"\nG30 R14 L\"names\" S2 T\"Text\"\nOK\nG20 R14 P0 V\"a\",\"b\"\nOK"
+  },
+  {
+    "name": "text_number_buffer",
+    "description": "A buffer of numbers passes over text, and the values after it move up.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix"
+    ],
+    "program": "G20 R\"r\" V\"Lamp\",5\nG10 R\"r\"",
+    "status": "OK",
+    "values": [
+      5,
+      20,
+      30
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nG20 R0 P0 V5,20,30\nOK"
+  },
+  {
+    "name": "text_no_convert",
+    "description": "Text and numbers don't turn into each other: changing a buffer from one to the other fails.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "init"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"5\"\nG30 R\"names\" T\"Array\"\nG30 R\"r\" T\"Text\"\nG10 R\"names\"\nG10 R\"r\"",
+    "status": "OK,OZ,OZ,OK,OK",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; text and numbers don't convert\nOK F9; text and numbers don't convert\nG20 R14 P0 V\"5\"\nOK\nG20 R0 P0 V10,20,30\nOK"
+  },
+  {
+    "name": "text_only_set",
+    "description": "Text can be set and nothing else: any other operator fails.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "operators"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\"\nG20 R\"names\" Q\"add\" V\"b\"\nG20 R\"names\" Q\"set\" V\"c\"\nG10 R\"names\"",
+    "status": "OK,OZ,OK,OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nOK F7\nOK\nG20 R14 P0 V\"c\"\nOK"
+  },
+  {
+    "name": "text_no_blit",
+    "description": "G40, G41 and G42 work on numbers, so a text buffer in any of their places fails.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "blit"
+    ],
+    "program": "G30 L\"names\" T\"Text\" S3\nG40 R\"names\" W\"r\"\nG40 R\"r\" W\"names\"\nG41 R\"r\" W\"m\" M\"names\"\nG42 R\"r\" W\"m\" M\"names\"",
+    "status": "OK,OZ,OZ,OZ,OZ",
+    "values": [],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F8\nOK F8\nOK F8\nOK F8"
+  },
+  {
+    "name": "text_watch",
+    "description": "G25 watches a text buffer like any other: the header and every text first, then only the cells that changed.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "matrix",
+      "watch"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\",\"b\",\"c\"\nG25 R\"names\"\nG20 R\"names\" P1 V\"B\"\nG20 R\"names\" P2 V\"c\"\nG25 R\"names\"\nG25 R\"names\"",
+    "status": "OK",
+    "values": [],
+    "exact": true,
+    "requiresFloat": false,
+    "expected": "OK\nG30 R14 L\"names\" S3 T\"Text\"\nG20 R14 P0 V\"a\",\"b\",\"c\"\nOK\nOK\nOK\nG20 R14 P1 V\"B\"\nOK\nOK"
+  },
+  {
+    "name": "text_selects",
+    "description": "Text from a buffer works wherever a command takes a string: here it names the buffer to make and the one to read.",
+    "needs": [
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"left\",\"right\"\nG30 L$names[1] V7,8\nG10 R$names[1]",
+    "status": "OK",
+    "values": [
+      7,
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK\nG20 R15 P0 V7,8\nOK"
+  },
+  {
+    "name": "text_calls",
+    "description": "A text buffer can hold the names of procedures to run.",
+    "needs": [
+      "gggpx",
+      "gggtx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "references",
+      "procedures"
+    ],
+    "program": "T10 L\"red\"\nP10 V1\nT0\nT10 L\"blue\"\nP10 V2\nT0\nG30 L\"steps\" T\"Text\" V\"blue\",\"red\"\nT11 R$steps[0]\nT11 R$steps[1]",
+    "status": "OK",
+    "values": [
+      2,
+      1
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nV2\nOK\nV1\nOK"
+  },
+  {
+    "name": "text_not_a_loop_register",
+    "description": "T9 writes each value into its R buffer, and a number can't go in one of text. The loop fails before its body runs, and the program goes on.",
+    "needs": [
+      "gggpx",
+      "gggtx",
+      "ggggx"
+    ],
+    "tags": [
+      "text",
+      "iteration"
+    ],
+    "program": "G30 L\"names\" T\"Text\" V\"a\"\nT9 V1,2 R\"names\"\nP10 V7\nT0\nP10 V8",
+    "status": "OK,OZ,OK",
+    "values": [
+      8
+    ],
+    "exact": false,
+    "requiresFloat": false,
+    "expected": "OK\nOK F9; not text\nV8\nOK"
   },
   {
     "name": "unicode_snowman",

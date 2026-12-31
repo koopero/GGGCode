@@ -97,6 +97,7 @@ namespace ggg {
     using Acc = typename ConvolveAccumulator<typename T::Number>::Acc;
     using Accumulator = ConvolveAccumulator<typename T::Number>;
     if ( dest == source || dest == kernel ) return false;
+    if ( dest->holdsText() || source->holdsText() || kernel->holdsText() ) return false;
     if ( o.op == OperatorId::Unknown ) return false;
     if ( !convolveModeKnown( o.mode ) ) return false;
     // D counts the leading channel axes: a negative count or one past the end of

@@ -16,11 +16,13 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `E` | `enum` | `ggggx.encoding` |  | Encoding for the arguments after it (index or name); default decimal. E-1,... prints E itself. |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +222 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_string_zero](cases.md#cond_string_zero), [cond_any_string](cases.md#cond_any_string), [cond_none_string](cases.md#cond_none_string), [cond_all_true](cases.md#cond_all_true), +234 more
 
 ### P13
 
-Print data as comment string.
+Print text and numbers as a comment.
+
+Examples: [jump_condition_string](cases.md#jump_condition_string), [join_as_printed](cases.md#join_as_printed), [print_text_and_numbers](cases.md#print_text_and_numbers), [print_text_number_list](cases.md#print_text_number_list), [print_text_from_buffers](cases.md#print_text_from_buffers)
 
 ## gggtx — flow control
 
@@ -51,7 +53,7 @@ Arguments:
 
 End of block
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +49 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [cond_all_string](cases.md#cond_all_string), [cond_string_zero](cases.md#cond_string_zero), [cond_any_string](cases.md#cond_any_string), [cond_none_string](cases.md#cond_none_string), [jump_condition_string](cases.md#jump_condition_string), +60 more
 
 ### T1
 
@@ -70,7 +72,7 @@ Arguments:
 | `R` | `reference` | `gggtx.procedure` |  | procedure to (re)define (index or name) |
 | `L` | `string` |  |  | name to give the procedure |
 
-Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), +29 more
+Examples: [flow_define_only](cases.md#flow_define_only), [flow_define_run](cases.md#flow_define_run), [flow_nested](cases.md#flow_nested), [jump_condition_string](cases.md#jump_condition_string), [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), +35 more
 
 ### T11
 
@@ -82,7 +84,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `gggtx.procedure` |  | procedure to run (index or name) |
 
-Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), [jump_forward](cases.md#jump_forward), +11 more
+Examples: [flow_define_run](cases.md#flow_define_run), [flow_unknown](cases.md#flow_unknown), [flow_nested](cases.md#flow_nested), [jump_condition_string](cases.md#jump_condition_string), [proc_by_index](cases.md#proc_by_index), [proc_rename](cases.md#proc_rename), [proc_rename_old_gone](cases.md#proc_rename_old_gone), [proc_alias_does_not_select](cases.md#proc_alias_does_not_select), +15 more
 
 ### T12
 
@@ -96,7 +98,7 @@ Arguments:
 | `S` | `number` |  |  | interval in milliseconds |
 | `G` | `number` |  |  | run count; omit for unbounded, 0 cancels |
 
-Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown), [stream_polled](cases.md#stream_polled), [stream_source_raw_bytes](cases.md#stream_source_raw_bytes), +6 more
+Examples: [async_count](cases.md#async_count), [async_interval](cases.md#async_interval), [async_unbounded](cases.md#async_unbounded), [async_no_catchup](cases.md#async_no_catchup), [async_cancel](cases.md#async_cancel), [async_unknown](cases.md#async_unknown), [stream_polled](cases.md#stream_polled), [stream_source_raw_bytes](cases.md#stream_source_raw_bytes), +9 more
 
 ### T13
 
@@ -126,7 +128,7 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `L` | `string` |  |  | label name |
 
-Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_into_nested_block](cases.md#jump_into_nested_block), +4 more
+Examples: [jump_condition_string](cases.md#jump_condition_string), [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), +6 more
 
 ### T21
 
@@ -137,11 +139,11 @@ Arguments:
 | code | kind | domain | format | meaning |
 | --- | --- | --- | --- | --- |
 | `R` | `data` |  |  | label to jump to |
-| `A` | `number` |  | `comma-list:number;one-or-more` | only if all values are truthy |
-| `Y` | `number` |  | `comma-list:number;one-or-more` | only if any value is truthy |
-| `N` | `number` |  | `comma-list:number;one-or-more` | only if no value is truthy |
+| `A` | `data` |  | `comma-list:data;one-or-more` | only if all values are truthy |
+| `Y` | `data` |  | `comma-list:data;one-or-more` | only if any value is truthy |
+| `N` | `data` |  | `comma-list:data;one-or-more` | only if no value is truthy |
 
-Examples: [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), [jump_label_not_found](cases.md#jump_label_not_found), +5 more
+Examples: [jump_condition_string](cases.md#jump_condition_string), [jump_forward](cases.md#jump_forward), [jump_back_loop](cases.md#jump_back_loop), [jump_condition_unmet](cases.md#jump_condition_unmet), [jump_in_conditional_block](cases.md#jump_in_conditional_block), [jump_past_other_label](cases.md#jump_past_other_label), [jump_in_iteration_pass](cases.md#jump_in_iteration_pass), [jump_skips_nested_label](cases.md#jump_skips_nested_label), +7 more
 
 ### T9
 
@@ -151,14 +153,14 @@ Arguments:
 
 | code | kind | domain | format | meaning |
 | --- | --- | --- | --- | --- |
-| `A` | `number` |  | `comma-list:number;one-or-more` | run if all values are truthy |
-| `Y` | `number` |  | `comma-list:number;one-or-more` | run if any value is truthy |
-| `N` | `number` |  | `comma-list:number;one-or-more` | run if no value is truthy |
+| `A` | `data` |  | `comma-list:data;one-or-more` | run if all values are truthy |
+| `Y` | `data` |  | `comma-list:data;one-or-more` | run if any value is truthy |
+| `N` | `data` |  | `comma-list:data;one-or-more` | run if no value is truthy |
 | `V` | `number` |  | `comma-list:number;one-or-more` | iterate the body once per value |
 | `R` | `reference` | `ggggx.register` |  | iteration matrix register (name or index) |
 | `P` | `number` |  |  | scalar offset in the iteration register |
 
-Examples: [cond_all_string](cases.md#cond_all_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), [cond_any_false](cases.md#cond_any_false), [cond_nested_skip](cases.md#cond_nested_skip), [cond_none_true](cases.md#cond_none_true), +19 more
+Examples: [cond_all_string](cases.md#cond_all_string), [cond_string_zero](cases.md#cond_string_zero), [cond_any_string](cases.md#cond_any_string), [cond_none_string](cases.md#cond_none_string), [cond_all_true](cases.md#cond_all_true), [cond_all_false](cases.md#cond_all_false), [cond_all_mixed](cases.md#cond_all_mixed), [cond_any_true](cases.md#cond_any_true), +24 more
 
 ## ggggx — graphics / matrix buffers
 
@@ -172,7 +174,7 @@ Responses:
 - `G30` — Replayable header, one per buffer.
 - `OK` — Buffers listed successfully.
 
-Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick)
+Examples: [matrix_list](cases.md#matrix_list), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [text_list](cases.md#text_list), [text_longest_change](cases.md#text_longest_change), [text_init_checks_first](cases.md#text_init_checks_first)
 
 ### G10
 
@@ -192,7 +194,7 @@ Responses:
 - `G20` — Replayable buffer write.
 - `OK` — Buffer read successfully.
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +125 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +179 more
 
 ### G13
 
@@ -218,11 +220,11 @@ Arguments:
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `ggggx.register` |  | buffer specifier |
 | `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | Buffer position (component-first). |
-| `V` | `number` |  | `comma-list:number;one-or-more` | Values to write. |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Values to write: numbers, or strings in a text buffer. |
 | `Q` | `enum` | `ggggx.operator` |  | Write operator. |
 | `G` | `boolean` |  |  | Repeat values to size. Give G before V: values that come before it are written once. |
 
-Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +66 more
+Examples: [blit_operator_add](cases.md#blit_operator_add), [blit_operator_add_by_index](cases.md#blit_operator_add_by_index), [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), +78 more
 
 ### G25
 
@@ -243,7 +245,7 @@ Responses:
 - `G20` — Replayable write, one per changed region.
 - `OK` — Changes reported.
 
-Examples: [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), [watch_reshape_drops_axis](cases.md#watch_reshape_drops_axis), +4 more
+Examples: [text_watch](cases.md#text_watch), [watch_first](cases.md#watch_first), [watch_idle](cases.md#watch_idle), [watch_changed](cases.md#watch_changed), [watch_same_value](cases.md#watch_same_value), [watch_regions](cases.md#watch_regions), [watch_merge](cases.md#watch_merge), [watch_reshape](cases.md#watch_reshape), +5 more
 
 ### G30
 
@@ -257,10 +259,10 @@ Arguments:
 | `T` | `enum` | `ggggx.storage` |  | storage type |
 | `S` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `L` | `string` |  |  | buffer name. |
-| `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape; with no S, a new buffer takes one cell per value. |
+| `V` | `number` |  | `comma-list:number;one-or-more` | Values to write from the first cell, as G20 after the reshape: numbers, or strings in a text buffer. With no S, a new buffer takes one cell per value. |
 | `G` | `boolean` |  |  | Repeat V to fill the buffer. |
 
-Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [hex_empty_after_value](cases.md#hex_empty_after_value), [matrix_list_new](cases.md#matrix_list_new), [matrix_init_name_does_not_stick](cases.md#matrix_init_name_does_not_stick), [matrix_init_reshape_by_index](cases.md#matrix_init_reshape_by_index), [matrix_init_reshape_by_coordinate](cases.md#matrix_init_reshape_by_coordinate), [matrix_init_r_selects](cases.md#matrix_init_r_selects), +46 more
+Examples: [blit_region_is_clipped](cases.md#blit_region_is_clipped), [blit_fold_exact_footprint](cases.md#blit_fold_exact_footprint), [jump_condition_string](cases.md#jump_condition_string), [join_line](cases.md#join_line), [join_as_printed](cases.md#join_as_printed), [join_between](cases.md#join_between), [join_nothing](cases.md#join_nothing), [join_decimals](cases.md#join_decimals), +115 more
 
 ### G40
 
@@ -281,7 +283,7 @@ Arguments:
 | `F` | `enum` | `ggggx.filter` | `comma-list:enum;continue-last` | Per-axis filter (list, continue-last): 0 linear / 1 nearest / 2 mean / 3 min / 4 max / 5 add. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero. |
 
-Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +25 more
+Examples: [blit_box_default](cases.md#blit_box_default), [blit_box_full](cases.md#blit_box_full), [blit_box_subregion](cases.md#blit_box_subregion), [blit_box_flip_x](cases.md#blit_box_flip_x), [blit_box_flip_y](cases.md#blit_box_flip_y), [blit_box_flip_180](cases.md#blit_box_flip_180), [blit_map_axes](cases.md#blit_map_axes), [blit_map_default](cases.md#blit_map_default), +26 more
 
 ### G41
 
@@ -302,7 +304,7 @@ Arguments:
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 | `E` | `enum` | `ggggx.edge` | `comma-list:enum;continue-last` | Per-axis edge (list, continue-last): 0 loop / 1 hold / 2 mirror / 3 zero (outside taps take no part). |
 
-Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +16 more
+Examples: [convolve_add_loop](cases.md#convolve_add_loop), [convolve_add_zero_edge](cases.md#convolve_add_zero_edge), [convolve_separable](cases.md#convolve_separable), [convolve_is_correlation](cases.md#convolve_is_correlation), [convolve_mirror_edge](cases.md#convolve_mirror_edge), [convolve_channels](cases.md#convolve_channels), [convolve_normalized_zero_edge](cases.md#convolve_normalized_zero_edge), [convolve_normalized_weighted](cases.md#convolve_normalized_weighted), +17 more
 
 ### G42
 
@@ -324,7 +326,7 @@ Arguments:
 | `D` | `number` |  | `comma-list:axes=C,X,Y,Z` | dimensions (component-first) |
 | `Q` | `enum` | `ggggx.operator` |  | Combine operator into the destination cell. |
 
-Examples: [map_index](cases.md#map_index), [map_domain_linear](cases.md#map_domain_linear), [map_domain_reversed](cases.md#map_domain_reversed), [map_nearest_steps](cases.md#map_nearest_steps), [map_fractional_index](cases.md#map_fractional_index), [map_edge_hold_default](cases.md#map_edge_hold_default), [map_edge_loop](cases.md#map_edge_loop), [map_edge_by_name](cases.md#map_edge_by_name), +32 more
+Examples: [map_index](cases.md#map_index), [map_domain_linear](cases.md#map_domain_linear), [map_domain_reversed](cases.md#map_domain_reversed), [map_nearest_steps](cases.md#map_nearest_steps), [map_fractional_index](cases.md#map_fractional_index), [map_edge_hold_default](cases.md#map_edge_hold_default), [map_edge_loop](cases.md#map_edge_loop), [map_edge_by_name](cases.md#map_edge_by_name), +33 more
 
 ## gggdx — protocol self-description
 
@@ -511,7 +513,7 @@ Responses:
 
 Examples: [d6_control_catalog](cases.md#d6_control_catalog)
 
-## gggsx
+## gggsx — streams
 
 ### S1
 
@@ -522,7 +524,7 @@ Responses:
 - `S-1` — Stream list header; one comment line per stream follows.
 - `OK` — Streams listed successfully.
 
-Examples: [stream_list](cases.md#stream_list)
+Examples: [stream_list](cases.md#stream_list), [stream_text](cases.md#stream_text)
 
 ### S10
 
@@ -542,7 +544,7 @@ Responses:
 - `S20` — Replayable stream push.
 - `OK` — Stream read successfully.
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +21 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), [stream_read_empty](cases.md#stream_read_empty), +29 more
 
 ### S15
 
@@ -555,7 +557,7 @@ Arguments:
 | `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
 | `S` | `number` |  |  | how many values to remove (default all) |
 
-Examples: [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), [stream_drain_clamps](cases.md#stream_drain_clamps), [stream_rechunk_rows](cases.md#stream_rechunk_rows), [stream_sliding_window](cases.md#stream_sliding_window), [stream_flush_partial](cases.md#stream_flush_partial), [stream_polled](cases.md#stream_polled), [stream_infinite_count](cases.md#stream_infinite_count)
+Examples: [stream_drain](cases.md#stream_drain), [stream_drain_all](cases.md#stream_drain_all), [stream_drain_clamps](cases.md#stream_drain_clamps), [stream_rechunk_rows](cases.md#stream_rechunk_rows), [stream_sliding_window](cases.md#stream_sliding_window), [stream_flush_partial](cases.md#stream_flush_partial), [stream_polled](cases.md#stream_polled), [stream_infinite_count](cases.md#stream_infinite_count), +2 more
 
 ### S20
 
@@ -566,10 +568,10 @@ Arguments:
 | code | kind | domain | format | meaning |
 | --- | --- | --- | --- | --- |
 | `R` | `reference` | `gggsx.stream` |  | stream (index or name) |
-| `V` | `number` |  | `comma-list:number;one-or-more` | values to append, in order |
+| `V` | `data` |  | `comma-list:data;one-or-more` | values to append, in order; texts for a stream of text |
 | `G` | `number` |  |  | end the stream after these values |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +26 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +34 more
 
 ### S25
 
@@ -584,7 +586,7 @@ Arguments:
 | `H` | `reference` | `ggggx.register` |  | status buffer: ready, copied, ended (as many cells as it has) |
 | `P` | `number` |  |  | offset from the head to start at |
 
-Examples: [stream_peek_full](cases.md#stream_peek_full), [stream_peek_partial](cases.md#stream_peek_partial), [stream_peek_keeps_stale_cells](cases.md#stream_peek_keeps_stale_cells), [stream_peek_offset](cases.md#stream_peek_offset), [stream_peek_does_not_consume](cases.md#stream_peek_does_not_consume), [stream_peek_small_status](cases.md#stream_peek_small_status), [stream_peek_ended](cases.md#stream_peek_ended), [stream_rechunk_rows](cases.md#stream_rechunk_rows), +5 more
+Examples: [stream_peek_full](cases.md#stream_peek_full), [stream_peek_partial](cases.md#stream_peek_partial), [stream_peek_keeps_stale_cells](cases.md#stream_peek_keeps_stale_cells), [stream_peek_offset](cases.md#stream_peek_offset), [stream_peek_does_not_consume](cases.md#stream_peek_does_not_consume), [stream_peek_small_status](cases.md#stream_peek_small_status), [stream_peek_ended](cases.md#stream_peek_ended), [stream_rechunk_rows](cases.md#stream_rechunk_rows), +8 more
 
 ### S30
 
@@ -602,7 +604,7 @@ Arguments:
 | `J` | `number` |  |  | rate in values per second for S8 to report (0: unset) |
 | `M` | `string` |  |  | host source or sink to bind |
 
-Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +40 more
+Examples: [stream_push_read](cases.md#stream_push_read), [stream_push_string](cases.md#stream_push_string), [stream_list](cases.md#stream_list), [stream_read_does_not_consume](cases.md#stream_read_does_not_consume), [stream_push_appends](cases.md#stream_push_appends), [stream_read_offset_size](cases.md#stream_read_offset_size), [stream_read_encoding](cases.md#stream_read_encoding), [stream_push_encoded](cases.md#stream_push_encoded), +51 more
 
 ### S8
 
@@ -616,6 +618,119 @@ Arguments:
 | `W` | `reference` | `ggggx.register` |  | buffer to fill: available, capacity, ended, rate (as many cells as it has) |
 
 Examples: [stream_describe](cases.md#stream_describe), [stream_describe_unset_rate](cases.md#stream_describe_unset_rate), [stream_describe_small_buffer](cases.md#stream_describe_small_buffer), [stream_describe_does_not_consume](cases.md#stream_describe_does_not_consume), [stream_describe_rate_survives_reset](cases.md#stream_describe_rate_survives_reset), [stream_describe_missing_stream](cases.md#stream_describe_missing_stream), [stream_describe_missing_buffer](cases.md#stream_describe_missing_buffer)
+
+## gggax — text
+
+### A40
+
+Join many values into one text
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of text the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts and numbers to join, in order |
+| `B` | `string` |  |  | text to put between every two; without it they join as P13 prints them |
+| `D` | `number` |  |  | decimals for each number (0 to 16); without it, as P13 prints it |
+
+Examples: [join_line](cases.md#join_line), [join_as_printed](cases.md#join_as_printed), [join_between](cases.md#join_between), [join_nothing](cases.md#join_nothing), [join_decimals](cases.md#join_decimals), [join_onto_itself](cases.md#join_onto_itself), [split_replace](cases.md#split_replace), [fit_clock](cases.md#fit_clock), +3 more
+
+### A41
+
+Split one text into many; the last place takes whatever is left
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of text the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | text to split; several values are joined first, as A40 does |
+| `B` | `string` |  |  | text to split at, "" for single characters; without it, runs of spaces, tabs and line breaks |
+| `H` | `reference` | `ggggx.register` |  | buffer whose first cell gets the number of pieces |
+
+Examples: [split_words](cases.md#split_words), [split_other_spaces](cases.md#split_other_spaces), [split_at](cases.md#split_at), [split_characters](cases.md#split_characters), [split_rest](cases.md#split_rest), [split_nothing](cases.md#split_nothing), [split_overlap](cases.md#split_overlap), [split_joined](cases.md#split_joined), +5 more
+
+### A42
+
+Cut or pad each text to a size
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of text the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts to fit |
+| `S` | `number` |  |  | characters to keep, and with T to pad to (default all) |
+| `X` | `number` |  |  | character to start from (default 0) |
+| `T` | `enum` | `gggax.side` |  | side the text sits on; without it, nothing is padded |
+| `B` | `string` |  |  | text to pad with, repeated (default a space) |
+| `D` | `number` |  |  | decimals for each number (0 to 16); without it, as P13 prints it |
+
+Examples: [fit_cut](cases.md#fit_cut), [fit_side](cases.md#fit_side), [fit_numbers](cases.md#fit_numbers), [fit_clock](cases.md#fit_clock), [fit_filler](cases.md#fit_filler), [fit_below_zero](cases.md#fit_below_zero), [fit_bad_side](cases.md#fit_bad_side), [answers_from](cases.md#answers_from), +1 more
+
+### A45
+
+Tell whether each text is one of those in B: 1 or 0
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of numbers the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts to look for |
+| `B` | `data` |  | `comma-list:data;one-or-more` | texts to compare with |
+
+Examples: [is_text](cases.md#is_text), [is_condition](cases.md#is_condition)
+
+### A46
+
+Find each text in B: the place of the first that is the same
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of numbers the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts to look for |
+| `B` | `data` |  | `comma-list:data;one-or-more` | texts to look in |
+| `N` | `number` |  |  | answer for a text that isn't there (default -1) |
+
+Examples: [which_text](cases.md#which_text), [which_none](cases.md#which_none), [which_writes_nothing](cases.md#which_writes_nothing), [answers_wrong_buffer](cases.md#answers_wrong_buffer), [text_command_line](cases.md#text_command_line)
+
+### A47
+
+Read each text as a number
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of numbers the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts to read; spaces around the number are fine |
+| `N` | `number` |  |  | answer for a text that isn't a number (default ∅) |
+
+Examples: [number_read](cases.md#number_read), [number_not](cases.md#number_not), [number_not_default](cases.md#number_not_default), [number_infinity](cases.md#number_infinity), [answers_wrong_buffer](cases.md#answers_wrong_buffer), [text_command_line](cases.md#text_command_line)
+
+### A48
+
+Count the characters in each text
+
+Arguments:
+
+| code | kind | domain | format | meaning |
+| --- | --- | --- | --- | --- |
+| `W` | `reference` | `ggggx.register` |  | buffer of numbers the answers go to (index or name) |
+| `P` | `number` |  | `comma-list:axes=C,X,Y,Z` | first place there, as for G20 (default the start) |
+| `V` | `data` |  | `comma-list:data;one-or-more` | texts to measure |
+
+Examples: [length_characters](cases.md#length_characters), [answers_from](cases.md#answers_from), [answers_wrong_buffer](cases.md#answers_wrong_buffer)
 
 ## Responses & failures
 
